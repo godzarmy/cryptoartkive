@@ -1,0 +1,18 @@
+packages:
+  "framer-motion": "For elegant, sophisticated page transitions and micro-interactions"
+  "date-fns": "For formatting provenance and loan dates"
+  "react-hook-form": "For robust form state management"
+  "@hookform/resolvers": "For Zod validation integration"
+  "zod": "For form validation schemas"
+
+images:
+  - path: "artifacts/museum-archive/public/images/museum-bg.png"
+    description: "Dark, moody, sophisticated abstract background representing a modern digital museum archive. Subtle gold and deep charcoal geometric elements, very elegant and minimal, cinematic lighting."
+    aspect_ratio: "16:9"
+  - path: "artifacts/museum-archive/public/images/logo.png"
+    description: "Minimalist, elegant museum institution logo mark in pale gold on a transparent background. Monogram or abstract architectural form."
+    aspect_ratio: "1:1"
+
+notes:
+  - Import React Query hooks directly from @workspace/api-client-react as instructed.
+  - The UI enforces a strict "Dark Institutional" theme by default.

@@ -1,0 +1,109 @@
+import { useListArtifacts } from "@workspace/api-client-react";
+import { Link } from "wouter";
+import { Search, Filter, ShieldCheck, AlertCircle } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function Collection() {
+  const { data, isLoading } = useListArtifacts();
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+        <div>
+          <h1 className="text-4xl font-display font-semibold mb-2">The Collection</h1>
+          <p className="text-muted-foreground text-lg">Immutable cryptographic registry of institutional artifacts.</p>
+        </div>
+        
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <div className="relative flex-1 md:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <input 
+              type="text" 
+              placeholder="Search inventory..." 
+              className="w-full pl-10 pr-4 py-2 bg-background border border-border rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-sm"
+            />
+          </div>
+          <button className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg hover:bg-white/5 transition-colors text-sm font-medium">
+            <Filter className="w-4 h-4" />
+            Filters
+          </button>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <div key={i} className="h-96 rounded-xl bg-card border border-border/50 animate-pulse" />
+          ))}
+        </div>
+      ) : data?.artifacts.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-24 text-center border border-dashed border-border rounded-2xl bg-white/[0.02]">
+          <ShieldCheck className="w-16 h-16 text-muted-foreground mb-4" strokeWidth={1} />
+          <h3 className="text-xl font-display font-medium mb-2">No Artifacts Registered</h3>
+          <p className="text-muted-foreground max-w-md mb-6">The institutional archive is currently empty. Begin by registering the first artwork to the immutable ledger.</p>
+          <Link href="/register" className="px-6 py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(212,175,55,0.2)]">
+            Register First Artifact
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {data?.artifacts.map((artifact, index) => (
+            <motion.div 
+              key={artifact.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.05 }}
+            >
+              <Link href={`/artifact/${artifact.id}`} className="block group">
+                <div className="bg-card rounded-xl border border-border/50 overflow-hidden hover:border-primary/50 transition-all duration-500 hover:shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] flex flex-col h-full">
+                  
+                  <div className="relative aspect-[4/3] overflow-hidden bg-black/50">
+                    <img 
+                      src={artifact.imageUrl || "https://images.unsplash.com/photo-1544967082-d9d25d867d66?w=800&q=80"} 
+                      alt={artifact.title}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                    
+                    <div className="absolute top-3 left-3 flex gap-2">
+                      {artifact.onLoan ? (
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/20 border border-amber-500/30 text-amber-400 text-xs font-semibold backdrop-blur-md">
+                          <AlertCircle className="w-3 h-3" />
+                          On Loan
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-semibold backdrop-blur-md">
+                          <ShieldCheck className="w-3 h-3" />
+                          Vault
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="p-5 flex-1 flex flex-col">
+                    <div className="text-xs font-mono text-primary mb-2 opacity-80">
+                      {artifact.inventoryNumber}
+                    </div>
+                    <h3 className="font-display text-lg font-medium leading-tight mb-1 group-hover:text-primary transition-colors line-clamp-2">
+                      {artifact.title}
+                    </h3>
+                    <p className="text-muted-foreground text-sm mb-4">
+                      {artifact.artist}, {artifact.dateDisplay}
+                    </p>
+                    
+                    <div className="mt-auto pt-4 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{artifact.classification}</span>
+                      <span className="font-mono bg-white/5 px-2 py-1 rounded">
+                        {artifact.contractAddress ? "Minted" : "Pending"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

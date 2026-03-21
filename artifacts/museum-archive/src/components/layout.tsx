@@ -1,0 +1,87 @@
+import { Link, useLocation } from "wouter";
+import { 
+  Box, 
+  Library, 
+  History, 
+  PlusCircle, 
+  Settings,
+  Fingerprint
+} from "lucide-react";
+import { motion } from "framer-motion";
+
+const navItems = [
+  { href: "/", label: "Collection", icon: Library },
+  { href: "/register", label: "Register Artifact", icon: PlusCircle },
+  { href: "/loans", label: "Active Loans", icon: History },
+];
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+
+  return (
+    <div className="flex min-h-screen bg-background text-foreground selection:bg-primary/30">
+      {/* Sidebar */}
+      <motion.aside 
+        initial={{ x: -20, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        className="w-72 fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-background/50 backdrop-blur-xl"
+      >
+        <div className="p-8 flex flex-col items-center border-b border-border/50">
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 shadow-[0_0_30px_rgba(212,175,55,0.15)] mb-4">
+            <Fingerprint className="w-8 h-8 text-primary" strokeWidth={1.5} />
+          </div>
+          <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
+            Immutable<br/><span className="text-primary font-semibold">Archive</span>
+          </h1>
+        </div>
+
+        <nav className="flex-1 py-8 px-4 space-y-2 overflow-y-auto">
+          <div className="px-4 mb-4 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            Management
+          </div>
+          {navItems.map((item) => {
+            const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+            const Icon = item.icon;
+            
+            return (
+              <Link key={item.href} href={item.href} className="block">
+                <div className={`
+                  flex items-center gap-4 px-4 py-3 rounded-lg transition-all duration-300 group cursor-pointer
+                  ${isActive 
+                    ? "bg-primary/10 text-primary border border-primary/20 shadow-[inset_0_0_20px_rgba(212,175,55,0.05)]" 
+                    : "text-muted-foreground hover:bg-white/5 hover:text-foreground border border-transparent"}
+                `}>
+                  <Icon className={`w-5 h-5 transition-colors ${isActive ? "text-primary" : "group-hover:text-foreground"}`} strokeWidth={isActive ? 2 : 1.5} />
+                  <span className="font-medium tracking-wide">{item.label}</span>
+                  {isActive && (
+                    <motion.div layoutId="sidebar-indicator" className="absolute left-0 w-1 h-8 bg-primary rounded-r-full" />
+                  )}
+                </div>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-border/50">
+          <div className="flex items-center gap-3 px-4 py-3 text-sm text-muted-foreground">
+            <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)] animate-pulse" />
+            Polygon Mainnet Connected
+          </div>
+        </div>
+      </motion.aside>
+
+      {/* Main Content */}
+      <main className="flex-1 pl-72">
+        <div className="max-w-7xl mx-auto px-8 py-12">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.4 }}
+          >
+            {children}
+          </motion.div>
+        </div>
+      </main>
+    </div>
+  );
+}

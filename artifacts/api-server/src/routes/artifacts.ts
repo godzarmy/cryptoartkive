@@ -1,0 +1,517 @@
+import { Router, type IRouter } from "express";
+import { db } from "@workspace/db";
+import { artifactsTable, provenanceTable } from "@workspace/db/schema";
+import { eq, and, or } from "drizzle-orm";
+import {
+  CreateArtifactBody,
+  UpdateArtifactBody,
+  IngestArtifactBody,
+  ListArtifactsQueryParams,
+} from "@workspace/api-zod";
+import crypto from "crypto";
+
+const router: IRouter = Router();
+
+function computeSha256FromBase64(base64: string): string {
+  const buffer = Buffer.from(base64, "base64");
+  return crypto.createHash("sha256").update(buffer).digest("hex");
+}
+
+function computeSha256FromString(str: string): string {
+  return crypto.createHash("sha256").update(str, "utf8").digest("hex");
+}
+
+async function uploadToIPFS(
+  data: Buffer | string,
+  filename: string,
+  isJson: boolean = false
+): Promise<string | null> {
+  const apiKey = process.env["PINATA_API_KEY"];
+  const secretKey = process.env["PINATA_SECRET_API_KEY"];
+  if (!apiKey || !secretKey) return null;
+
+  const { default: fetch } = await import("node-fetch");
+  const FormData = (await import("form-data")).default;
+
+  if (isJson) {
+    const res = await fetch("https://api.pinata.cloud/pinning/pinJSONToIPFS", {
+      method: "POST",
+      headers: {
+        pinata_api_key: apiKey,
+        pinata_secret_api_key: secretKey,
+        "Content-Type": "application/json",
+      },
+      body: typeof data === "string" ? data : data.toString(),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { IpfsHash: string };
+    return json.IpfsHash;
+  } else {
+    const form = new FormData();
+    form.append("file", data, filename);
+    const res = await fetch(
+      "https://api.pinata.cloud/pinning/pinFileToIPFS",
+      {
+        method: "POST",
+        headers: {
+          pinata_api_key: apiKey,
+          pinata_secret_api_key: secretKey,
+          ...form.getHeaders(),
+        },
+        body: form,
+      }
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as { IpfsHash: string };
+    return json.IpfsHash;
+  }
+}
+
+function buildLinkedArtMetadata(
+  imageCid: string | null,
+  sha256: string,
+  details: {
+    inventoryNumber: string;
+    title: string;
+    artist: string;
+    dateDisplay: string;
+    dateStart?: string | null;
+    dateEnd?: string | null;
+    classification?: string | null;
+    medium?: string | null;
+    dimensions?: string | null;
+  }
+) {
+  const base: Record<string, unknown> = {
+    "@context": "https://linked.art/ns/v1/linked-art.json",
+    id: `https://museum-archive.org/object/${details.inventoryNumber}`,
+    type: "HumanMadeObject",
+    _label: details.title,
+    classified_as: [
+      {
+        id: "http://vocab.getty.edu/aat/300133025",
+        type: "Type",
+        _label: details.classification ?? "Artwork",
+      },
+    ],
+    identified_by: [
+      {
+        type: "Name",
+        content: details.title,
+        classified_as: [
+          {
+            id: "http://vocab.getty.edu/aat/300404670",
+            type: "Type",
+            _label: "Preferred Name",
+          },
+        ],
+      },
+      {
+        type: "Identifier",
+        content: details.inventoryNumber,
+        classified_as: [
+          {
+            id: "http://vocab.getty.edu/aat/300312355",
+            type: "Type",
+            _label: "Inventory Number",
+          },
+        ],
+      },
+    ],
+    produced_by: {
+      type: "Production",
+      timespan: {
+        type: "TimeSpan",
+        begin_of_the_begin: details.dateStart ?? null,
+        end_of_the_end: details.dateEnd ?? null,
+        _label: details.dateDisplay,
+      },
+      carried_out_by: [
+        {
+          type: "Person",
+          _label: details.artist,
+        },
+      ],
+    },
+    digests: [
+      {
+        type: "Digest",
+        value: sha256,
+        classified_as: [
+          {
+            id: "http://vocab.getty.edu/aat/300448087",
+            type: "Type",
+            _label: "SHA-256",
+          },
+        ],
+      },
+    ],
+  };
+
+  if (details.medium) {
+    base.made_of = [{ type: "Material", _label: details.medium }];
+  }
+
+  if (details.dimensions) {
+    base.dimension = [
+      {
+        type: "Dimension",
+        value: details.dimensions,
+        classified_as: [
+          {
+            id: "http://vocab.getty.edu/aat/300055624",
+            type: "Type",
+            _label: "Dimensions",
+          },
+        ],
+      },
+    ];
+  }
+
+  if (imageCid) {
+    base.representation = [
+      {
+        type: "VisualItem",
+        digitally_shown_by: [
+          {
+            type: "DigitalObject",
+            access_point: [
+              {
+                id: `https://gateway.pinata.cloud/ipfs/${imageCid}`,
+                type: "DigitalObject",
+              },
+            ],
+            format: "image/jpeg",
+            identified_by: [
+              {
+                type: "Identifier",
+                content: `ipfs://${imageCid}`,
+                classified_as: [
+                  {
+                    id: "http://vocab.getty.edu/aat/300435704",
+                    type: "Type",
+                    _label: "IPFS CID",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+  }
+
+  return base;
+}
+
+router.get("/artifacts", async (req, res) => {
+  try {
+    const query = ListArtifactsQueryParams.parse(req.query);
+    let rows = await db.select().from(artifactsTable);
+
+    if (query.status === "on_loan") {
+      rows = rows.filter((r) => r.onLoan);
+    } else if (query.status === "available") {
+      rows = rows.filter((r) => !r.onLoan);
+    }
+
+    if (query.classification) {
+      rows = rows.filter(
+        (r) =>
+          r.classification?.toLowerCase() ===
+          query.classification!.toLowerCase()
+      );
+    }
+
+    const mapped = rows.map((r) => ({
+      id: r.id,
+      inventoryNumber: r.inventoryNumber,
+      title: r.title,
+      artist: r.artist,
+      dateDisplay: r.dateDisplay,
+      dateStart: r.dateStart ?? null,
+      dateEnd: r.dateEnd ?? null,
+      classification: r.classification,
+      medium: r.medium ?? null,
+      dimensions: r.dimensions ?? null,
+      description: r.description ?? null,
+      sha256Hash: r.sha256Hash ?? null,
+      imageCid: r.imageCid ?? null,
+      metadataCid: r.metadataCid ?? null,
+      tokenId: r.tokenId ?? null,
+      contractAddress: r.contractAddress ?? null,
+      onLoan: r.onLoan,
+      imageUrl: r.imageUrl ?? null,
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    }));
+
+    res.json({ artifacts: mapped, total: mapped.length });
+  } catch (err) {
+    req.log.error({ err }, "Error listing artifacts");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/artifacts/ingest", async (req, res) => {
+  try {
+    const body = IngestArtifactBody.parse(req.body);
+    const ipfsEnabled = !!(
+      process.env["PINATA_API_KEY"] && process.env["PINATA_SECRET_API_KEY"]
+    );
+
+    let sha256Hash: string;
+    let imageCid: string | null = null;
+
+    if (body.imageBase64) {
+      sha256Hash = computeSha256FromBase64(body.imageBase64);
+      if (ipfsEnabled) {
+        const imgBuffer = Buffer.from(body.imageBase64, "base64");
+        imageCid = await uploadToIPFS(imgBuffer, "artwork.jpg");
+      }
+    } else if (body.imageUrl) {
+      sha256Hash = computeSha256FromString(body.imageUrl);
+      if (ipfsEnabled) {
+        const { default: fetch } = await import("node-fetch");
+        const imgRes = await fetch(body.imageUrl);
+        if (imgRes.ok) {
+          const imgBuffer = Buffer.from(await imgRes.arrayBuffer());
+          imageCid = await uploadToIPFS(imgBuffer, "artwork.jpg");
+        }
+      }
+    } else {
+      sha256Hash = computeSha256FromString(
+        JSON.stringify({ ...body, ts: Date.now() })
+      );
+    }
+
+    const metadata = buildLinkedArtMetadata(imageCid, sha256Hash, body);
+
+    let metadataCid = `bafkreidemo${sha256Hash.substring(0, 20)}`;
+    if (ipfsEnabled) {
+      const uploaded = await uploadToIPFS(
+        JSON.stringify(metadata),
+        "metadata.json",
+        true
+      );
+      if (uploaded) metadataCid = uploaded;
+    }
+
+    const tokenUri = `ipfs://${metadataCid}`;
+
+    res.json({
+      sha256Hash,
+      imageCid,
+      metadataCid,
+      tokenUri,
+      linkedArtMetadata: metadata,
+      ipfsEnabled,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error ingesting artifact");
+    res.status(400).json({ error: "Ingestion failed", message: String(err) });
+  }
+});
+
+router.post("/artifacts", async (req, res) => {
+  try {
+    const body = CreateArtifactBody.parse(req.body);
+    const [artifact] = await db
+      .insert(artifactsTable)
+      .values({
+        inventoryNumber: body.inventoryNumber,
+        title: body.title,
+        artist: body.artist,
+        dateDisplay: body.dateDisplay,
+        dateStart: body.dateStart ?? undefined,
+        dateEnd: body.dateEnd ?? undefined,
+        classification: body.classification,
+        medium: body.medium ?? undefined,
+        dimensions: body.dimensions ?? undefined,
+        description: body.description ?? undefined,
+        imageUrl: body.imageUrl ?? undefined,
+      })
+      .returning();
+
+    await db.insert(provenanceTable).values({
+      artifactId: artifact.id,
+      eventType: "ARCHIVED",
+      description: `Artwork "${artifact.title}" registered in the archive by curator.`,
+    });
+
+    res.status(201).json({
+      id: artifact.id,
+      inventoryNumber: artifact.inventoryNumber,
+      title: artifact.title,
+      artist: artifact.artist,
+      dateDisplay: artifact.dateDisplay,
+      dateStart: artifact.dateStart ?? null,
+      dateEnd: artifact.dateEnd ?? null,
+      classification: artifact.classification,
+      medium: artifact.medium ?? null,
+      dimensions: artifact.dimensions ?? null,
+      description: artifact.description ?? null,
+      sha256Hash: artifact.sha256Hash ?? null,
+      imageCid: artifact.imageCid ?? null,
+      metadataCid: artifact.metadataCid ?? null,
+      tokenId: artifact.tokenId ?? null,
+      contractAddress: artifact.contractAddress ?? null,
+      onLoan: artifact.onLoan,
+      imageUrl: artifact.imageUrl ?? null,
+      createdAt: artifact.createdAt.toISOString(),
+      updatedAt: artifact.updatedAt.toISOString(),
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error creating artifact");
+    res.status(400).json({ error: "Failed to create artifact", message: String(err) });
+  }
+});
+
+router.get("/artifacts/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params["id"]!);
+    const [artifact] = await db
+      .select()
+      .from(artifactsTable)
+      .where(eq(artifactsTable.id, id));
+
+    if (!artifact) {
+      return res.status(404).json({ error: "Artifact not found" });
+    }
+
+    res.json({
+      id: artifact.id,
+      inventoryNumber: artifact.inventoryNumber,
+      title: artifact.title,
+      artist: artifact.artist,
+      dateDisplay: artifact.dateDisplay,
+      dateStart: artifact.dateStart ?? null,
+      dateEnd: artifact.dateEnd ?? null,
+      classification: artifact.classification,
+      medium: artifact.medium ?? null,
+      dimensions: artifact.dimensions ?? null,
+      description: artifact.description ?? null,
+      sha256Hash: artifact.sha256Hash ?? null,
+      imageCid: artifact.imageCid ?? null,
+      metadataCid: artifact.metadataCid ?? null,
+      tokenId: artifact.tokenId ?? null,
+      contractAddress: artifact.contractAddress ?? null,
+      onLoan: artifact.onLoan,
+      imageUrl: artifact.imageUrl ?? null,
+      createdAt: artifact.createdAt.toISOString(),
+      updatedAt: artifact.updatedAt.toISOString(),
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error getting artifact");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/artifacts/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params["id"]!);
+    const body = UpdateArtifactBody.parse(req.body);
+
+    const existing = await db
+      .select()
+      .from(artifactsTable)
+      .where(eq(artifactsTable.id, id));
+    if (!existing.length) {
+      return res.status(404).json({ error: "Artifact not found" });
+    }
+
+    const updateData: Partial<typeof artifactsTable.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+    if (body.title !== undefined) updateData.title = body.title;
+    if (body.artist !== undefined) updateData.artist = body.artist;
+    if (body.dateDisplay !== undefined) updateData.dateDisplay = body.dateDisplay;
+    if (body.dateStart !== undefined) updateData.dateStart = body.dateStart ?? undefined;
+    if (body.dateEnd !== undefined) updateData.dateEnd = body.dateEnd ?? undefined;
+    if (body.classification !== undefined) updateData.classification = body.classification;
+    if (body.medium !== undefined) updateData.medium = body.medium ?? undefined;
+    if (body.dimensions !== undefined) updateData.dimensions = body.dimensions ?? undefined;
+    if (body.description !== undefined) updateData.description = body.description ?? undefined;
+    if (body.metadataCid !== undefined) updateData.metadataCid = body.metadataCid ?? undefined;
+    if (body.tokenId !== undefined) updateData.tokenId = body.tokenId ?? undefined;
+    if (body.contractAddress !== undefined) updateData.contractAddress = body.contractAddress ?? undefined;
+
+    const [updated] = await db
+      .update(artifactsTable)
+      .set(updateData)
+      .where(eq(artifactsTable.id, id))
+      .returning();
+
+    await db.insert(provenanceTable).values({
+      artifactId: id,
+      eventType: "METADATA_UPDATED",
+      description: `Metadata updated for "${updated.title}".`,
+      ipfsCid: body.metadataCid ?? undefined,
+    });
+
+    res.json({
+      id: updated.id,
+      inventoryNumber: updated.inventoryNumber,
+      title: updated.title,
+      artist: updated.artist,
+      dateDisplay: updated.dateDisplay,
+      dateStart: updated.dateStart ?? null,
+      dateEnd: updated.dateEnd ?? null,
+      classification: updated.classification,
+      medium: updated.medium ?? null,
+      dimensions: updated.dimensions ?? null,
+      description: updated.description ?? null,
+      sha256Hash: updated.sha256Hash ?? null,
+      imageCid: updated.imageCid ?? null,
+      metadataCid: updated.metadataCid ?? null,
+      tokenId: updated.tokenId ?? null,
+      contractAddress: updated.contractAddress ?? null,
+      onLoan: updated.onLoan,
+      imageUrl: updated.imageUrl ?? null,
+      createdAt: updated.createdAt.toISOString(),
+      updatedAt: updated.updatedAt.toISOString(),
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error updating artifact");
+    res.status(400).json({ error: "Failed to update artifact", message: String(err) });
+  }
+});
+
+router.get("/artifacts/:id/provenance", async (req, res) => {
+  try {
+    const id = parseInt(req.params["id"]!);
+    const existing = await db
+      .select()
+      .from(artifactsTable)
+      .where(eq(artifactsTable.id, id));
+    if (!existing.length) {
+      return res.status(404).json({ error: "Artifact not found" });
+    }
+
+    const events = await db
+      .select()
+      .from(provenanceTable)
+      .where(eq(provenanceTable.artifactId, id))
+      .orderBy(provenanceTable.createdAt);
+
+    const mapped = events.map((e) => ({
+      id: e.id,
+      artifactId: e.artifactId,
+      eventType: e.eventType,
+      description: e.description,
+      fromAddress: e.fromAddress ?? null,
+      toAddress: e.toAddress ?? null,
+      txHash: e.txHash ?? null,
+      blockNumber: e.blockNumber ?? null,
+      ipfsCid: e.ipfsCid ?? null,
+      createdAt: e.createdAt.toISOString(),
+    }));
+
+    res.json({ events: mapped, total: mapped.length });
+  } catch (err) {
+    req.log.error({ err }, "Error getting provenance");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;

@@ -1,0 +1,4 @@
+inventory_number,title,artist,date_display,date_start,date_end,classification,medium,dimensions,file_path
+INV-1024,Portrait of a Young Man,Raphael,c. 1513-1514,1513-01-01,1514-12-31,Painting,Oil on panel,72 x 56 cm,./scans/raphael_portrait.jpg
+INV-2051,The Water Lily Pond,Claude Monet,1899,1899-01-01,1899-12-31,Painting,Oil on canvas,89.2 x 93.3 cm,./scans/monet_waterlilies.jpg
+INV-3099,Standing Figure,Auguste Rodin,1882,1882-01-01,1882-12-31,Sculpture,Bronze,45 x 18 x 16 cm,./scans/rodin_figure.jpg

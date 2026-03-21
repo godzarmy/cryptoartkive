@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Museum Archive API - Gasless artwork provenance and loan management
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: artifacts
+    description: Artwork archive operations
+  - name: loans
+    description: Loan management operations
 paths:
   /healthz:
     get:
@@ -24,6 +27,258 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /artifacts:
+    get:
+      operationId: listArtifacts
+      tags: [artifacts]
+      summary: List all archived artworks
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, on_loan, available]
+          description: Filter by loan status
+        - name: classification
+          in: query
+          schema:
+            type: string
+          description: Filter by artwork classification
+      responses:
+        "200":
+          description: List of artworks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactList"
+    post:
+      operationId: createArtifact
+      tags: [artifacts]
+      summary: Register and archive a new artwork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateArtifactRequest"
+      responses:
+        "201":
+          description: Artwork created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artifact"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /artifacts/{id}:
+    get:
+      operationId: getArtifact
+      tags: [artifacts]
+      summary: Get a specific artwork
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Artwork details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artifact"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateArtifact
+      tags: [artifacts]
+      summary: Update artwork metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateArtifactRequest"
+      responses:
+        "200":
+          description: Updated artwork
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artifact"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /artifacts/{id}/provenance:
+    get:
+      operationId: getArtifactProvenance
+      tags: [artifacts]
+      summary: Get full provenance history of an artwork
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Provenance events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProvenanceList"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /artifacts/ingest:
+    post:
+      operationId: ingestArtifact
+      tags: [artifacts]
+      summary: Compute SHA-256, build Linked Art JSON-LD, upload to IPFS
+      description: Accepts base64-encoded image data and metadata, returns IPFS CIDs and structured metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngestRequest"
+      responses:
+        "200":
+          description: Ingestion result with IPFS CIDs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /loans:
+    get:
+      operationId: listLoans
+      tags: [loans]
+      summary: List all active loans
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, concluded, all]
+      responses:
+        "200":
+          description: List of loans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoanList"
+    post:
+      operationId: createLoan
+      tags: [loans]
+      summary: Register a new loan for an artwork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLoanRequest"
+      responses:
+        "201":
+          description: Loan created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Loan"
+        "400":
+          description: Validation error or artifact already on loan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /loans/{id}:
+    get:
+      operationId: getLoan
+      tags: [loans]
+      summary: Get a specific loan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Loan details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Loan"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /loans/{id}/conclude:
+    post:
+      operationId: concludeLoan
+      tags: [loans]
+      summary: Conclude an active loan and return the artwork
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Loan concluded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Loan"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "400":
+          description: Loan already concluded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +289,364 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    Artifact:
+      type: object
+      properties:
+        id:
+          type: integer
+        inventoryNumber:
+          type: string
+        title:
+          type: string
+        artist:
+          type: string
+        dateDisplay:
+          type: string
+        dateStart:
+          type: string
+          nullable: true
+        dateEnd:
+          type: string
+          nullable: true
+        classification:
+          type: string
+        medium:
+          type: string
+          nullable: true
+        dimensions:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        sha256Hash:
+          type: string
+          nullable: true
+        imageCid:
+          type: string
+          nullable: true
+        metadataCid:
+          type: string
+          nullable: true
+        tokenId:
+          type: integer
+          nullable: true
+        contractAddress:
+          type: string
+          nullable: true
+        onLoan:
+          type: boolean
+        imageUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - inventoryNumber
+        - title
+        - artist
+        - dateDisplay
+        - classification
+        - onLoan
+        - createdAt
+        - updatedAt
+
+    ArtifactList:
+      type: object
+      properties:
+        artifacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Artifact"
+        total:
+          type: integer
+      required:
+        - artifacts
+        - total
+
+    CreateArtifactRequest:
+      type: object
+      properties:
+        inventoryNumber:
+          type: string
+        title:
+          type: string
+        artist:
+          type: string
+        dateDisplay:
+          type: string
+        dateStart:
+          type: string
+          nullable: true
+        dateEnd:
+          type: string
+          nullable: true
+        classification:
+          type: string
+        medium:
+          type: string
+          nullable: true
+        dimensions:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+      required:
+        - inventoryNumber
+        - title
+        - artist
+        - dateDisplay
+        - classification
+
+    UpdateArtifactRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        artist:
+          type: string
+        dateDisplay:
+          type: string
+        dateStart:
+          type: string
+          nullable: true
+        dateEnd:
+          type: string
+          nullable: true
+        classification:
+          type: string
+        medium:
+          type: string
+          nullable: true
+        dimensions:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        metadataCid:
+          type: string
+          nullable: true
+        tokenId:
+          type: integer
+          nullable: true
+        contractAddress:
+          type: string
+          nullable: true
+
+    IngestRequest:
+      type: object
+      properties:
+        inventoryNumber:
+          type: string
+        title:
+          type: string
+        artist:
+          type: string
+        dateDisplay:
+          type: string
+        dateStart:
+          type: string
+          nullable: true
+        dateEnd:
+          type: string
+          nullable: true
+        classification:
+          type: string
+        medium:
+          type: string
+          nullable: true
+        dimensions:
+          type: string
+          nullable: true
+        imageBase64:
+          type: string
+          description: Base64-encoded image data
+          nullable: true
+        imageUrl:
+          type: string
+          description: URL of the image to fetch and upload to IPFS
+          nullable: true
+      required:
+        - inventoryNumber
+        - title
+        - artist
+        - dateDisplay
+        - classification
+
+    IngestResult:
+      type: object
+      properties:
+        sha256Hash:
+          type: string
+        imageCid:
+          type: string
+          nullable: true
+        metadataCid:
+          type: string
+        tokenUri:
+          type: string
+        linkedArtMetadata:
+          type: object
+        ipfsEnabled:
+          type: boolean
+      required:
+        - sha256Hash
+        - metadataCid
+        - tokenUri
+        - linkedArtMetadata
+        - ipfsEnabled
+
+    ProvenanceEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        artifactId:
+          type: integer
+        eventType:
+          type: string
+          description: "MINTED, TRANSFERRED, LOAN_INITIATED, LOAN_CONCLUDED, METADATA_UPDATED"
+        description:
+          type: string
+        fromAddress:
+          type: string
+          nullable: true
+        toAddress:
+          type: string
+          nullable: true
+        txHash:
+          type: string
+          nullable: true
+        blockNumber:
+          type: integer
+          nullable: true
+        ipfsCid:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - artifactId
+        - eventType
+        - description
+        - createdAt
+
+    ProvenanceList:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProvenanceEvent"
+        total:
+          type: integer
+      required:
+        - events
+        - total
+
+    Loan:
+      type: object
+      properties:
+        id:
+          type: integer
+        artifactId:
+          type: integer
+        artifactTitle:
+          type: string
+          nullable: true
+        borrowerName:
+          type: string
+        borrowerAddress:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+        endDate:
+          type: string
+        durationDays:
+          type: integer
+        agreementCid:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, concluded]
+        notes:
+          type: string
+          nullable: true
+        onChainTxHash:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        concludedAt:
+          type: string
+          nullable: true
+      required:
+        - id
+        - artifactId
+        - borrowerName
+        - startDate
+        - endDate
+        - durationDays
+        - status
+        - createdAt
+
+    LoanList:
+      type: object
+      properties:
+        loans:
+          type: array
+          items:
+            $ref: "#/components/schemas/Loan"
+        total:
+          type: integer
+      required:
+        - loans
+        - total
+
+    CreateLoanRequest:
+      type: object
+      properties:
+        artifactId:
+          type: integer
+        borrowerName:
+          type: string
+        borrowerAddress:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+          description: ISO date string
+        durationDays:
+          type: integer
+        agreementCid:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+      required:
+        - artifactId
+        - borrowerName
+        - startDate
+        - durationDays
