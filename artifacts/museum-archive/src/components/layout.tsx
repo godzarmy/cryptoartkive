@@ -1,11 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { 
-  Box, 
   Library, 
   History, 
   PlusCircle, 
-  Settings,
-  Fingerprint
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -27,8 +24,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         className="w-72 fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-background/50 backdrop-blur-xl"
       >
         <div className="p-8 flex flex-col items-center border-b border-border/50">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 shadow-[0_0_30px_rgba(212,175,55,0.15)] mb-4">
-            <Fingerprint className="w-8 h-8 text-primary" strokeWidth={1.5} />
+          <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center border border-primary/20 shadow-[0_0_30px_rgba(212,175,55,0.15)] mb-4 overflow-hidden">
+            <img src="/logo.png" alt="CryptoArchive logo" className="w-full h-full object-contain p-1 invert brightness-90" />
           </div>
           <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
             Crypto<br/><span className="text-primary font-semibold">Archive</span>
