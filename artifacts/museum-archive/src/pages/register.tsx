@@ -36,20 +36,18 @@ export default function RegisterArtwork() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
-
-    const objectUrl = URL.createObjectURL(file);
     setImageFile(file);
-    setImagePreviewUrl(objectUrl);
+    setImagePreviewUrl("");
     setImageBase64("");
     setIsImageProcessing(true);
-    setFormData(prev => ({ ...prev, imageUrl: objectUrl }));
 
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const result = ev.target?.result as string;
-      const base64 = result.split(",")[1];
+      const dataUrl = ev.target?.result as string;
+      const base64 = dataUrl.split(",")[1];
+      setImagePreviewUrl(dataUrl);
       setImageBase64(base64);
+      setFormData(prev => ({ ...prev, imageUrl: dataUrl }));
       setIsImageProcessing(false);
     };
     reader.onerror = () => setIsImageProcessing(false);
@@ -57,7 +55,6 @@ export default function RegisterArtwork() {
   };
 
   const handleClearImage = () => {
-    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
     setImageFile(null);
     setImagePreviewUrl("");
     setImageBase64("");
