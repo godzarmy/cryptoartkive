@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 185">
+  <defs>
+    <clipPath id="palette-inner">
+      <path clip-rule="evenodd" d="
+        M 98,22 C 140,14 178,42 181,82 C 184,119 161,156 124,167 C 87,178 50,167 30,143 C 10,119 12,85 26,60 C 40,35 68,26 98,22 Z
+        M 157,144 A 20,20 0 1 1 117,144 A 20,20 0 1 1 157,144 Z
+      "/>
+    </clipPath>
+  </defs>
+
+  <!-- Fingerprint concentric rings clipped to palette minus thumb hole -->
+  <g clip-path="url(#palette-inner)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="84" cy="110" rx="7"  ry="5"  stroke-width="2.2" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="16" ry="11" stroke-width="2.1" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="25" ry="17" stroke-width="2.0" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="34" ry="23" stroke-width="2.0" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="43" ry="30" stroke-width="2.0" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="52" ry="37" stroke-width="2.0" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="61" ry="44" stroke-width="2.0" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="70" ry="51" stroke-width="2.0" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="79" ry="58" stroke-width="2.0" transform="rotate(-8 84 110)"/>
+    <ellipse cx="84" cy="110" rx="88" ry="65" stroke-width="2.0" transform="rotate(-8 84 110)"/>
+  </g>
+
+  <!-- Palette outer border -->
+  <path d="M 98,22 C 140,14 178,42 181,82 C 184,119 161,156 124,167 C 87,178 50,167 30,143 C 10,119 12,85 26,60 C 40,35 68,26 98,22 Z"
+        fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- Thumb hole ring -->
+  <circle cx="137" cy="144" r="20" fill="none" stroke="currentColor" stroke-width="4.5"/>
+
+  <!-- Paint dabs (filled blobs across top) -->
+  <ellipse cx="52"  cy="57"  rx="12" ry="10" fill="currentColor"/>
+  <ellipse cx="80"  cy="43"  rx="12" ry="10" fill="currentColor"/>
+  <ellipse cx="110" cy="38"  rx="12" ry="10" fill="currentColor"/>
+  <ellipse cx="138" cy="46"  rx="11" ry="10" fill="currentColor"/>
+</svg>

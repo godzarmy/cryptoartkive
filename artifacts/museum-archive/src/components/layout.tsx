@@ -24,8 +24,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         className="w-72 fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-background/50 backdrop-blur-xl"
       >
         <div className="p-8 flex flex-col items-center border-b border-border/50">
-          <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center border border-primary/20 shadow-[0_0_30px_rgba(212,175,55,0.15)] mb-4 overflow-hidden">
-            <img src="/logo.png" alt="CryptoArchive logo" className="w-full h-full object-contain p-1 invert brightness-90" />
+          <div className="w-20 h-20 rounded-full bg-primary/5 flex items-center justify-center border border-primary/20 shadow-[0_0_30px_rgba(212,175,55,0.2)] mb-4 overflow-hidden">
+            <img src="/logo.svg" alt="CryptoArchive logo" className="w-14 h-14 object-contain" style={{ color: "#D4AF37", filter: "invert(75%) sepia(50%) saturate(600%) hue-rotate(5deg) brightness(95%)" }} />
           </div>
           <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
             Crypto<br/><span className="text-primary font-semibold">Archive</span>
