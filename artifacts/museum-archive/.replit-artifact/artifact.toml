@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Museum Archive"
+title = "CryptoArchive"
 version = "1.0.0"
 id = "artifacts/museum-archive"
 router = "path"

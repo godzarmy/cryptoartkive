@@ -31,7 +31,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Fingerprint className="w-8 h-8 text-primary" strokeWidth={1.5} />
           </div>
           <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
-            Immutable<br/><span className="text-primary font-semibold">Archive</span>
+            Crypto<br/><span className="text-primary font-semibold">Archive</span>
           </h1>
         </div>
 
