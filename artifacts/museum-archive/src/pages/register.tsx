@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useCreateArtifact, useIngestArtifact } from "@workspace/api-client-react";
-import { Fingerprint, UploadCloud, Link as LinkIcon, CheckCircle2, ArrowRight } from "lucide-react";
+import { Fingerprint, UploadCloud, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 
@@ -11,6 +11,12 @@ export default function RegisterArtwork() {
   
   const ingestMutation = useIngestArtifact();
   const createMutation = useCreateArtifact();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
+  const [imageBase64, setImageBase64] = useState<string>("");
+  const [isImageProcessing, setIsImageProcessing] = useState(false);
 
   const [formData, setFormData] = useState({
     inventoryNumber: "INV-" + Math.floor(Math.random() * 10000),
@@ -26,6 +32,40 @@ export default function RegisterArtwork() {
 
   const [ingestResult, setIngestResult] = useState<any>(null);
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+
+    const objectUrl = URL.createObjectURL(file);
+    setImageFile(file);
+    setImagePreviewUrl(objectUrl);
+    setImageBase64("");
+    setIsImageProcessing(true);
+    setFormData(prev => ({ ...prev, imageUrl: objectUrl }));
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const result = ev.target?.result as string;
+      const base64 = result.split(",")[1];
+      setImageBase64(base64);
+      setIsImageProcessing(false);
+    };
+    reader.onerror = () => setIsImageProcessing(false);
+    reader.readAsDataURL(file);
+  };
+
+  const handleClearImage = () => {
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    setImageFile(null);
+    setImagePreviewUrl("");
+    setImageBase64("");
+    setIsImageProcessing(false);
+    setFormData(prev => ({ ...prev, imageUrl: "" }));
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const handleIngest = async () => {
     if (!formData.title || !formData.artist) {
       toast({ title: "Missing fields", description: "Title and artist are required.", variant: "destructive" });
@@ -33,7 +73,7 @@ export default function RegisterArtwork() {
     }
     
     try {
-      const result = await ingestMutation.mutateAsync({ data: formData });
+      const result = await ingestMutation.mutateAsync({ data: { ...formData, imageBase64: imageBase64 || undefined } });
       setIngestResult(result);
       toast({ title: "Ingestion Complete", description: "Cryptographic hash and IPFS CIDs generated." });
     } catch (error: any) {
@@ -133,14 +173,52 @@ export default function RegisterArtwork() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">Image Source URL</label>
-                <input 
-                  type="text" 
-                  value={formData.imageUrl}
-                  onChange={e => setFormData({...formData, imageUrl: e.target.value})}
-                  className="w-full px-4 py-2.5 bg-black/20 border border-border rounded-lg focus:outline-none focus:border-primary text-sm font-mono text-muted-foreground"
-                  placeholder="https://images.unsplash.com/..."
+                <label className="text-sm font-medium text-muted-foreground">Artwork Image</label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleFileSelect}
                 />
+                {imagePreviewUrl ? (
+                  <div className="relative rounded-lg overflow-hidden border border-border">
+                    <img
+                      src={imagePreviewUrl}
+                      alt="Preview"
+                      className="w-full h-48 object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-3 py-1.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg text-xs text-white font-medium hover:bg-white/20 transition-colors"
+                      >
+                        Change
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearImage}
+                        className="p-1.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg text-white hover:bg-red-500/50 transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="px-3 py-2 bg-black/60 text-xs text-muted-foreground truncate">
+                      {imageFile?.name}
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full h-32 rounded-lg border border-dashed border-border bg-black/20 hover:border-primary/50 hover:bg-black/30 transition-all flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground"
+                  >
+                    <ImageIcon className="w-7 h-7" />
+                    <span className="text-sm font-medium">Upload Image</span>
+                    <span className="text-xs opacity-60">Click to browse files</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -163,12 +241,12 @@ export default function RegisterArtwork() {
 
             <button 
               onClick={handleIngest}
-              disabled={ingestMutation.isPending || !!ingestResult}
+              disabled={ingestMutation.isPending || !!ingestResult || isImageProcessing}
               className={`w-full py-4 rounded-xl font-medium transition-all flex items-center justify-center gap-2
                 ${ingestResult 
                   ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' 
                   : 'bg-white/5 border border-border hover:bg-white/10 hover:border-primary/50 text-foreground'}
-                ${ingestMutation.isPending ? 'opacity-50 cursor-not-allowed' : ''}
+                ${(ingestMutation.isPending || isImageProcessing) ? 'opacity-50 cursor-not-allowed' : ''}
               `}
             >
               {ingestMutation.isPending ? (
