@@ -32,6 +32,23 @@ export default function RegisterArtwork() {
 
   const [ingestResult, setIngestResult] = useState<any>(null);
 
+  const compressImage = (dataUrl: string, maxPx = 1200, quality = 0.82): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -42,13 +59,23 @@ export default function RegisterArtwork() {
     setIsImageProcessing(true);
 
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result as string;
-      const base64 = dataUrl.split(",")[1];
-      setImagePreviewUrl(dataUrl);
-      setImageBase64(base64);
-      setFormData(prev => ({ ...prev, imageUrl: dataUrl }));
-      setIsImageProcessing(false);
+    reader.onload = async (ev) => {
+      try {
+        const raw = ev.target?.result as string;
+        const compressed = await compressImage(raw);
+        const base64 = compressed.split(",")[1];
+        setImagePreviewUrl(compressed);
+        setImageBase64(base64);
+        setFormData(prev => ({ ...prev, imageUrl: compressed }));
+      } catch {
+        // fallback: use raw if canvas fails
+        const raw = ev.target?.result as string;
+        setImagePreviewUrl(raw);
+        setImageBase64(raw.split(",")[1]);
+        setFormData(prev => ({ ...prev, imageUrl: raw }));
+      } finally {
+        setIsImageProcessing(false);
+      }
     };
     reader.onerror = () => setIsImageProcessing(false);
     reader.readAsDataURL(file);
