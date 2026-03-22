@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 // OpenZeppelin Contracts: The Gold Standard for Security
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
@@ -163,10 +163,6 @@ contract MuseumArchive is ERC721URIStorage, AccessControl, Pausable, ERC2771Cont
         onlyRole(REGISTRAR_ROLE)
         whenNotPaused
     {
-        require(
-            ownerOf(tokenId) == _msgSender() || hasRole(DEFAULT_ADMIN_ROLE, _msgSender()),
-            "Not owner or admin"
-        );
         require(!artifactLoans[tokenId].isActive, "Artifact already on loan");
         require(borrower != address(0), "Invalid borrower address");
 
@@ -265,7 +261,7 @@ contract MuseumArchive is ERC721URIStorage, AccessControl, Pausable, ERC2771Cont
 
     function _contextSuffixLength()
         internal view
-        override(ERC2771Context)
+        override(Context, ERC2771Context)
         returns (uint256)
     {
         return ERC2771Context._contextSuffixLength();
