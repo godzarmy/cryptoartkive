@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { artifactsTable, provenanceTable } from "@workspace/db/schema";
-import { eq, and, ilike } from "drizzle-orm";
+import { eq, and, or, ilike, sql } from "drizzle-orm";
 import {
   CreateArtifactBody,
   UpdateArtifactBody,
@@ -232,11 +232,32 @@ router.get("/artifacts", async (req, res) => {
     if (query.status === "on_loan") filters.push(eq(artifactsTable.onLoan, true));
     if (query.status === "available") filters.push(eq(artifactsTable.onLoan, false));
     if (query.classification) filters.push(ilike(artifactsTable.classification, query.classification));
+    if (query.search) {
+      const term = `%${query.search}%`;
+      filters.push(
+        or(
+          ilike(artifactsTable.title, term),
+          ilike(artifactsTable.artist, term),
+          ilike(artifactsTable.inventoryNumber, term),
+        )!,
+      );
+    }
+
+    const limit = query.limit;
+    const offset = (query.page - 1) * limit;
+
+    const [{ count }] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(artifactsTable)
+      .where(filters.length ? and(...filters) : undefined);
 
     const rows = await db
       .select()
       .from(artifactsTable)
-      .where(filters.length ? and(...filters) : undefined);
+      .where(filters.length ? and(...filters) : undefined)
+      .orderBy(artifactsTable.createdAt)
+      .limit(limit)
+      .offset(offset);
 
     const mapped = rows.map((r) => ({
       id: r.id,
@@ -261,7 +282,7 @@ router.get("/artifacts", async (req, res) => {
       updatedAt: r.updatedAt.toISOString(),
     }));
 
-    res.json({ artifacts: mapped, total: mapped.length });
+    res.json({ artifacts: mapped, total: count, page: query.page, limit, totalPages: Math.ceil(count / limit) });
   } catch (err) {
     return handleRouteError(err, res, req.log, "Error listing artifacts");
   }
@@ -612,6 +633,112 @@ router.get("/artifacts/:id/provenance", async (req, res) => {
     res.json({ events: mapped, total: mapped.length });
   } catch (err) {
     return handleRouteError(err, res, req.log, "Error getting provenance");
+  }
+});
+
+const MUSEUM_CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56" as const;
+
+const MUSEUM_ABI = [
+  {
+    name: "archiveArtifact",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "ipfsTokenURI", type: "string" },
+      { name: "inventoryNumber", type: "string" },
+    ],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    name: "ArtifactArchived",
+    type: "event",
+    inputs: [
+      { name: "tokenId", type: "uint256", indexed: true },
+      { name: "inventoryNumber", type: "string", indexed: false },
+      { name: "tokenURI", type: "string", indexed: false },
+      { name: "archivist", type: "address", indexed: true },
+    ],
+  },
+] as const;
+
+router.post("/artifacts/:id/relay-mint", async (req, res) => {
+  try {
+    const id = parseIntParam(req.params["id"], res);
+    if (id === null) return;
+
+    const privateKey = process.env["DEPLOYER_PRIVATE_KEY"];
+    const rpcUrl = process.env["POLYGON_AMOY_RPC"] ?? "https://rpc-amoy.polygon.technology";
+    if (!privateKey) {
+      return res.status(503).json({ error: "Server relay not configured (missing DEPLOYER_PRIVATE_KEY)" });
+    }
+
+    const [artifact] = await db
+      .select()
+      .from(artifactsTable)
+      .where(eq(artifactsTable.id, id));
+
+    if (!artifact) {
+      return res.status(404).json({ error: "Artifact not found" });
+    }
+    if (artifact.tokenId) {
+      return res.status(409).json({ error: "Artifact is already minted", tokenId: artifact.tokenId });
+    }
+    if (!artifact.metadataCid || artifact.metadataCid.startsWith("bafkreidemo")) {
+      return res.status(422).json({ error: "Artifact has no real IPFS metadata CID. Run ingest first." });
+    }
+
+    const { createWalletClient, createPublicClient, http: viemHttp, parseEventLogs } = await import("viem");
+    const { privateKeyToAccount } = await import("viem/accounts");
+    const { polygonAmoy } = await import("viem/chains");
+
+    const account = privateKeyToAccount(`0x${privateKey}`);
+    const publicClient = createPublicClient({ chain: polygonAmoy, transport: viemHttp(rpcUrl) });
+    const walletClient = createWalletClient({ account, chain: polygonAmoy, transport: viemHttp(rpcUrl) });
+
+    const tokenUri = `ipfs://${artifact.metadataCid}`;
+
+    const txHash = await walletClient.writeContract({
+      address: MUSEUM_CONTRACT_ADDRESS,
+      abi: MUSEUM_ABI,
+      functionName: "archiveArtifact",
+      args: [tokenUri, artifact.inventoryNumber],
+    });
+
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash, confirmations: 1 });
+
+    let extractedTokenId: number | null = null;
+    for (const log of receipt.logs) {
+      if (log.address.toLowerCase() === MUSEUM_CONTRACT_ADDRESS.toLowerCase() && log.topics.length >= 2) {
+        extractedTokenId = Number(BigInt(log.topics[1]!));
+        break;
+      }
+    }
+
+    await db
+      .update(artifactsTable)
+      .set({
+        tokenId: extractedTokenId ?? undefined,
+        contractAddress: MUSEUM_CONTRACT_ADDRESS,
+        updatedAt: new Date(),
+      })
+      .where(eq(artifactsTable.id, id));
+
+    await db.insert(provenanceTable).values({
+      artifactId: id,
+      eventType: "MINTED",
+      description: `ERC-721 token minted on Polygon Amoy via gasless server relay. Inventory: ${artifact.inventoryNumber}${extractedTokenId ? ` → Token #${extractedTokenId}` : ""}.`,
+      txHash,
+      fromAddress: account.address,
+    });
+
+    res.status(201).json({
+      txHash,
+      tokenId: extractedTokenId,
+      contractAddress: MUSEUM_CONTRACT_ADDRESS,
+      explorerUrl: `https://amoy.polygonscan.com/tx/${txHash}`,
+    });
+  } catch (err) {
+    return handleRouteError(err, res, req.log, "Error relaying mint transaction");
   }
 });
 

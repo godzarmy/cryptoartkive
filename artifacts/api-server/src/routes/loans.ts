@@ -57,49 +57,52 @@ router.get("/loans", async (req, res) => {
 router.post("/loans", async (req, res) => {
   try {
     const body = CreateLoanBody.parse(req.body);
-
-    const [artifact] = await db
-      .select()
-      .from(artifactsTable)
-      .where(eq(artifactsTable.id, body.artifactId));
-
-    if (!artifact) {
-      return res.status(404).json({ error: "Artifact not found" });
-    }
-
-    if (artifact.onLoan) {
-      return res
-        .status(400)
-        .json({ error: "Artifact is already on loan" });
-    }
-
     const endDate = addDays(body.startDate, body.durationDays);
 
-    const [loan] = await db
-      .insert(loansTable)
-      .values({
+    const { loan, artifact } = await db.transaction(async (tx) => {
+      const [artifact] = await tx
+        .select()
+        .from(artifactsTable)
+        .where(eq(artifactsTable.id, body.artifactId))
+        .for("update");
+
+      if (!artifact) {
+        const err = Object.assign(new Error("Artifact not found"), { statusCode: 404 });
+        throw err;
+      }
+      if (artifact.onLoan) {
+        const err = Object.assign(new Error("Artifact is already on loan"), { statusCode: 400 });
+        throw err;
+      }
+
+      const [loan] = await tx
+        .insert(loansTable)
+        .values({
+          artifactId: body.artifactId,
+          borrowerName: body.borrowerName,
+          borrowerAddress: body.borrowerAddress ?? undefined,
+          startDate: body.startDate,
+          endDate,
+          durationDays: body.durationDays,
+          agreementCid: body.agreementCid ?? undefined,
+          notes: body.notes ?? undefined,
+        })
+        .returning();
+
+      await tx
+        .update(artifactsTable)
+        .set({ onLoan: true, updatedAt: new Date() })
+        .where(eq(artifactsTable.id, body.artifactId));
+
+      await tx.insert(provenanceTable).values({
         artifactId: body.artifactId,
-        borrowerName: body.borrowerName,
-        borrowerAddress: body.borrowerAddress ?? undefined,
-        startDate: body.startDate,
-        endDate,
-        durationDays: body.durationDays,
-        agreementCid: body.agreementCid ?? undefined,
-        notes: body.notes ?? undefined,
-      })
-      .returning();
+        eventType: "LOAN_INITIATED",
+        description: `Loan initiated to ${body.borrowerName}. Duration: ${body.durationDays} days (until ${endDate}).`,
+        toAddress: body.borrowerAddress ?? undefined,
+        ipfsCid: body.agreementCid ?? undefined,
+      });
 
-    await db
-      .update(artifactsTable)
-      .set({ onLoan: true, updatedAt: new Date() })
-      .where(eq(artifactsTable.id, body.artifactId));
-
-    await db.insert(provenanceTable).values({
-      artifactId: body.artifactId,
-      eventType: "LOAN_INITIATED",
-      description: `Loan initiated to ${body.borrowerName}. Duration: ${body.durationDays} days (until ${endDate}).`,
-      toAddress: body.borrowerAddress ?? undefined,
-      ipfsCid: body.agreementCid ?? undefined,
+      return { loan, artifact };
     });
 
     res.status(201).json({
@@ -118,7 +121,10 @@ router.post("/loans", async (req, res) => {
       createdAt: loan.createdAt.toISOString(),
       concludedAt: loan.concludedAt?.toISOString() ?? null,
     });
-  } catch (err) {
+  } catch (err: unknown) {
+    const statusCode = (err as { statusCode?: number }).statusCode;
+    if (statusCode === 404) return res.status(404).json({ error: (err as Error).message });
+    if (statusCode === 400) return res.status(400).json({ error: (err as Error).message });
     return handleRouteError(err, res, req.log, "Error creating loan");
   }
 });

@@ -1,40 +1,87 @@
 import { useRoute, Link } from "wouter";
-import { useGetArtifact, useGetArtifactProvenance } from "@workspace/api-client-react";
-import { 
-  Fingerprint, 
-  Clock, 
-  Box, 
-  Link as LinkIcon, 
-  ShieldCheck, 
+import {
+  useGetArtifact,
+  useGetArtifactProvenance,
+  useIngestArtifact,
+  useUpdateArtifact,
+} from "@workspace/api-client-react";
+import {
+  Fingerprint,
+  Clock,
+  Box,
+  Link as LinkIcon,
+  ShieldCheck,
   AlertCircle,
   ArrowRightLeft,
   Building,
   Sparkles,
   RefreshCw,
   History,
-  ExternalLink
+  ExternalLink,
+  Loader2,
+  Zap,
+  CheckCircle2,
+  RotateCcw,
+  ChevronDown,
+  ChevronUp,
+  AlertTriangle,
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { MintButton } from "../components/MintButton";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+const CURATOR_KEY = import.meta.env["VITE_CURATOR_KEY"] as string | undefined;
+
+function authFetch(url: string, options: RequestInit = {}) {
+  return fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(CURATOR_KEY ? { Authorization: `Bearer ${CURATOR_KEY}` } : {}),
+      ...(options.headers ?? {}),
+    },
+  });
+}
 
 function ProvenanceIcon({ type }: { type: string }) {
   switch (type) {
-    case 'MINTED': return <Sparkles className="w-4 h-4 text-emerald-400" />;
-    case 'TRANSFERRED': return <ArrowRightLeft className="w-4 h-4 text-blue-400" />;
-    case 'LOAN_INITIATED': return <Building className="w-4 h-4 text-amber-400" />;
-    case 'LOAN_CONCLUDED': return <ShieldCheck className="w-4 h-4 text-emerald-400" />;
-    case 'METADATA_UPDATED': return <RefreshCw className="w-4 h-4 text-purple-400" />;
+    case "MINTED": return <Sparkles className="w-4 h-4 text-emerald-400" />;
+    case "TRANSFERRED": return <ArrowRightLeft className="w-4 h-4 text-blue-400" />;
+    case "LOAN_INITIATED": return <Building className="w-4 h-4 text-amber-400" />;
+    case "LOAN_CONCLUDED": return <ShieldCheck className="w-4 h-4 text-emerald-400" />;
+    case "METADATA_UPDATED": return <RefreshCw className="w-4 h-4 text-purple-400" />;
+    case "NOTE": return <History className="w-4 h-4 text-blue-300" />;
     default: return <History className="w-4 h-4 text-muted-foreground" />;
   }
+}
+
+interface RelayResult {
+  txHash: string;
+  tokenId: number | null;
+  explorerUrl: string;
 }
 
 export default function ArtifactDetail() {
   const [, params] = useRoute("/artifact/:id");
   const id = parseInt(params?.id || "0");
-  
+  const queryClient = useQueryClient();
+
   const { data: artifact, isLoading: loadingArtifact } = useGetArtifact(id);
   const { data: provenance, isLoading: loadingProv } = useGetArtifactProvenance(id);
+
+  const ingestMutation = useIngestArtifact();
+  const updateMutation = useUpdateArtifact();
+
+  const [showIngest, setShowIngest] = useState(false);
+  const [ingestStatus, setIngestStatus] = useState<"idle" | "running" | "done" | "error">("idle");
+  const [ingestMsg, setIngestMsg] = useState("");
+
+  const [relayPhase, setRelayPhase] = useState<"idle" | "minting" | "done" | "error">("idle");
+  const [relayResult, setRelayResult] = useState<RelayResult | null>(null);
+  const [relayError, setRelayError] = useState("");
 
   if (loadingArtifact) {
     return <div className="h-96 rounded-2xl bg-card border border-border/50 animate-pulse" />;
@@ -44,10 +91,70 @@ export default function ArtifactDetail() {
     return <div className="p-10 text-center">Artifact not found</div>;
   }
 
+  const hasDemoCid = artifact.metadataCid?.startsWith("bafkreidemo");
+  const isReadyToMint = !!artifact.metadataCid && !hasDemoCid;
+  const isAlreadyMinted = !!artifact.tokenId;
+
+  async function handleReIngest() {
+    if (!artifact) return;
+    setIngestStatus("running");
+    setIngestMsg("");
+    try {
+      const result = await ingestMutation.mutateAsync({
+        data: {
+          inventoryNumber: artifact.inventoryNumber,
+          title: artifact.title,
+          artist: artifact.artist,
+          dateDisplay: artifact.dateDisplay,
+          dateStart: artifact.dateStart ?? undefined,
+          dateEnd: artifact.dateEnd ?? undefined,
+          classification: artifact.classification,
+          medium: artifact.medium ?? undefined,
+          dimensions: artifact.dimensions ?? undefined,
+          description: artifact.description ?? undefined,
+          imageUrl: artifact.imageUrl ?? undefined,
+        },
+      });
+
+      await updateMutation.mutateAsync({
+        id,
+        updateArtifactRequest: {
+          metadataCid: result.metadataCid,
+        },
+      });
+
+      await queryClient.invalidateQueries({ queryKey: [`/api/artifacts/${id}`] });
+      setIngestStatus("done");
+      setIngestMsg(`New CID: ${result.metadataCid}`);
+    } catch (err: unknown) {
+      setIngestStatus("error");
+      setIngestMsg(err instanceof Error ? err.message : "Ingest failed");
+    }
+  }
+
+  async function handleGaslessMint() {
+    setRelayPhase("minting");
+    setRelayError("");
+    try {
+      const res = await authFetch(`${BASE}/api/artifacts/${id}/relay-mint`, { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json() as { error?: string };
+        throw new Error(data.error ?? `HTTP ${res.status}`);
+      }
+      const data = await res.json() as RelayResult;
+      setRelayResult(data);
+      setRelayPhase("done");
+      await queryClient.invalidateQueries({ queryKey: [`/api/artifacts/${id}`] });
+      await queryClient.invalidateQueries({ queryKey: [`/api/artifacts/${id}/provenance`] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/artifacts"] });
+    } catch (err: unknown) {
+      setRelayError(err instanceof Error ? err.message : "Relay mint failed");
+      setRelayPhase("error");
+    }
+  }
+
   return (
     <div className="max-w-6xl mx-auto pb-20">
-      
-      {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10">
         <div>
           <div className="flex items-center gap-3 mb-3">
@@ -70,17 +177,14 @@ export default function ArtifactDetail() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        
-        {/* Left Column: Image & Details */}
         <div className="lg:col-span-7 space-y-8">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             className="rounded-2xl overflow-hidden border border-border bg-black shadow-2xl relative"
           >
-            {/* Museum aesthetic image placeholder */}
-            <img 
-              src={artifact.imageUrl || "https://images.unsplash.com/photo-1572949645841-094f3a9c4c94?w=1200&q=80"} 
+            <img
+              src={artifact.imageUrl || "https://images.unsplash.com/photo-1572949645841-094f3a9c4c94?w=1200&q=80"}
               alt={artifact.title}
               className="w-full aspect-[4/3] object-cover opacity-90"
             />
@@ -89,12 +193,12 @@ export default function ArtifactDetail() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="glass-panel p-5 rounded-xl">
-              <div className="text-sm text-muted-foreground mb-1 flex items-center gap-2"><Box className="w-4 h-4"/> Classification</div>
+              <div className="text-sm text-muted-foreground mb-1 flex items-center gap-2"><Box className="w-4 h-4" /> Classification</div>
               <div className="font-medium text-lg">{artifact.classification}</div>
             </div>
             <div className="glass-panel p-5 rounded-xl">
-              <div className="text-sm text-muted-foreground mb-1 flex items-center gap-2"><Clock className="w-4 h-4"/> Date Range</div>
-              <div className="font-medium text-lg">{artifact.dateStart?.substring(0,4)} - {artifact.dateEnd?.substring(0,4)}</div>
+              <div className="text-sm text-muted-foreground mb-1 flex items-center gap-2"><Clock className="w-4 h-4" /> Date Range</div>
+              <div className="font-medium text-lg">{artifact.dateStart?.substring(0, 4)} – {artifact.dateEnd?.substring(0, 4)}</div>
             </div>
           </div>
 
@@ -107,7 +211,7 @@ export default function ArtifactDetail() {
                 </span>
               )}
             </h3>
-            
+
             <div className="space-y-4">
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1 block">SHA-256 Checksum</label>
@@ -115,7 +219,7 @@ export default function ArtifactDetail() {
                   {artifact.sha256Hash || "Pending Computation"}
                 </div>
               </div>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1 block">Metadata CID</label>
@@ -146,17 +250,138 @@ export default function ArtifactDetail() {
                 })()}
               </div>
 
+              {/* Re-ingest Panel */}
               <div className="border-t border-border/50 pt-5">
-                <label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
+                <button
+                  onClick={() => setShowIngest(v => !v)}
+                  className="flex items-center justify-between w-full text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors mb-3"
+                >
+                  <span className="flex items-center gap-2">
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Update IPFS Data {hasDemoCid && <span className="text-amber-400">(Demo CID — ingest required)</span>}
+                  </span>
+                  {showIngest ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+
+                <AnimatePresence>
+                  {showIngest && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="bg-black/30 border border-border/60 rounded-xl p-4 space-y-3">
+                        <p className="text-xs text-muted-foreground">
+                          Re-runs the SHA-256 + IPFS pipeline for this artifact using its current metadata and saves the new CIDs to the database.
+                        </p>
+                        {ingestStatus === "done" && (
+                          <div className="flex items-start gap-2 text-emerald-400 text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3 font-mono break-all">
+                            <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                            <span>{ingestMsg}</span>
+                          </div>
+                        )}
+                        {ingestStatus === "error" && (
+                          <div className="flex items-start gap-2 text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+                            <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                            <span>{ingestMsg}</span>
+                          </div>
+                        )}
+                        <button
+                          onClick={handleReIngest}
+                          disabled={ingestStatus === "running"}
+                          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-border text-sm font-medium hover:bg-white/10 hover:border-primary/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {ingestStatus === "running" ? (
+                            <><Loader2 className="w-4 h-4 animate-spin" /> Computing…</>
+                          ) : (
+                            <><RotateCcw className="w-4 h-4" /> {ingestStatus === "done" ? "Re-run Ingest" : "Run Ingest"}</>
+                          )}
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Minting Section */}
+              <div className="border-t border-border/50 pt-5 space-y-4">
+                <label className="text-xs text-muted-foreground uppercase tracking-wider block">
                   On-Chain Minting
                 </label>
-                <MintButton
-                  artifactId={artifact.id}
-                  inventoryNumber={artifact.inventoryNumber}
-                  tokenId={artifact.tokenId}
-                  metadataCid={artifact.metadataCid}
-                  sha256Hash={artifact.sha256Hash}
-                />
+
+                {/* Gasless Mint (server relay) */}
+                {!isAlreadyMinted && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Zap className="w-3.5 h-3.5 text-primary" />
+                      <span className="text-foreground font-medium">Gasless Mint</span>
+                      <span>— no wallet or MATIC required</span>
+                    </div>
+
+                    {relayPhase === "done" && relayResult && (
+                      <div className="flex flex-col gap-2 text-emerald-400 text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
+                        <div className="flex items-center gap-1.5 font-medium">
+                          <CheckCircle2 className="w-4 h-4" />
+                          Minted — Token #{relayResult.tokenId}
+                        </div>
+                        <a href={relayResult.explorerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:underline">
+                          <ExternalLink className="w-3 h-3" />
+                          View on Polygonscan
+                        </a>
+                      </div>
+                    )}
+
+                    {relayPhase === "error" && (
+                      <div className="flex items-start gap-2 text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+                        <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                        <span>{relayError}</span>
+                      </div>
+                    )}
+
+                    {relayPhase !== "done" && (
+                      <button
+                        onClick={handleGaslessMint}
+                        disabled={!isReadyToMint || relayPhase === "minting"}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-black font-semibold hover:bg-primary/90 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {relayPhase === "minting" ? (
+                          <><Loader2 className="w-4 h-4 animate-spin" /> Minting on-chain…</>
+                        ) : (
+                          <><Zap className="w-4 h-4" /> Gasless Mint</>
+                        )}
+                      </button>
+                    )}
+
+                    {!isReadyToMint && relayPhase !== "minting" && (
+                      <p className="text-xs text-amber-400 flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        Run ingest first to generate a real IPFS CID
+                      </p>
+                    )}
+
+                    <div className="border-t border-border/30 pt-3">
+                      <div className="text-xs text-muted-foreground mb-2">Or mint with your own wallet (pays gas):</div>
+                      <MintButton
+                        artifactId={artifact.id}
+                        inventoryNumber={artifact.inventoryNumber}
+                        tokenId={artifact.tokenId}
+                        metadataCid={artifact.metadataCid}
+                        sha256Hash={artifact.sha256Hash}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {isAlreadyMinted && (
+                  <MintButton
+                    artifactId={artifact.id}
+                    inventoryNumber={artifact.inventoryNumber}
+                    tokenId={artifact.tokenId}
+                    metadataCid={artifact.metadataCid}
+                    sha256Hash={artifact.sha256Hash}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -187,7 +412,7 @@ export default function ArtifactDetail() {
             ) : (
               <div className="relative border-l border-border/50 ml-4 space-y-8 pb-4">
                 {provenance?.events.map((event, i) => (
-                  <motion.div 
+                  <motion.div
                     key={event.id}
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -197,22 +422,22 @@ export default function ArtifactDetail() {
                     <div className="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-background border border-border flex items-center justify-center shadow-[0_0_10px_rgba(0,0,0,0.5)]">
                       <ProvenanceIcon type={event.eventType} />
                     </div>
-                    
+
                     <div className="pt-1">
                       <div className="text-xs text-muted-foreground font-mono mb-1">
                         {format(new Date(event.createdAt), "MMM d, yyyy • HH:mm")}
                       </div>
                       <h4 className="text-sm font-medium text-foreground mb-1">
-                        {event.eventType.replace('_', ' ')}
+                        {event.eventType.replace(/_/g, " ")}
                       </h4>
                       <p className="text-sm text-muted-foreground leading-relaxed">
                         {event.description}
                       </p>
-                      
+
                       {event.txHash && (
                         <a href={`https://amoy.polygonscan.com/tx/${event.txHash}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-2 text-xs font-mono text-primary hover:underline">
                           <LinkIcon className="w-3 h-3" />
-                          {event.txHash.substring(0, 10)}...{event.txHash.substring(event.txHash.length - 8)}
+                          {event.txHash.substring(0, 10)}…{event.txHash.substring(event.txHash.length - 8)}
                         </a>
                       )}
                     </div>
@@ -222,7 +447,6 @@ export default function ArtifactDetail() {
             )}
           </div>
         </div>
-
       </div>
     </div>
   );

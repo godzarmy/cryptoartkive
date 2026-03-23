@@ -1,33 +1,50 @@
 import { useListArtifacts } from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { Search, Filter, ShieldCheck, AlertCircle, X } from "lucide-react";
+import { Search, Filter, ShieldCheck, AlertCircle, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const CLASSIFICATIONS = ["All", "Painting", "Sculpture", "Photography", "Artifact", "Textile"];
+const PAGE_LIMIT = 24;
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
 
 export default function Collection() {
-  const { data, isLoading } = useListArtifacts();
   const [search, setSearch] = useState("");
   const [classification, setClassification] = useState("All");
   const [showFilters, setShowFilters] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const filtered = useMemo(() => {
-    const artifacts = data?.artifacts ?? [];
-    const q = search.toLowerCase().trim();
-    return artifacts.filter((a) => {
-      const matchesSearch =
-        !q ||
-        a.title.toLowerCase().includes(q) ||
-        a.artist.toLowerCase().includes(q) ||
-        a.inventoryNumber.toLowerCase().includes(q);
-      const matchesClass =
-        classification === "All" || a.classification === classification;
-      return matchesSearch && matchesClass;
-    });
-  }, [data?.artifacts, search, classification]);
+  const debouncedSearch = useDebounce(search, 300);
+  const prevSearch = useRef(debouncedSearch);
 
-  const hasActiveFilter = search || classification !== "All";
+  useEffect(() => {
+    if (prevSearch.current !== debouncedSearch || classification !== "All") {
+      setPage(1);
+    }
+    prevSearch.current = debouncedSearch;
+  }, [debouncedSearch, classification]);
+
+  const params = {
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    ...(classification !== "All" ? { classification } : {}),
+    page,
+    limit: PAGE_LIMIT,
+  };
+
+  const { data, isLoading } = useListArtifacts(params);
+
+  const artifacts = data?.artifacts ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
+  const hasActiveFilter = debouncedSearch || classification !== "All";
 
   return (
     <div className="space-y-8">
@@ -94,7 +111,7 @@ export default function Collection() {
             <div key={i} className="h-96 rounded-xl bg-card border border-border/50 animate-pulse" />
           ))}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : artifacts.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center border border-dashed border-border rounded-2xl bg-white/[0.02]">
           <ShieldCheck className="w-16 h-16 text-muted-foreground mb-4" strokeWidth={1} />
           {hasActiveFilter ? (
@@ -117,14 +134,18 @@ export default function Collection() {
         </div>
       ) : (
         <>
-          {hasActiveFilter && (
-            <p className="text-sm text-muted-foreground">
-              Showing {filtered.length} of {data?.artifacts.length} artifacts
-              {search && <> matching "<span className="text-foreground">{search}</span>"</>}
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <p>
+              Showing {(page - 1) * PAGE_LIMIT + 1}–{Math.min(page * PAGE_LIMIT, total)} of {total} artifact{total !== 1 ? "s" : ""}
+              {debouncedSearch && <> matching "<span className="text-foreground">{debouncedSearch}</span>"</>}
             </p>
-          )}
+            {totalPages > 1 && (
+              <span className="font-mono text-xs">Page {page} of {totalPages}</span>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filtered.map((artifact, index) => (
+            {artifacts.map((artifact, index) => (
               <motion.div 
                 key={artifact.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -180,6 +201,50 @@ export default function Collection() {
               </motion.div>
             ))}
           </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3 pt-4">
+              <button
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border text-sm font-medium hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+              >
+                <ChevronLeft className="w-4 h-4" /> Previous
+              </button>
+
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(7, totalPages) }, (_, i) => {
+                  let pageNum: number;
+                  if (totalPages <= 7) {
+                    pageNum = i + 1;
+                  } else if (page <= 4) {
+                    pageNum = i + 1;
+                  } else if (page >= totalPages - 3) {
+                    pageNum = totalPages - 6 + i;
+                  } else {
+                    pageNum = page - 3 + i;
+                  }
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setPage(pageNum)}
+                      className={`w-9 h-9 rounded-lg text-sm font-mono font-medium transition-all ${pageNum === page ? "bg-primary text-black" : "hover:bg-white/5 text-muted-foreground border border-transparent hover:border-border"}`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border text-sm font-medium hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+              >
+                Next <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

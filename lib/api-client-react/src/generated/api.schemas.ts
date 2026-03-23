@@ -40,6 +40,9 @@ export interface Artifact {
 export interface ArtifactList {
   artifacts: Artifact[];
   total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export interface CreateArtifactRequest {
@@ -166,6 +169,18 @@ export type ListArtifactsParams = {
    * Filter by artwork classification
    */
   classification?: string;
+  /**
+   * Full-text search across title, artist, inventory number
+   */
+  search?: string;
+  /**
+   * Page number (1-based)
+   */
+  page?: number;
+  /**
+   * Results per page (max 200)
+   */
+  limit?: number;
 };
 
 export type ListArtifactsStatus =

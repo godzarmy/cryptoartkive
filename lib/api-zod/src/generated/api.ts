@@ -27,6 +27,26 @@ export const ListArtifactsQueryParams = zod.object({
     .string()
     .optional()
     .describe("Filter by artwork classification"),
+  search: zod.coerce
+    .string()
+    .max(200)
+    .optional()
+    .describe("Search title, artist, or inventory number"),
+  page: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .default(1)
+    .describe("Page number (1-based)"),
+  limit: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(200)
+    .optional()
+    .default(50)
+    .describe("Results per page"),
 });
 
 export const ListArtifactsResponse = zod.object({
@@ -55,6 +75,9 @@ export const ListArtifactsResponse = zod.object({
     }),
   ),
   total: zod.number(),
+  page: zod.number(),
+  limit: zod.number(),
+  totalPages: zod.number(),
 });
 
 /**
