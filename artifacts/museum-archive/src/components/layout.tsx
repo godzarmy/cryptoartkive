@@ -2,9 +2,11 @@ import { Link, useLocation } from "wouter";
 import { 
   Library, 
   History, 
-  PlusCircle, 
+  PlusCircle,
+  ExternalLink,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
 
 const navItems = [
   { href: "/", label: "Collection", icon: Library },
@@ -12,8 +14,19 @@ const navItems = [
   { href: "/loans", label: "Active Loans", icon: History },
 ];
 
+const CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56";
+const EXPLORER_URL = `https://amoy.polygonscan.com/address/${CONTRACT_ADDRESS}`;
+const SHORT_ADDRESS = `${CONTRACT_ADDRESS.slice(0, 6)}…${CONTRACT_ADDRESS.slice(-4)}`;
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const [online, setOnline] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/config")
+      .then((r) => r.ok ? setOnline(true) : null)
+      .catch(() => null);
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-background text-foreground selection:bg-primary/30">
@@ -59,11 +72,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="p-4 border-t border-border/50">
-          <div className="flex items-center gap-3 px-4 py-3 text-sm text-muted-foreground">
-            <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)] animate-pulse" />
-            Polygon Mainnet Connected
+        <div className="p-4 border-t border-border/50 space-y-1">
+          <div className="flex items-center gap-3 px-4 py-2 text-xs text-muted-foreground">
+            <div className={`w-2 h-2 rounded-full shadow-[0_0_10px] flex-shrink-0 animate-pulse ${online ? "bg-green-500 shadow-green-500/50" : "bg-yellow-500 shadow-yellow-500/50"}`} />
+            <span>Polygon Amoy Testnet</span>
           </div>
+          <a
+            href={EXPLORER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-4 py-2 text-xs text-muted-foreground hover:text-primary transition-colors group"
+          >
+            <ExternalLink className="w-3 h-3 flex-shrink-0 group-hover:text-primary" />
+            <span className="font-mono">{SHORT_ADDRESS}</span>
+          </a>
         </div>
       </motion.aside>
 

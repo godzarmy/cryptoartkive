@@ -107,10 +107,13 @@ export default function RegisterArtwork() {
 
   const handleRegister = async () => {
     try {
-      // Create record in DB, associating with the generated CIDs if ingest was successful
-      // In a real app, the API might accept the CIDs in the create request, or we do a follow-up update.
-      // We will send standard fields. The ingestResult implies we've prepared data.
-      await createMutation.mutateAsync({ data: formData });
+      const payload = {
+        ...formData,
+        sha256Hash: ingestResult?.sha256Hash ?? undefined,
+        imageCid: ingestResult?.imageCid ?? undefined,
+        metadataCid: ingestResult?.metadataCid ?? undefined,
+      };
+      await createMutation.mutateAsync({ data: payload });
       toast({ title: "Registration Successful", description: "Artwork added to the immutable archive." });
       setLocation("/");
     } catch (error: any) {
@@ -192,6 +195,29 @@ export default function RegisterArtwork() {
                     onChange={e => setFormData({...formData, dateDisplay: e.target.value})}
                     className="w-full px-4 py-2.5 bg-black/20 border border-border rounded-lg focus:outline-none focus:border-primary text-sm"
                     placeholder="e.g. c. 1513-1514"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">Medium</label>
+                  <input
+                    type="text"
+                    value={formData.medium}
+                    onChange={e => setFormData({...formData, medium: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-black/20 border border-border rounded-lg focus:outline-none focus:border-primary text-sm"
+                    placeholder="e.g. Oil on panel"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">Dimensions</label>
+                  <input
+                    type="text"
+                    value={formData.dimensions}
+                    onChange={e => setFormData({...formData, dimensions: e.target.value})}
+                    className="w-full px-4 py-2.5 bg-black/20 border border-border rounded-lg focus:outline-none focus:border-primary text-sm"
+                    placeholder="e.g. 45 × 33 cm"
                   />
                 </div>
               </div>

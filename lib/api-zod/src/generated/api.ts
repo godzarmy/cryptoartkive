@@ -72,6 +72,9 @@ export const CreateArtifactBody = zod.object({
   dimensions: zod.string().nullish(),
   description: zod.string().nullish(),
   imageUrl: zod.string().nullish(),
+  sha256Hash: zod.string().nullish(),
+  imageCid: zod.string().nullish(),
+  metadataCid: zod.string().nullish(),
 });
 
 /**

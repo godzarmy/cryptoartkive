@@ -18,4 +18,7 @@ export interface CreateArtifactRequest {
   dimensions?: string | null;
   description?: string | null;
   imageUrl?: string | null;
+  sha256Hash?: string | null;
+  imageCid?: string | null;
+  metadataCid?: string | null;
 }

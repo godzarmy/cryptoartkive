@@ -29,7 +29,7 @@ async function main() {
   // ALWAYS verify from https://legacy-docs.biconomy.io before deployment.
   const FORWARDER_ADDRESSES = {
     polygon_mainnet: "0x86C80a8aa58e0A3fa9F2E45f5d72Db69785e3978",
-    polygon_amoy:    "0x69fb8Dca8067A5D38703b9e8b39cf2D51473E4b4", // Verify from Biconomy docs
+    polygon_amoy:    "0x69FB8Dca8067A5D38703b9e8b39cf2D51473E4b4", // Biconomy EIP-2771 forwarder
     hardhat:         "0x0000000000000000000000000000000000000001", // Placeholder for local
   };
 

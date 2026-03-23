@@ -2,7 +2,6 @@ import { useRoute, Link } from "wouter";
 import { useGetArtifact, useGetArtifactProvenance } from "@workspace/api-client-react";
 import { 
   Fingerprint, 
-  MapPin, 
   Clock, 
   Box, 
   Link as LinkIcon, 
@@ -12,6 +11,7 @@ import {
   Building,
   Sparkles,
   RefreshCw,
+  History,
   ExternalLink
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -126,10 +126,16 @@ export default function ArtifactDetail() {
 
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1 block">Smart Contract</label>
-                <div className="font-mono text-sm text-muted-foreground bg-black/40 p-3 rounded-lg border border-border truncate flex items-center justify-between">
-                  {artifact.contractAddress || "0x..."}
-                  {artifact.contractAddress && <ExternalLink className="w-4 h-4 hover:text-primary cursor-pointer" />}
-                </div>
+                {(() => {
+                  const addr = artifact.contractAddress || "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56";
+                  const url = `https://amoy.polygonscan.com/address/${addr}`;
+                  return (
+                    <a href={url} target="_blank" rel="noreferrer" className="font-mono text-sm text-muted-foreground hover:text-primary bg-black/40 p-3 rounded-lg border border-border truncate flex items-center justify-between transition-colors group">
+                      <span className="truncate">{addr.slice(0, 10)}…{addr.slice(-8)}</span>
+                      <ExternalLink className="w-4 h-4 shrink-0 group-hover:text-primary ml-2" />
+                    </a>
+                  );
+                })()}
               </div>
             </div>
           </div>

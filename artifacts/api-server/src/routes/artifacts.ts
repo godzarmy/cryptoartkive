@@ -330,6 +330,9 @@ router.post("/artifacts", async (req, res) => {
         dimensions: body.dimensions ?? undefined,
         description: body.description ?? undefined,
         imageUrl: body.imageUrl ?? undefined,
+        sha256Hash: body.sha256Hash ?? undefined,
+        imageCid: body.imageCid ?? undefined,
+        metadataCid: body.metadataCid ?? undefined,
       })
       .returning();
 
