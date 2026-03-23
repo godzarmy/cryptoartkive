@@ -479,6 +479,52 @@ router.put("/artifacts/:id", async (req, res) => {
   }
 });
 
+router.post("/artifacts/:id/provenance", async (req, res) => {
+  try {
+    const id = parseIntParam(req.params["id"], res);
+    if (id === null) return;
+
+    const body = req.body as {
+      eventType?: string;
+      description?: string;
+      txHash?: string;
+      fromAddress?: string;
+      tokenId?: number;
+      contractAddress?: string;
+    };
+
+    if (!body.eventType || !body.description) {
+      return res.status(400).json({ error: "eventType and description are required" });
+    }
+
+    if (body.tokenId !== undefined || body.contractAddress !== undefined) {
+      await db
+        .update(artifactsTable)
+        .set({
+          ...(body.tokenId !== undefined ? { tokenId: body.tokenId } : {}),
+          ...(body.contractAddress !== undefined ? { contractAddress: body.contractAddress } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(artifactsTable.id, id));
+    }
+
+    const [event] = await db
+      .insert(provenanceTable)
+      .values({
+        artifactId: id,
+        eventType: body.eventType,
+        description: body.description,
+        txHash: body.txHash ?? undefined,
+        fromAddress: body.fromAddress ?? undefined,
+      })
+      .returning();
+
+    return res.status(201).json({ id: event.id, eventType: event.eventType });
+  } catch (err) {
+    return handleRouteError(err, res, req.log, "Error recording provenance event");
+  }
+});
+
 router.get("/artifacts/:id/provenance", async (req, res) => {
   try {
     const id = parseIntParam(req.params["id"], res);

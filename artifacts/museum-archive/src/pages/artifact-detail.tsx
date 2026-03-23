@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
+import { MintButton } from "../components/MintButton";
 
 function ProvenanceIcon({ type }: { type: string }) {
   switch (type) {
@@ -98,7 +99,14 @@ export default function ArtifactDetail() {
           </div>
 
           <div className="glass-panel p-8 rounded-2xl space-y-6">
-            <h3 className="font-display text-xl font-medium border-b border-border/50 pb-4">Cryptographic Identity</h3>
+            <h3 className="font-display text-xl font-medium border-b border-border/50 pb-4 flex items-center justify-between">
+              Cryptographic Identity
+              {artifact.tokenId && (
+                <span className="text-xs font-sans font-medium px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  Token #{artifact.tokenId}
+                </span>
+              )}
+            </h3>
             
             <div className="space-y-4">
               <div>
@@ -136,6 +144,19 @@ export default function ArtifactDetail() {
                     </a>
                   );
                 })()}
+              </div>
+
+              <div className="border-t border-border/50 pt-5">
+                <label className="text-xs text-muted-foreground uppercase tracking-wider mb-3 block">
+                  On-Chain Minting
+                </label>
+                <MintButton
+                  artifactId={artifact.id}
+                  inventoryNumber={artifact.inventoryNumber}
+                  tokenId={artifact.tokenId}
+                  metadataCid={artifact.metadataCid}
+                  sha256Hash={artifact.sha256Hash}
+                />
               </div>
             </div>
           </div>
