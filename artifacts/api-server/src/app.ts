@@ -2,8 +2,13 @@ import express, { type Express, type Request, type Response, type NextFunction }
 import cors from "cors";
 import pinoHttp from "pino-http";
 import { rateLimit } from "express-rate-limit";
+import { existsSync } from "fs";
+import { fileURLToPath } from "url";
+import path from "path";
 import router from "./routes";
 import { logger } from "./lib/logger";
+
+const _dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app: Express = express();
 
@@ -116,6 +121,15 @@ app.use("/api/artifacts/ingest", (req, _res, next) => {
 });
 
 app.use("/api", router);
+
+// In production: serve the built React frontend and handle SPA routing
+const frontendDir = path.resolve(_dirname, "../../museum-archive/dist/public");
+if (process.env["NODE_ENV"] === "production" && existsSync(frontendDir)) {
+  app.use(express.static(frontendDir, { maxAge: "1d" }));
+  app.get("*", (_req, res) => {
+    res.sendFile(path.join(frontendDir, "index.html"));
+  });
+}
 
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   const isZodLike = err != null && typeof err === "object" && Array.isArray((err as { issues?: unknown }).issues);
