@@ -37,8 +37,15 @@ museum-archive/
 ## Database Schema
 
 - `artifacts` — Artwork records (inventory number, title, artist, classification, IPFS CIDs, token ID)
-- `provenance_events` — Immutable event log (ARCHIVED, TRANSFERRED, LOAN_INITIATED, LOAN_CONCLUDED, METADATA_UPDATED)
+- `provenance_events` — Immutable event log (ARCHIVED, MINTED, TRANSFERRED, LOAN_INITIATED, LOAN_CONCLUDED, METADATA_UPDATED, NOTE)
 - `loans` — Loan agreements (borrower, dates, status, agreement CID)
+
+## API Routes (`/api`) — Security Notes
+
+- `POST /api/artifacts/:id/provenance` — Validated: `eventType` must be from the allowed enum; `txHash` must match `0x[0-9a-fA-F]{64}`; `description` max 1000 chars
+- `GET /api/artifacts` — SQL-level WHERE clause (no full-table JS scan)
+- `GET /api/loans` — SQL-level WHERE clause (no full-table JS scan)
+- `PUT /api/artifacts/:id` — METADATA_UPDATED provenance event only fires when curatorial fields change, not for blockchain-only updates (tokenId, contractAddress)
 
 ## API Routes (`/api`)
 

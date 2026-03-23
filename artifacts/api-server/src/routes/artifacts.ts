@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { artifactsTable, provenanceTable } from "@workspace/db/schema";
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, ilike } from "drizzle-orm";
 import {
   CreateArtifactBody,
   UpdateArtifactBody,
@@ -9,7 +9,20 @@ import {
   ListArtifactsQueryParams,
 } from "@workspace/api-zod";
 import crypto from "crypto";
+import { logger } from "../lib/logger";
 import { parseIntParam, validateImageBase64, handleRouteError } from "./utils";
+
+const ALLOWED_PROVENANCE_EVENTS = new Set([
+  "ARCHIVED",
+  "MINTED",
+  "TRANSFERRED",
+  "LOAN_INITIATED",
+  "LOAN_CONCLUDED",
+  "METADATA_UPDATED",
+  "NOTE",
+]);
+
+const TX_HASH_RE = /^0x[0-9a-fA-F]{64}$/;
 
 const router: IRouter = Router();
 
@@ -44,7 +57,10 @@ async function uploadToIPFS(
       },
       body: typeof data === "string" ? data : data.toString(),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      logger.warn({ status: res.status, file: filename }, "Pinata JSON pin failed");
+      return null;
+    }
     const json = (await res.json()) as { IpfsHash: string };
     return json.IpfsHash;
   } else {
@@ -62,7 +78,10 @@ async function uploadToIPFS(
         body: form,
       }
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      logger.warn({ status: res.status, file: filename }, "Pinata file pin failed");
+      return null;
+    }
     const json = (await res.json()) as { IpfsHash: string };
     return json.IpfsHash;
   }
@@ -208,21 +227,16 @@ function buildLinkedArtMetadata(
 router.get("/artifacts", async (req, res) => {
   try {
     const query = ListArtifactsQueryParams.parse(req.query);
-    let rows = await db.select().from(artifactsTable);
 
-    if (query.status === "on_loan") {
-      rows = rows.filter((r) => r.onLoan);
-    } else if (query.status === "available") {
-      rows = rows.filter((r) => !r.onLoan);
-    }
+    const filters = [];
+    if (query.status === "on_loan") filters.push(eq(artifactsTable.onLoan, true));
+    if (query.status === "available") filters.push(eq(artifactsTable.onLoan, false));
+    if (query.classification) filters.push(ilike(artifactsTable.classification, query.classification));
 
-    if (query.classification) {
-      rows = rows.filter(
-        (r) =>
-          r.classification?.toLowerCase() ===
-          query.classification!.toLowerCase()
-      );
-    }
+    const rows = await db
+      .select()
+      .from(artifactsTable)
+      .where(filters.length ? and(...filters) : undefined);
 
     const mapped = rows.map((r) => ({
       id: r.id,
@@ -274,10 +288,20 @@ router.post("/artifacts/ingest", async (req, res) => {
       sha256Hash = computeSha256FromString(body.imageUrl);
       if (ipfsEnabled) {
         const { default: fetch } = await import("node-fetch");
-        const imgRes = await fetch(body.imageUrl);
-        if (imgRes.ok) {
-          const imgBuffer = Buffer.from(await imgRes.arrayBuffer());
-          imageCid = await uploadToIPFS(imgBuffer, "artwork.jpg");
+        const controller = new AbortController();
+        const fetchTimeout = setTimeout(() => controller.abort(), 15_000);
+        try {
+          const imgRes = await fetch(body.imageUrl, { signal: controller.signal as AbortSignal });
+          if (imgRes.ok) {
+            const imgBuffer = Buffer.from(await imgRes.arrayBuffer());
+            imageCid = await uploadToIPFS(imgBuffer, "artwork.jpg");
+          } else {
+            logger.warn({ url: body.imageUrl, status: imgRes.status }, "Image URL fetch failed");
+          }
+        } catch (fetchErr) {
+          logger.warn({ url: body.imageUrl, err: fetchErr }, "Image URL fetch timed out or errored");
+        } finally {
+          clearTimeout(fetchTimeout);
         }
       }
     } else {
@@ -445,12 +469,26 @@ router.put("/artifacts/:id", async (req, res) => {
       .where(eq(artifactsTable.id, id))
       .returning();
 
-    await db.insert(provenanceTable).values({
-      artifactId: id,
-      eventType: "METADATA_UPDATED",
-      description: `Metadata updated for "${updated.title}".`,
-      ipfsCid: body.metadataCid ?? undefined,
-    });
+    const curatorialFieldsChanged =
+      body.title !== undefined ||
+      body.artist !== undefined ||
+      body.dateDisplay !== undefined ||
+      body.dateStart !== undefined ||
+      body.dateEnd !== undefined ||
+      body.classification !== undefined ||
+      body.medium !== undefined ||
+      body.dimensions !== undefined ||
+      body.description !== undefined ||
+      body.metadataCid !== undefined;
+
+    if (curatorialFieldsChanged) {
+      await db.insert(provenanceTable).values({
+        artifactId: id,
+        eventType: "METADATA_UPDATED",
+        description: `Metadata updated for "${updated.title}".`,
+        ipfsCid: body.metadataCid ?? undefined,
+      });
+    }
 
     res.json({
       id: updated.id,
@@ -493,8 +531,23 @@ router.post("/artifacts/:id/provenance", async (req, res) => {
       contractAddress?: string;
     };
 
-    if (!body.eventType || !body.description) {
-      return res.status(400).json({ error: "eventType and description are required" });
+    if (!body.eventType || typeof body.eventType !== "string") {
+      return res.status(400).json({ error: "eventType is required" });
+    }
+    if (!ALLOWED_PROVENANCE_EVENTS.has(body.eventType)) {
+      return res.status(400).json({ error: `eventType must be one of: ${[...ALLOWED_PROVENANCE_EVENTS].join(", ")}` });
+    }
+    if (!body.description || typeof body.description !== "string") {
+      return res.status(400).json({ error: "description is required" });
+    }
+    if (body.description.length > 1000) {
+      return res.status(400).json({ error: "description must be 1000 characters or less" });
+    }
+    if (body.txHash !== undefined && !TX_HASH_RE.test(body.txHash)) {
+      return res.status(400).json({ error: "txHash must be a valid 0x-prefixed 64-hex-char string" });
+    }
+    if (body.tokenId !== undefined && (!Number.isInteger(body.tokenId) || body.tokenId <= 0)) {
+      return res.status(400).json({ error: "tokenId must be a positive integer" });
     }
 
     if (body.tokenId !== undefined || body.contractAddress !== undefined) {

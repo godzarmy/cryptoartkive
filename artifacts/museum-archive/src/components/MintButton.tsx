@@ -122,7 +122,8 @@ export function MintButton({
         setPhase("error");
       }
     })();
-  }, [txConfirmed, receipt, phase]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [txConfirmed, receipt, phase, artifactId, inventoryNumber, address, queryClient, onMinted]);
 
   useEffect(() => {
     if (txHash && phase === "signing") {

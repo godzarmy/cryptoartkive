@@ -16,19 +16,20 @@ function addDays(dateStr: string, days: number): string {
 router.get("/loans", async (req, res) => {
   try {
     const query = ListLoansQueryParams.parse(req.query);
-    let rows = await db
+
+    const statusFilter =
+      query.status === "active" ? eq(loansTable.status, "active")
+      : query.status === "concluded" ? eq(loansTable.status, "concluded")
+      : undefined;
+
+    const rows = await db
       .select({
         loan: loansTable,
         artifactTitle: artifactsTable.title,
       })
       .from(loansTable)
-      .leftJoin(artifactsTable, eq(loansTable.artifactId, artifactsTable.id));
-
-    if (query.status === "active") {
-      rows = rows.filter((r) => r.loan.status === "active");
-    } else if (query.status === "concluded") {
-      rows = rows.filter((r) => r.loan.status === "concluded");
-    }
+      .leftJoin(artifactsTable, eq(loansTable.artifactId, artifactsTable.id))
+      .where(statusFilter);
 
     const mapped = rows.map((r) => ({
       id: r.loan.id,

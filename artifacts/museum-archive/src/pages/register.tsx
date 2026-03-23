@@ -1,9 +1,17 @@
 import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useCreateArtifact, useIngestArtifact } from "@workspace/api-client-react";
-import { Fingerprint, UploadCloud, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon } from "lucide-react";
+import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+
+interface IngestResult {
+  sha256Hash: string;
+  imageCid: string | null;
+  metadataCid: string;
+  tokenUri: string;
+  ipfsEnabled: boolean;
+}
 
 export default function RegisterArtwork() {
   const [, setLocation] = useLocation();
@@ -30,7 +38,7 @@ export default function RegisterArtwork() {
     imageUrl: ""
   });
 
-  const [ingestResult, setIngestResult] = useState<any>(null);
+  const [ingestResult, setIngestResult] = useState<IngestResult | null>(null);
 
   const compressImage = (dataUrl: string, maxPx = 1200, quality = 0.82): Promise<string> =>
     new Promise((resolve, reject) => {
@@ -105,26 +113,32 @@ export default function RegisterArtwork() {
     
     try {
       const result = await ingestMutation.mutateAsync({ data: { ...formData, imageBase64: imageBase64 || undefined } });
-      setIngestResult(result);
+      setIngestResult(result as IngestResult);
       toast({ title: "Ingestion Complete", description: "Cryptographic hash and IPFS CIDs generated." });
-    } catch (error: any) {
-      toast({ title: "Ingestion Failed", description: error.message || "An error occurred", variant: "destructive" });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "An error occurred";
+      toast({ title: "Ingestion Failed", description: msg, variant: "destructive" });
     }
   };
 
   const handleRegister = async () => {
+    if (!ingestResult) {
+      toast({ title: "Ingestion required", description: "Run Data Ingestion before registering.", variant: "destructive" });
+      return;
+    }
     try {
       const payload = {
         ...formData,
-        sha256Hash: ingestResult?.sha256Hash ?? undefined,
-        imageCid: ingestResult?.imageCid ?? undefined,
-        metadataCid: ingestResult?.metadataCid ?? undefined,
+        sha256Hash: ingestResult.sha256Hash,
+        imageCid: ingestResult.imageCid ?? undefined,
+        metadataCid: ingestResult.metadataCid,
       };
       await createMutation.mutateAsync({ data: payload });
       toast({ title: "Registration Successful", description: "Artwork added to the immutable archive." });
       setLocation("/");
-    } catch (error: any) {
-      toast({ title: "Registration Failed", description: error.message || "An error occurred", variant: "destructive" });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "An error occurred";
+      toast({ title: "Registration Failed", description: msg, variant: "destructive" });
     }
   };
 
@@ -348,13 +362,13 @@ export default function RegisterArtwork() {
             
             <button 
               onClick={handleRegister}
-              disabled={createMutation.isPending || (!ingestResult && false)} // Allow creation even without ingest for demo purposes
-              className="w-full py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-all shadow-[0_0_30px_rgba(212,175,55,0.25)] flex items-center justify-center gap-2 hover:-translate-y-0.5"
+              disabled={createMutation.isPending || !ingestResult}
+              className="w-full py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-all shadow-[0_0_30px_rgba(212,175,55,0.25)] flex items-center justify-center gap-2 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
             >
-              Mint to Blockchain <ArrowRight className="w-5 h-5" />
+              Register to Archive <ArrowRight className="w-5 h-5" />
             </button>
             <p className="text-xs text-center text-muted-foreground mt-4">
-              Gasless transaction via Biconomy Relayer Network
+              {ingestResult ? "Cryptographic hash and IPFS CIDs ready." : "Complete ingestion first to enable registration."}
             </p>
           </div>
 
