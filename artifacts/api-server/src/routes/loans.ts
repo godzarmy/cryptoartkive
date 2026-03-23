@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { loansTable, artifactsTable, provenanceTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { CreateLoanBody, ListLoansQueryParams } from "@workspace/api-zod";
+import { parseIntParam, handleRouteError } from "./utils";
 
 const router: IRouter = Router();
 
@@ -48,8 +49,7 @@ router.get("/loans", async (req, res) => {
 
     res.json({ loans: mapped, total: mapped.length });
   } catch (err) {
-    req.log.error({ err }, "Error listing loans");
-    res.status(500).json({ error: "Internal server error" });
+    return handleRouteError(err, res, req.log, "Error listing loans");
   }
 });
 
@@ -118,14 +118,14 @@ router.post("/loans", async (req, res) => {
       concludedAt: loan.concludedAt?.toISOString() ?? null,
     });
   } catch (err) {
-    req.log.error({ err }, "Error creating loan");
-    res.status(400).json({ error: "Failed to create loan", message: String(err) });
+    return handleRouteError(err, res, req.log, "Error creating loan");
   }
 });
 
 router.get("/loans/:id", async (req, res) => {
   try {
-    const id = parseInt(req.params["id"]!);
+    const id = parseIntParam(req.params["id"], res);
+    if (id === null) return;
     const [row] = await db
       .select({
         loan: loansTable,
@@ -156,14 +156,14 @@ router.get("/loans/:id", async (req, res) => {
       concludedAt: row.loan.concludedAt?.toISOString() ?? null,
     });
   } catch (err) {
-    req.log.error({ err }, "Error getting loan");
-    res.status(500).json({ error: "Internal server error" });
+    return handleRouteError(err, res, req.log, "Error getting loan");
   }
 });
 
 router.post("/loans/:id/conclude", async (req, res) => {
   try {
-    const id = parseInt(req.params["id"]!);
+    const id = parseIntParam(req.params["id"], res);
+    if (id === null) return;
     const [row] = await db
       .select({
         loan: loansTable,
@@ -217,8 +217,7 @@ router.post("/loans/:id/conclude", async (req, res) => {
       concludedAt: updated.concludedAt?.toISOString() ?? null,
     });
   } catch (err) {
-    req.log.error({ err }, "Error concluding loan");
-    res.status(400).json({ error: "Failed to conclude loan", message: String(err) });
+    return handleRouteError(err, res, req.log, "Error concluding loan");
   }
 });
 

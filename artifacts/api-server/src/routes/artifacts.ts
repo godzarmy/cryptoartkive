@@ -9,6 +9,7 @@ import {
   ListArtifactsQueryParams,
 } from "@workspace/api-zod";
 import crypto from "crypto";
+import { parseIntParam, validateImageBase64, handleRouteError } from "./utils";
 
 const router: IRouter = Router();
 
@@ -248,13 +249,13 @@ router.get("/artifacts", async (req, res) => {
 
     res.json({ artifacts: mapped, total: mapped.length });
   } catch (err) {
-    req.log.error({ err }, "Error listing artifacts");
-    res.status(500).json({ error: "Internal server error" });
+    return handleRouteError(err, res, req.log, "Error listing artifacts");
   }
 });
 
 router.post("/artifacts/ingest", async (req, res) => {
   try {
+    if (!validateImageBase64(req.body?.imageBase64, res)) return;
     const body = IngestArtifactBody.parse(req.body);
     const ipfsEnabled = !!(
       process.env["PINATA_API_KEY"] && process.env["PINATA_SECRET_API_KEY"]
@@ -308,8 +309,7 @@ router.post("/artifacts/ingest", async (req, res) => {
       ipfsEnabled,
     });
   } catch (err) {
-    req.log.error({ err }, "Error ingesting artifact");
-    res.status(400).json({ error: "Ingestion failed", message: String(err) });
+    return handleRouteError(err, res, req.log, "Error ingesting artifact");
   }
 });
 
@@ -365,14 +365,14 @@ router.post("/artifacts", async (req, res) => {
       updatedAt: artifact.updatedAt.toISOString(),
     });
   } catch (err) {
-    req.log.error({ err }, "Error creating artifact");
-    res.status(400).json({ error: "Failed to create artifact", message: String(err) });
+    return handleRouteError(err, res, req.log, "Error creating artifact");
   }
 });
 
 router.get("/artifacts/:id", async (req, res) => {
   try {
-    const id = parseInt(req.params["id"]!);
+    const id = parseIntParam(req.params["id"], res);
+    if (id === null) return;
     const [artifact] = await db
       .select()
       .from(artifactsTable)
@@ -405,14 +405,14 @@ router.get("/artifacts/:id", async (req, res) => {
       updatedAt: artifact.updatedAt.toISOString(),
     });
   } catch (err) {
-    req.log.error({ err }, "Error getting artifact");
-    res.status(500).json({ error: "Internal server error" });
+    return handleRouteError(err, res, req.log, "Error getting artifact");
   }
 });
 
 router.put("/artifacts/:id", async (req, res) => {
   try {
-    const id = parseInt(req.params["id"]!);
+    const id = parseIntParam(req.params["id"], res);
+    if (id === null) return;
     const body = UpdateArtifactBody.parse(req.body);
 
     const existing = await db
@@ -475,14 +475,14 @@ router.put("/artifacts/:id", async (req, res) => {
       updatedAt: updated.updatedAt.toISOString(),
     });
   } catch (err) {
-    req.log.error({ err }, "Error updating artifact");
-    res.status(400).json({ error: "Failed to update artifact", message: String(err) });
+    return handleRouteError(err, res, req.log, "Error updating artifact");
   }
 });
 
 router.get("/artifacts/:id/provenance", async (req, res) => {
   try {
-    const id = parseInt(req.params["id"]!);
+    const id = parseIntParam(req.params["id"], res);
+    if (id === null) return;
     const existing = await db
       .select()
       .from(artifactsTable)
@@ -512,8 +512,7 @@ router.get("/artifacts/:id/provenance", async (req, res) => {
 
     res.json({ events: mapped, total: mapped.length });
   } catch (err) {
-    req.log.error({ err }, "Error getting provenance");
-    res.status(500).json({ error: "Internal server error" });
+    return handleRouteError(err, res, req.log, "Error getting provenance");
   }
 });
 

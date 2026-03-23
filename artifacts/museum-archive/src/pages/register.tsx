@@ -53,6 +53,13 @@ export default function RegisterArtwork() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const MAX_FILE_MB = 20;
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      toast({ title: "File too large", description: `Please select an image under ${MAX_FILE_MB} MB.`, variant: "destructive" });
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
     setImageFile(file);
     setImagePreviewUrl("");
     setImageBase64("");
