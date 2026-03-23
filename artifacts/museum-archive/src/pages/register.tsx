@@ -144,23 +144,23 @@ export default function RegisterArtwork() {
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="mb-10">
-        <h1 className="text-4xl font-display font-semibold mb-2">Register Artifact</h1>
-        <p className="text-muted-foreground text-lg">Establish the digital surrogate and cryptographic provenance.</p>
+      <div className="mb-6 md:mb-10">
+        <h1 className="text-3xl md:text-4xl font-display font-semibold mb-2">Register Artifact</h1>
+        <p className="text-muted-foreground">Establish the digital surrogate and cryptographic provenance.</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 md:gap-10">
         
         {/* Form Column */}
         <div className="lg:col-span-3 space-y-8">
-          <div className="glass-panel rounded-2xl p-8">
+          <div className="glass-panel rounded-2xl p-5 md:p-8">
             <h2 className="text-xl font-display font-medium mb-6 pb-4 border-b border-border/50 flex items-center gap-3">
               <span className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">1</span>
               Curatorial Metadata
             </h2>
             
             <div className="space-y-5">
-              <div className="grid grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Inventory Number</label>
                   <input 
@@ -197,7 +197,7 @@ export default function RegisterArtwork() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Artist / Creator</label>
                   <input 
@@ -220,7 +220,7 @@ export default function RegisterArtwork() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Medium</label>
                   <input

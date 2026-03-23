@@ -202,7 +202,7 @@ export default function ArtifactDetail() {
             </div>
           </div>
 
-          <div className="glass-panel p-8 rounded-2xl space-y-6">
+          <div className="glass-panel p-5 md:p-8 rounded-2xl space-y-6">
             <h3 className="font-display text-xl font-medium border-b border-border/50 pb-4 flex items-center justify-between">
               Cryptographic Identity
               {artifact.tokenId && (
@@ -220,7 +220,7 @@ export default function ArtifactDetail() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1 block">Metadata CID</label>
                   <a href={`https://gateway.pinata.cloud/ipfs/${artifact.metadataCid}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 font-mono text-sm text-foreground hover:text-primary transition-colors bg-black/40 p-3 rounded-lg border border-border truncate">
@@ -389,7 +389,7 @@ export default function ArtifactDetail() {
 
         {/* Right Column: Provenance */}
         <div className="lg:col-span-5">
-          <div className="glass-panel rounded-2xl p-8 sticky top-8">
+          <div className="glass-panel rounded-2xl p-5 md:p-8 md:sticky md:top-8">
             <h3 className="font-display text-xl font-medium border-b border-border/50 pb-4 mb-6 flex items-center justify-between">
               Provenance Ledger
               <Fingerprint className="w-5 h-5 text-primary" />

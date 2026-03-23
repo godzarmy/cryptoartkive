@@ -46,7 +46,7 @@ export default function CreateLoan() {
         <p className="text-muted-foreground text-lg">Transfer temporary custody securely via smart contract.</p>
       </div>
 
-      <div className="glass-panel rounded-2xl p-8">
+      <div className="glass-panel rounded-2xl p-5 md:p-8">
         <form onSubmit={handleSubmit} className="space-y-8">
           
           <div className="space-y-4">
