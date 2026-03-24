@@ -584,10 +584,15 @@ router.post("/artifacts/bulk", async (req, res) => {
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!;
-      if (batchDuplicates.has(row.inventoryNumber)) {
-        preErrors.push({ row: i + 1, inventoryNumber: row.inventoryNumber, error: `Duplicate inventory number within batch: ${row.inventoryNumber}` });
+      const csvRowNum = i + 2;
+      if (!row.inventoryNumber || !row.title || !row.artist || !row.dateDisplay || !row.classification) {
+        preErrors.push({ row: csvRowNum, inventoryNumber: row.inventoryNumber || "", error: "Missing required field(s): inventoryNumber, title, artist, dateDisplay, or classification" });
+      } else if (!VALID_CLASSIFICATIONS.has(row.classification)) {
+        preErrors.push({ row: csvRowNum, inventoryNumber: row.inventoryNumber, error: `Invalid classification: ${row.classification}` });
+      } else if (batchDuplicates.has(row.inventoryNumber)) {
+        preErrors.push({ row: csvRowNum, inventoryNumber: row.inventoryNumber, error: `Duplicate inventory number within batch: ${row.inventoryNumber}` });
       } else if (existingSet.has(row.inventoryNumber)) {
-        preErrors.push({ row: i + 1, inventoryNumber: row.inventoryNumber, error: `Inventory number already exists in the archive: ${row.inventoryNumber}` });
+        preErrors.push({ row: csvRowNum, inventoryNumber: row.inventoryNumber, error: `Inventory number already exists in the archive: ${row.inventoryNumber}` });
       }
     }
 
