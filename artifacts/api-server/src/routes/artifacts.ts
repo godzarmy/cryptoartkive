@@ -484,6 +484,10 @@ function parseServerCsv(text: string): Record<string, string>[] {
   });
 }
 
+function nvl(raw: Record<string, string>, key: string): string | null {
+  return raw[key] || null;
+}
+
 function validateCsvRowData(raw: Record<string, string>, rowNum: number) {
   const errors: string[] = [];
   if (!raw["inventoryNumber"]) errors.push("inventoryNumber is required");
@@ -503,8 +507,37 @@ function validateCsvRowData(raw: Record<string, string>, rowNum: number) {
     artist: raw["artist"] ?? "",
     dateDisplay: raw["dateDisplay"] ?? "",
     classification: raw["classification"] ?? "",
-    medium: raw["medium"] || null,
-    dimensions: raw["dimensions"] || null,
+    medium: nvl(raw, "medium"),
+    dimensions: nvl(raw, "dimensions"),
+    description: nvl(raw, "description"),
+    dateStart: nvl(raw, "dateStart"),
+    dateEnd: nvl(raw, "dateEnd"),
+    imageUrl: nvl(raw, "imageUrl"),
+    accessionDate: nvl(raw, "accessionDate"),
+    acquisitionMethod: nvl(raw, "acquisitionMethod"),
+    donorSource: nvl(raw, "donorSource"),
+    creditLine: nvl(raw, "creditLine"),
+    copyrightStatus: nvl(raw, "copyrightStatus"),
+    licensingAgreements: nvl(raw, "licensingAgreements"),
+    masterFileFormat: nvl(raw, "masterFileFormat"),
+    codecBitrate: nvl(raw, "codecBitrate"),
+    resolutionAspectRatio: nvl(raw, "resolutionAspectRatio"),
+    frameRate: nvl(raw, "frameRate"),
+    audioFormat: nvl(raw, "audioFormat"),
+    osRequirements: nvl(raw, "osRequirements"),
+    softwareDependencies: nvl(raw, "softwareDependencies"),
+    hardwareSpecs: nvl(raw, "hardwareSpecs"),
+    artistIntent: nvl(raw, "artistIntent"),
+    installationRequirements: nvl(raw, "installationRequirements"),
+    equipmentList: nvl(raw, "equipmentList"),
+    interactivityDescription: nvl(raw, "interactivityDescription"),
+    spaceRequirements: nvl(raw, "spaceRequirements"),
+    conditionReport: nvl(raw, "conditionReport"),
+    obsolescenceRisk: nvl(raw, "obsolescenceRisk"),
+    migrationHistory: nvl(raw, "migrationHistory"),
+    emulationStrategy: nvl(raw, "emulationStrategy"),
+    mediaLifeExpectancy: nvl(raw, "mediaLifeExpectancy"),
+    backupStorageLocation: nvl(raw, "backupStorageLocation"),
     errors,
   };
 }

@@ -193,20 +193,17 @@ export default function RegisterArtwork() {
   // Bulk Import mode
   const [mode, setMode] = useState<"single" | "import">("single");
   const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [csvText, setCsvText] = useState<string>("");
   const [serverValidation, setServerValidation] = useState<{ rows: ValidateCsvRowResult[]; validCount: number; invalidCount: number; hasErrors: boolean } | null>(null);
   const [importResult, setImportResult] = useState<{ succeeded: number; failed: number; errors: Array<{ row: number; inventoryNumber: string; error: string }> } | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const handleCsvFile = (file: File) => {
     setCsvFile(file);
-    setCsvText("");
     setServerValidation(null);
     setImportResult(null);
     const reader = new FileReader();
     reader.onload = async (e) => {
       const text = e.target?.result as string;
-      setCsvText(text);
       try {
         const result = await validateCsvMutation.mutateAsync({ data: { csvText: text } });
         setServerValidation(result);
@@ -237,75 +234,49 @@ export default function RegisterArtwork() {
     else toast({ title: "Invalid file", description: "Please drop a .csv file.", variant: "destructive" });
   };
 
-  const parseCsvTextLocally = (text: string): Record<string, string>[] => {
-    const lines = text.split(/\r?\n/).filter(l => l.trim());
-    if (lines.length < 2) return [];
-    const parseRow = (line: string): string[] => {
-      const fields: string[] = [];
-      let cur = "";
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i]!;
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
-          else { inQuotes = !inQuotes; }
-        } else if (ch === ',' && !inQuotes) { fields.push(cur.trim()); cur = ""; }
-        else { cur += ch; }
-      }
-      fields.push(cur.trim());
-      return fields;
-    };
-    const headers = parseRow(lines[0]!).map(h => h.trim());
-    return lines.slice(1).filter(l => l.trim()).map(line => {
-      const values = parseRow(line);
-      return Object.fromEntries(headers.map((h, i) => [h, values[i]?.trim() ?? ""]));
-    });
-  };
-
   const handleBulkImport = async () => {
-    if (!serverValidation || serverValidation.hasErrors || !csvText) {
+    if (!serverValidation || serverValidation.hasErrors) {
       toast({ title: "Validation errors", description: "Resolve all errors before importing.", variant: "destructive" });
       return;
     }
-    const rawRows = parseCsvTextLocally(csvText);
-    const f = (v: string | undefined) => v || undefined;
-    const apiRows: CreateArtifactRequest[] = rawRows.map(r => ({
-      inventoryNumber: r["inventoryNumber"] ?? "",
-      title: r["title"] ?? "",
-      artist: r["artist"] ?? "",
-      dateDisplay: r["dateDisplay"] ?? "",
-      classification: r["classification"] || "Artifact",
-      medium: f(r["medium"]),
-      dimensions: f(r["dimensions"]),
-      description: f(r["description"]),
-      dateStart: f(r["dateStart"]),
-      dateEnd: f(r["dateEnd"]),
-      imageUrl: f(r["imageUrl"]),
-      accessionDate: f(r["accessionDate"]),
-      acquisitionMethod: f(r["acquisitionMethod"]),
-      donorSource: f(r["donorSource"]),
-      creditLine: f(r["creditLine"]),
-      copyrightStatus: f(r["copyrightStatus"]),
-      licensingAgreements: f(r["licensingAgreements"]),
-      masterFileFormat: f(r["masterFileFormat"]),
-      codecBitrate: f(r["codecBitrate"]),
-      resolutionAspectRatio: f(r["resolutionAspectRatio"]),
-      frameRate: f(r["frameRate"]),
-      audioFormat: f(r["audioFormat"]),
-      osRequirements: f(r["osRequirements"]),
-      softwareDependencies: f(r["softwareDependencies"]),
-      hardwareSpecs: f(r["hardwareSpecs"]),
-      artistIntent: f(r["artistIntent"]),
-      installationRequirements: f(r["installationRequirements"]),
-      equipmentList: f(r["equipmentList"]),
-      interactivityDescription: f(r["interactivityDescription"]),
-      spaceRequirements: f(r["spaceRequirements"]),
-      conditionReport: f(r["conditionReport"]),
-      obsolescenceRisk: f(r["obsolescenceRisk"]),
-      migrationHistory: f(r["migrationHistory"]),
-      emulationStrategy: f(r["emulationStrategy"]),
-      mediaLifeExpectancy: f(r["mediaLifeExpectancy"]),
-      backupStorageLocation: f(r["backupStorageLocation"]),
+    const nv = (v: string | null) => v || undefined;
+    const apiRows: CreateArtifactRequest[] = serverValidation.rows.map(r => ({
+      inventoryNumber: r.inventoryNumber,
+      title: r.title,
+      artist: r.artist,
+      dateDisplay: r.dateDisplay,
+      classification: r.classification || "Artifact",
+      medium: nv(r.medium),
+      dimensions: nv(r.dimensions),
+      description: nv(r.description),
+      dateStart: nv(r.dateStart),
+      dateEnd: nv(r.dateEnd),
+      imageUrl: nv(r.imageUrl),
+      accessionDate: nv(r.accessionDate),
+      acquisitionMethod: nv(r.acquisitionMethod),
+      donorSource: nv(r.donorSource),
+      creditLine: nv(r.creditLine),
+      copyrightStatus: nv(r.copyrightStatus),
+      licensingAgreements: nv(r.licensingAgreements),
+      masterFileFormat: nv(r.masterFileFormat),
+      codecBitrate: nv(r.codecBitrate),
+      resolutionAspectRatio: nv(r.resolutionAspectRatio),
+      frameRate: nv(r.frameRate),
+      audioFormat: nv(r.audioFormat),
+      osRequirements: nv(r.osRequirements),
+      softwareDependencies: nv(r.softwareDependencies),
+      hardwareSpecs: nv(r.hardwareSpecs),
+      artistIntent: nv(r.artistIntent),
+      installationRequirements: nv(r.installationRequirements),
+      equipmentList: nv(r.equipmentList),
+      interactivityDescription: nv(r.interactivityDescription),
+      spaceRequirements: nv(r.spaceRequirements),
+      conditionReport: nv(r.conditionReport),
+      obsolescenceRisk: nv(r.obsolescenceRisk),
+      migrationHistory: nv(r.migrationHistory),
+      emulationStrategy: nv(r.emulationStrategy),
+      mediaLifeExpectancy: nv(r.mediaLifeExpectancy),
+      backupStorageLocation: nv(r.backupStorageLocation),
     }));
     try {
       const result = await bulkMutation.mutateAsync({ data: { rows: apiRows } });
@@ -332,7 +303,6 @@ export default function RegisterArtwork() {
 
   const resetImport = () => {
     setCsvFile(null);
-    setCsvText("");
     setServerValidation(null);
     setImportResult(null);
     if (csvInputRef.current) csvInputRef.current.value = "";
