@@ -17,7 +17,6 @@ import FundraisingNew from "./pages/fundraising-new";
 import Store from "./pages/store";
 import StoreDetail from "./pages/store-detail";
 import NotFound from "./pages/not-found";
-import ResetPassword from "./pages/reset-password";
 
 const queryClient = new QueryClient();
 
@@ -42,11 +41,7 @@ function LayoutedRoutes() {
 
 function Router() {
   const [isCertificate] = useRoute("/artifact/:id/certificate");
-  const [isResetPassword] = useRoute("/reset-password");
-
   if (isCertificate) return <CertificatePrint />;
-  if (isResetPassword) return <ResetPassword />;
-
   return <LayoutedRoutes />;
 }
 
