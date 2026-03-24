@@ -987,3 +987,94 @@ export const useConcludeLoan = <
 > => {
   return useMutation(getConcludeLoanMutationOptions(options));
 };
+
+/**
+ * @summary Bulk import artifacts from CSV rows
+ */
+export const getBulkCreateArtifactsUrl = () => {
+  return `/api/artifacts/bulk`;
+};
+
+export interface BulkCreateArtifactsRequest {
+  rows: CreateArtifactRequest[];
+}
+
+export interface BulkCreateArtifactsResponse {
+  succeeded: number;
+  failed: number;
+  errors: Array<{ row: number; inventoryNumber: string; error: string }>;
+}
+
+export const bulkCreateArtifacts = async (
+  body: BulkCreateArtifactsRequest,
+  options?: RequestInit,
+): Promise<BulkCreateArtifactsResponse> => {
+  return customFetch<BulkCreateArtifactsResponse>(getBulkCreateArtifactsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(body),
+  });
+};
+
+export const getBulkCreateArtifactsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+    TError,
+    { data: BulkCreateArtifactsRequest },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+  TError,
+  { data: BulkCreateArtifactsRequest },
+  TContext
+> => {
+  const mutationKey = ["bulkCreateArtifacts"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+    { data: BulkCreateArtifactsRequest }
+  > = (props) => {
+    const { data } = props ?? {};
+    return bulkCreateArtifacts(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkCreateArtifactsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkCreateArtifacts>>
+>;
+export type BulkCreateArtifactsMutationError = ErrorType<ErrorResponse>;
+
+export const useBulkCreateArtifacts = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+    TError,
+    { data: BulkCreateArtifactsRequest },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+  TError,
+  { data: BulkCreateArtifactsRequest },
+  TContext
+> => {
+  return useMutation(getBulkCreateArtifactsMutationOptions(options));
+};

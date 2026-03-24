@@ -317,3 +317,22 @@ export const ConcludeLoanResponse = zod.object({
   createdAt: zod.string(),
   concludedAt: zod.string().nullish(),
 });
+
+/**
+ * @summary Bulk import artifacts from CSV
+ */
+export const BulkCreateArtifactsBody = zod.object({
+  rows: zod.array(CreateArtifactBody).min(1).max(500),
+});
+
+export const BulkCreateArtifactsResponse = zod.object({
+  succeeded: zod.number(),
+  failed: zod.number(),
+  errors: zod.array(
+    zod.object({
+      row: zod.number(),
+      inventoryNumber: zod.string(),
+      error: zod.string(),
+    }),
+  ),
+});

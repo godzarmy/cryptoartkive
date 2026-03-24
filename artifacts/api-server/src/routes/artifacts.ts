@@ -7,6 +7,7 @@ import {
   UpdateArtifactBody,
   IngestArtifactBody,
   ListArtifactsQueryParams,
+  BulkCreateArtifactsBody,
 } from "@workspace/api-zod";
 import crypto from "crypto";
 import { logger } from "../lib/logger";
@@ -444,6 +445,86 @@ router.post("/artifacts", async (req, res) => {
     res.status(201).json(mapArtifact(artifact));
   } catch (err) {
     return handleRouteError(err, res, req.log, "Error creating artifact");
+  }
+});
+
+router.post("/artifacts/bulk", async (req, res) => {
+  try {
+    const { rows } = BulkCreateArtifactsBody.parse(req.body);
+
+    const results = {
+      succeeded: 0,
+      failed: 0,
+      errors: [] as Array<{ row: number; inventoryNumber: string; error: string }>,
+    };
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i]!;
+      try {
+        const [artifact] = await db
+          .insert(artifactsTable)
+          .values({
+            inventoryNumber: row.inventoryNumber,
+            title: row.title,
+            artist: row.artist,
+            dateDisplay: row.dateDisplay,
+            dateStart: row.dateStart ?? undefined,
+            dateEnd: row.dateEnd ?? undefined,
+            classification: row.classification,
+            medium: row.medium ?? undefined,
+            dimensions: row.dimensions ?? undefined,
+            description: row.description ?? undefined,
+            imageUrl: row.imageUrl ?? undefined,
+            accessionDate: row.accessionDate ?? undefined,
+            acquisitionMethod: row.acquisitionMethod ?? undefined,
+            donorSource: row.donorSource ?? undefined,
+            creditLine: row.creditLine ?? undefined,
+            copyrightStatus: row.copyrightStatus ?? undefined,
+            licensingAgreements: row.licensingAgreements ?? undefined,
+            masterFileFormat: row.masterFileFormat ?? undefined,
+            codecBitrate: row.codecBitrate ?? undefined,
+            resolutionAspectRatio: row.resolutionAspectRatio ?? undefined,
+            frameRate: row.frameRate ?? undefined,
+            audioFormat: row.audioFormat ?? undefined,
+            osRequirements: row.osRequirements ?? undefined,
+            softwareDependencies: row.softwareDependencies ?? undefined,
+            hardwareSpecs: row.hardwareSpecs ?? undefined,
+            artistIntent: row.artistIntent ?? undefined,
+            installationRequirements: row.installationRequirements ?? undefined,
+            equipmentList: row.equipmentList ?? undefined,
+            interactivityDescription: row.interactivityDescription ?? undefined,
+            spaceRequirements: row.spaceRequirements ?? undefined,
+            conditionReport: row.conditionReport ?? undefined,
+            obsolescenceRisk: row.obsolescenceRisk ?? undefined,
+            migrationHistory: row.migrationHistory ?? undefined,
+            emulationStrategy: row.emulationStrategy ?? undefined,
+            mediaLifeExpectancy: row.mediaLifeExpectancy ?? undefined,
+            backupStorageLocation: row.backupStorageLocation ?? undefined,
+          })
+          .returning();
+
+        await db.insert(provenanceTable).values({
+          artifactId: artifact!.id,
+          eventType: "ARCHIVED",
+          description: `Artwork "${artifact!.title}" registered via bulk CSV import.`,
+        });
+
+        results.succeeded++;
+      } catch (err) {
+        results.failed++;
+        const msg = err instanceof Error ? err.message : "Unknown error";
+        const isUnique = msg.toLowerCase().includes("unique") || msg.toLowerCase().includes("duplicate");
+        results.errors.push({
+          row: i + 1,
+          inventoryNumber: row.inventoryNumber,
+          error: isUnique ? `Duplicate inventory number: ${row.inventoryNumber}` : msg,
+        });
+      }
+    }
+
+    res.json(results);
+  } catch (err) {
+    return handleRouteError(err, res, req.log, "Error bulk importing artifacts");
   }
 });
 

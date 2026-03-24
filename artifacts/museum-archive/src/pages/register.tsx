@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
 import { useLocation } from "wouter";
-import { useCreateArtifact, useIngestArtifact } from "@workspace/api-client-react";
-import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown } from "lucide-react";
+import { useCreateArtifact, useIngestArtifact, useBulkCreateArtifacts } from "@workspace/api-client-react";
+import type { CreateArtifactRequest } from "@workspace/api-client-react";
+import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown, Upload, Download, AlertCircle, FileSpreadsheet, Layers } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 
@@ -141,14 +142,89 @@ const EMPTY_FORM = {
   backupStorageLocation: "",
 };
 
+const CSV_COLUMNS = [
+  "inventoryNumber", "title", "artist", "dateDisplay", "classification",
+  "medium", "dimensions", "description",
+  "accessionDate", "acquisitionMethod", "donorSource", "creditLine", "copyrightStatus",
+  "conditionReport", "obsolescenceRisk",
+] as const;
+
+type CsvRow = Partial<Record<typeof CSV_COLUMNS[number], string>> & Record<string, string>;
+
+interface ParsedCsvRow {
+  rowNum: number;
+  data: CsvRow;
+  errors: string[];
+}
+
+function parseCsvText(text: string): { headers: string[]; rows: Record<string, string>[] } {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return { headers: [], rows: [] };
+
+  const parseRow = (line: string): string[] => {
+    const fields: string[] = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]!;
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+        else { inQuotes = !inQuotes; }
+      } else if (ch === ',' && !inQuotes) {
+        fields.push(cur.trim());
+        cur = "";
+      } else { cur += ch; }
+    }
+    fields.push(cur.trim());
+    return fields;
+  };
+
+  const headers = parseRow(lines[0]!);
+  const rows = lines.slice(1).filter(l => l.trim()).map(line => {
+    const values = parseRow(line);
+    return Object.fromEntries(headers.map((h, i) => [h.trim(), values[i] ?? ""]));
+  });
+  return { headers, rows };
+}
+
+function validateCsvRow(raw: Record<string, string>, rowNum: number): ParsedCsvRow {
+  const errors: string[] = [];
+  if (!raw["inventoryNumber"]?.trim()) errors.push("inventoryNumber is required");
+  if (!raw["title"]?.trim()) errors.push("title is required");
+  if (!raw["artist"]?.trim()) errors.push("artist is required");
+  if (!raw["dateDisplay"]?.trim()) errors.push("dateDisplay is required");
+  const classification = raw["classification"]?.trim() || "";
+  if (classification && !CLASSIFICATIONS.includes(classification as typeof CLASSIFICATIONS[number])) {
+    errors.push(`classification must be one of: ${CLASSIFICATIONS.join(", ")}`);
+  }
+  return { rowNum, data: raw as CsvRow, errors };
+}
+
+function downloadCsvTemplate() {
+  const header = CSV_COLUMNS.join(",");
+  const example = [
+    `INV-001,"Untitled (Blue)",Jane Artist,"c. 1998",Painting,"Oil on canvas","50 × 70 cm","A seminal work..."`,
+    `INV-002,Cascade,John Smith,2005,Sculpture,Bronze,"30 × 20 × 20 cm","Vertical bronze sculpture"`,
+  ].join("\n");
+  const blob = new Blob([header + "\n" + example], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "cryptoartkive_import_template.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function RegisterArtwork() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
   const ingestMutation = useIngestArtifact();
   const createMutation = useCreateArtifact();
+  const bulkMutation = useBulkCreateArtifacts();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const csvInputRef = useRef<HTMLInputElement>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
   const [imageBase64, setImageBase64] = useState<string>("");
@@ -157,6 +233,88 @@ export default function RegisterArtwork() {
 
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [ingestResult, setIngestResult] = useState<IngestResult | null>(null);
+
+  // Bulk Import mode
+  const [mode, setMode] = useState<"single" | "import">("single");
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [parsedRows, setParsedRows] = useState<ParsedCsvRow[]>([]);
+  const [importResult, setImportResult] = useState<{ succeeded: number; failed: number; errors: Array<{ row: number; inventoryNumber: string; error: string }> } | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const handleCsvFile = (file: File) => {
+    setCsvFile(file);
+    setImportResult(null);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result as string;
+      const { rows } = parseCsvText(text);
+      if (!rows.length) {
+        toast({ title: "Empty file", description: "The CSV has no data rows.", variant: "destructive" });
+        return;
+      }
+      const validated = rows.map((r, i) => validateCsvRow(r, i + 2));
+      setParsedRows(validated);
+    };
+    reader.readAsText(file);
+  };
+
+  const handleCsvInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleCsvFile(file);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith(".csv")) handleCsvFile(file);
+    else toast({ title: "Invalid file", description: "Please drop a .csv file.", variant: "destructive" });
+  };
+
+  const handleBulkImport = async () => {
+    const validRows = parsedRows.filter(r => r.errors.length === 0);
+    if (!validRows.length) {
+      toast({ title: "No valid rows", description: "Fix validation errors before importing.", variant: "destructive" });
+      return;
+    }
+    const apiRows: CreateArtifactRequest[] = validRows.map(r => ({
+      inventoryNumber: r.data["inventoryNumber"]?.trim() || "",
+      title: r.data["title"]?.trim() || "",
+      artist: r.data["artist"]?.trim() || "",
+      dateDisplay: r.data["dateDisplay"]?.trim() || "",
+      classification: r.data["classification"]?.trim() || "Artifact",
+      medium: r.data["medium"]?.trim() || undefined,
+      dimensions: r.data["dimensions"]?.trim() || undefined,
+      description: r.data["description"]?.trim() || undefined,
+      accessionDate: r.data["accessionDate"]?.trim() || undefined,
+      acquisitionMethod: r.data["acquisitionMethod"]?.trim() || undefined,
+      donorSource: r.data["donorSource"]?.trim() || undefined,
+      creditLine: r.data["creditLine"]?.trim() || undefined,
+      copyrightStatus: r.data["copyrightStatus"]?.trim() || undefined,
+      conditionReport: r.data["conditionReport"]?.trim() || undefined,
+      obsolescenceRisk: r.data["obsolescenceRisk"]?.trim() || undefined,
+    }));
+    try {
+      const result = await bulkMutation.mutateAsync({ data: { rows: apiRows } });
+      setImportResult(result);
+      if (result.succeeded > 0) {
+        toast({ title: "Import Complete", description: `${result.succeeded} artifact${result.succeeded !== 1 ? "s" : ""} registered successfully.` });
+      }
+      if (result.failed > 0) {
+        toast({ title: `${result.failed} row${result.failed !== 1 ? "s" : ""} failed`, description: "See the error list below for details.", variant: "destructive" });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Import failed";
+      toast({ title: "Import Failed", description: msg, variant: "destructive" });
+    }
+  };
+
+  const resetImport = () => {
+    setCsvFile(null);
+    setParsedRows([]);
+    setImportResult(null);
+    if (csvInputRef.current) csvInputRef.current.value = "";
+  };
 
   const set = (key: keyof typeof EMPTY_FORM) => (value: string) =>
     setFormData(prev => ({ ...prev, [key]: value }));
@@ -313,13 +471,202 @@ export default function RegisterArtwork() {
     }
   };
 
+  const validRowCount = parsedRows.filter(r => r.errors.length === 0).length;
+  const invalidRowCount = parsedRows.filter(r => r.errors.length > 0).length;
+
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="mb-6 md:mb-10">
-        <h1 className="text-3xl md:text-4xl font-display font-semibold mb-2">Register Artifact</h1>
-        <p className="text-muted-foreground">Establish the digital surrogate and cryptographic provenance.</p>
+      <div className="mb-6 md:mb-10 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-display font-semibold mb-2">Register Artifact</h1>
+          <p className="text-muted-foreground">Establish the digital surrogate and cryptographic provenance.</p>
+        </div>
+        <div className="flex rounded-xl border border-border bg-black/20 p-1 shrink-0">
+          <button
+            onClick={() => setMode("single")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${mode === "single" ? "bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <Fingerprint className="w-4 h-4" /> Single
+          </button>
+          <button
+            onClick={() => setMode("import")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${mode === "import" ? "bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <Layers className="w-4 h-4" /> Bulk Import
+          </button>
+        </div>
       </div>
 
+      {/* ── BULK IMPORT MODE ── */}
+      {mode === "import" && (
+        <div className="space-y-6">
+          {/* Step 1: Download template / upload */}
+          <div className="glass-panel rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-display font-medium flex items-center gap-3">
+                <FileSpreadsheet className="w-5 h-5 text-primary" />
+                CSV Bulk Import
+              </h2>
+              <button
+                onClick={downloadCsvTemplate}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-black/20 hover:bg-white/10 transition-all text-sm font-medium"
+              >
+                <Download className="w-4 h-4" /> Download Template
+              </button>
+            </div>
+
+            <p className="text-sm text-muted-foreground mb-5">
+              Upload a CSV file with up to 500 rows. Required columns: <span className="font-mono text-xs text-primary/80">inventoryNumber, title, artist, dateDisplay, classification</span>.
+            </p>
+
+            <input ref={csvInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvInputChange} />
+
+            {!csvFile ? (
+              <div
+                onClick={() => csvInputRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+                onDragLeave={() => setIsDragOver(false)}
+                onDrop={handleDrop}
+                className={`w-full h-40 rounded-xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-3 cursor-pointer
+                  ${isDragOver ? "border-primary bg-primary/5 text-primary" : "border-border bg-black/20 hover:border-primary/50 hover:bg-black/30 text-muted-foreground hover:text-foreground"}`}
+              >
+                <Upload className="w-8 h-8" />
+                <span className="text-sm font-medium">Drop CSV here or click to browse</span>
+                <span className="text-xs opacity-60">UTF-8 encoded · max 500 rows</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-4 p-4 rounded-xl border border-border bg-black/20">
+                <FileSpreadsheet className="w-8 h-8 text-primary shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{csvFile.name}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {parsedRows.length} row{parsedRows.length !== 1 ? "s" : ""} parsed
+                    {invalidRowCount > 0 ? ` · ${invalidRowCount} with errors` : ""}
+                  </p>
+                </div>
+                <button
+                  onClick={resetImport}
+                  className="p-2 hover:bg-white/10 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Preview table */}
+          {parsedRows.length > 0 && !importResult && (
+            <div className="glass-panel rounded-2xl overflow-hidden">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+                <div className="flex items-center gap-3">
+                  <h3 className="font-medium text-sm">Preview</h3>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-medium">{validRowCount} valid</span>
+                  {invalidRowCount > 0 && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 font-medium">{invalidRowCount} invalid</span>
+                  )}
+                </div>
+                <button
+                  onClick={handleBulkImport}
+                  disabled={bulkMutation.isPending || validRowCount === 0}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(212,175,55,0.2)] disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {bulkMutation.isPending ? (
+                    <span className="animate-pulse">Importing...</span>
+                  ) : (
+                    <><Upload className="w-4 h-4" /> Import {validRowCount} Artifact{validRowCount !== 1 ? "s" : ""}</>
+                  )}
+                </button>
+              </div>
+              <div className="overflow-x-auto max-h-96">
+                <table className="w-full text-xs">
+                  <thead className="sticky top-0 bg-black/60 backdrop-blur-sm">
+                    <tr className="border-b border-border">
+                      <th className="text-left px-4 py-3 text-muted-foreground font-medium w-12">#</th>
+                      <th className="text-left px-4 py-3 text-muted-foreground font-medium">Inv #</th>
+                      <th className="text-left px-4 py-3 text-muted-foreground font-medium">Title</th>
+                      <th className="text-left px-4 py-3 text-muted-foreground font-medium">Artist</th>
+                      <th className="text-left px-4 py-3 text-muted-foreground font-medium">Date</th>
+                      <th className="text-left px-4 py-3 text-muted-foreground font-medium">Classification</th>
+                      <th className="text-left px-4 py-3 text-muted-foreground font-medium w-24">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {parsedRows.map((row) => (
+                      <tr key={row.rowNum} className={`border-b border-border/40 transition-colors ${row.errors.length > 0 ? "bg-red-500/5" : "hover:bg-white/3"}`}>
+                        <td className="px-4 py-3 text-muted-foreground font-mono">{row.rowNum}</td>
+                        <td className="px-4 py-3 font-mono text-primary/80">{row.data["inventoryNumber"] || "—"}</td>
+                        <td className="px-4 py-3 max-w-[180px] truncate">{row.data["title"] || <span className="text-muted-foreground/50 italic">missing</span>}</td>
+                        <td className="px-4 py-3 max-w-[140px] truncate">{row.data["artist"] || <span className="text-muted-foreground/50 italic">missing</span>}</td>
+                        <td className="px-4 py-3">{row.data["dateDisplay"] || "—"}</td>
+                        <td className="px-4 py-3">{row.data["classification"] || "—"}</td>
+                        <td className="px-4 py-3">
+                          {row.errors.length === 0 ? (
+                            <span className="flex items-center gap-1 text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Valid</span>
+                          ) : (
+                            <span title={row.errors.join(" · ")} className="flex items-center gap-1 text-red-400 cursor-help">
+                              <AlertCircle className="w-3.5 h-3.5" /> {row.errors.length} error{row.errors.length > 1 ? "s" : ""}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Import results */}
+          {importResult && (
+            <div className="glass-panel rounded-2xl p-6 space-y-6">
+              <h3 className="font-display font-medium text-lg">Import Results</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-5 text-center">
+                  <div className="text-4xl font-bold text-emerald-400 mb-1">{importResult.succeeded}</div>
+                  <div className="text-sm text-muted-foreground">Registered</div>
+                </div>
+                <div className={`rounded-xl p-5 text-center border ${importResult.failed > 0 ? "bg-red-500/10 border-red-500/20" : "bg-white/5 border-border"}`}>
+                  <div className={`text-4xl font-bold mb-1 ${importResult.failed > 0 ? "text-red-400" : "text-muted-foreground"}`}>{importResult.failed}</div>
+                  <div className="text-sm text-muted-foreground">Failed</div>
+                </div>
+              </div>
+              {importResult.errors.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-muted-foreground">Failed Rows</p>
+                  <div className="rounded-xl border border-red-500/20 bg-red-500/5 divide-y divide-red-500/10 max-h-60 overflow-y-auto">
+                    {importResult.errors.map((e) => (
+                      <div key={e.row} className="px-4 py-3 flex items-start gap-3 text-xs">
+                        <AlertCircle className="w-3.5 h-3.5 text-red-400 mt-0.5 shrink-0" />
+                        <div>
+                          <span className="font-mono text-red-300 mr-2">Row {e.row} ({e.inventoryNumber || "?"})</span>
+                          <span className="text-muted-foreground">{e.error}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setLocation("/")}
+                  className="flex-1 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all"
+                >
+                  View Collection
+                </button>
+                <button
+                  onClick={resetImport}
+                  className="px-5 py-3 rounded-xl border border-border bg-black/20 hover:bg-white/10 transition-all text-sm font-medium"
+                >
+                  Import More
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── SINGLE ARTIFACT MODE ── */}
+      {mode === "single" && (
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 md:gap-10">
 
         {/* Form Column */}
@@ -809,6 +1156,7 @@ export default function RegisterArtwork() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
