@@ -72,22 +72,23 @@ function LogoCanvas() {
 
 function LoginModal({ onClose }: { onClose: () => void }) {
   const { login } = useAuth();
-  const [key, setKey] = useState("");
-  const [showKey, setShowKey] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!key.trim()) return;
+    if (!email.trim() || !password) return;
     setPending(true);
     setError("");
-    const result = await login(key.trim());
+    const result = await login(email.trim(), password);
     setPending(false);
     if (result.success) {
       onClose();
     } else {
-      setError(result.error ?? "Incorrect key.");
+      setError(result.error ?? "Invalid email or password.");
     }
   };
 
@@ -110,27 +111,37 @@ function LoginModal({ onClose }: { onClose: () => void }) {
           </div>
           <div>
             <h2 className="text-lg font-display font-semibold">Curator Login</h2>
-            <p className="text-xs text-muted-foreground">Enter your curator key to unlock write access</p>
+            <p className="text-xs text-muted-foreground">Sign in to unlock curator access</p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); setError(""); }}
+            placeholder="Email address"
+            autoFocus
+            autoComplete="email"
+            className="w-full px-4 py-3 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm"
+          />
+
           <div className="relative">
             <input
-              type={showKey ? "text" : "password"}
-              value={key}
-              onChange={(e) => { setKey(e.target.value); setError(""); }}
-              placeholder="Curator key"
-              autoFocus
-              className="w-full px-4 py-3 pr-12 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm font-mono"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setError(""); }}
+              placeholder="Password"
+              autoComplete="current-password"
+              className="w-full px-4 py-3 pr-12 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm"
             />
             <button
               type="button"
-              onClick={() => setShowKey((v) => !v)}
+              onClick={() => setShowPassword((v) => !v)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
               tabIndex={-1}
             >
-              {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
 
@@ -150,10 +161,10 @@ function LoginModal({ onClose }: { onClose: () => void }) {
 
           <button
             type="submit"
-            disabled={pending || !key.trim()}
+            disabled={pending || !email.trim() || !password}
             className="w-full py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
           >
-            {pending ? "Verifying…" : "Unlock Curator Access"}
+            {pending ? "Signing in…" : "Sign In"}
           </button>
         </form>
       </motion.div>

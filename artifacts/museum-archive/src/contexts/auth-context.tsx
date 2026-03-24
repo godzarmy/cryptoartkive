@@ -1,11 +1,11 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
 
-const STORAGE_KEY = "curator_key";
+const STORAGE_KEY = "curator_token";
 
 interface AuthContextValue {
   isCurator: boolean;
-  login: (key: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
 }
 
@@ -18,12 +18,12 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isCurator, setIsCurator] = useState(false);
 
-  const applyKey = useCallback((key: string) => {
-    setAuthTokenGetter(() => key);
+  const applyToken = useCallback((token: string) => {
+    setAuthTokenGetter(() => token);
     setIsCurator(true);
   }, []);
 
-  const clearKey = useCallback(() => {
+  const clearToken = useCallback(() => {
     setAuthTokenGetter(null);
     setIsCurator(false);
     localStorage.removeItem(STORAGE_KEY);
@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then((r) => r.json())
       .then((data: { valid: boolean }) => {
         if (data.valid) {
-          applyKey(stored);
+          applyToken(stored);
         } else {
           localStorage.removeItem(STORAGE_KEY);
         }
@@ -48,34 +48,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {
         localStorage.removeItem(STORAGE_KEY);
       });
-  }, [applyKey]);
+  }, [applyToken]);
 
   const login = useCallback(
-    async (key: string): Promise<{ success: boolean; error?: string }> => {
+    async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
       try {
-        const res = await fetch("/api/auth/verify", {
+        const res = await fetch("/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key }),
+          body: JSON.stringify({ email, password }),
         });
         if (!res.ok) return { success: false, error: "Server error. Please try again." };
-        const data = (await res.json()) as { valid: boolean };
-        if (data.valid) {
-          localStorage.setItem(STORAGE_KEY, key);
-          applyKey(key);
+        const data = (await res.json()) as { success: boolean; token?: string; error?: string };
+        if (data.success && data.token) {
+          localStorage.setItem(STORAGE_KEY, data.token);
+          applyToken(data.token);
           return { success: true };
         }
-        return { success: false, error: "Incorrect key. Please try again." };
+        return { success: false, error: data.error ?? "Invalid email or password." };
       } catch {
         return { success: false, error: "Network error. Please try again." };
       }
     },
-    [applyKey],
+    [applyToken],
   );
 
   const logout = useCallback(() => {
-    clearKey();
-  }, [clearKey]);
+    clearToken();
+  }, [clearToken]);
 
   return (
     <AuthContext.Provider value={{ isCurator, login, logout }}>
