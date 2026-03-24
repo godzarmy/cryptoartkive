@@ -72,13 +72,15 @@ function LogoCanvas() {
 
 function LoginModal({ onClose }: { onClose: () => void }) {
   const { login } = useAuth();
+  const [view, setView] = useState<"login" | "forgot" | "forgot-sent">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [resetUrl, setResetUrl] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) return;
     setPending(true);
@@ -92,12 +94,39 @@ function LoginModal({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setPending(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = (await res.json()) as { success: boolean; emailSent?: boolean; resetUrl?: string };
+      if (data.success) {
+        if (data.resetUrl) setResetUrl(data.resetUrl);
+        setView("forgot-sent");
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const switchView = (v: "login" | "forgot") => {
+    setError("");
+    setView(v);
+  };
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -110,63 +139,96 @@ function LoginModal({ onClose }: { onClose: () => void }) {
             <Lock className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h2 className="text-lg font-display font-semibold">Curator Login</h2>
-            <p className="text-xs text-muted-foreground">Sign in to unlock curator access</p>
+            <h2 className="text-lg font-display font-semibold">
+              {view === "login" ? "Curator Login" : view === "forgot" ? "Reset Password" : "Check Your Email"}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {view === "login" ? "Sign in to unlock curator access" : view === "forgot" ? "We'll send a reset link to your email" : "A reset link has been sent"}
+            </p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => { setEmail(e.target.value); setError(""); }}
-            placeholder="Email address"
-            autoFocus
-            autoComplete="email"
-            className="w-full px-4 py-3 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm"
-          />
+        <AnimatePresence mode="wait">
+          {view === "login" && (
+            <motion.form key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onSubmit={handleLogin} className="space-y-3">
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); setError(""); }}
+                placeholder="Email address"
+                autoFocus
+                autoComplete="email"
+                className="w-full px-4 py-3 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm"
+              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); setError(""); }}
+                  placeholder="Password"
+                  autoComplete="current-password"
+                  className="w-full px-4 py-3 pr-12 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm"
+                />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" tabIndex={-1}>
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {error && (
+                <p className="text-sm text-red-400 flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />{error}
+                </p>
+              )}
+              <button type="submit" disabled={pending || !email.trim() || !password} className="w-full py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm">
+                {pending ? "Signing in…" : "Sign In"}
+              </button>
+              <button type="button" onClick={() => switchView("forgot")} className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors pt-1">
+                Forgot password?
+              </button>
+            </motion.form>
+          )}
 
-          <div className="relative">
-            <input
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => { setPassword(e.target.value); setError(""); }}
-              placeholder="Password"
-              autoComplete="current-password"
-              className="w-full px-4 py-3 pr-12 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-              tabIndex={-1}
-            >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
+          {view === "forgot" && (
+            <motion.form key="forgot" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onSubmit={handleForgot} className="space-y-3">
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); setError(""); }}
+                placeholder="Your email address"
+                autoFocus
+                autoComplete="email"
+                className="w-full px-4 py-3 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm"
+              />
+              {error && (
+                <p className="text-sm text-red-400 flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />{error}
+                </p>
+              )}
+              <button type="submit" disabled={pending || !email.trim()} className="w-full py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm">
+                {pending ? "Sending…" : "Send Reset Link"}
+              </button>
+              <button type="button" onClick={() => switchView("login")} className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors pt-1">
+                Back to login
+              </button>
+            </motion.form>
+          )}
 
-          <AnimatePresence>
-            {error && (
-              <motion.p
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="text-sm text-red-400 flex items-center gap-2"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
-                {error}
-              </motion.p>
-            )}
-          </AnimatePresence>
-
-          <button
-            type="submit"
-            disabled={pending || !email.trim() || !password}
-            className="w-full py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-          >
-            {pending ? "Signing in…" : "Sign In"}
-          </button>
-        </form>
+          {view === "forgot-sent" && (
+            <motion.div key="sent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                If an account exists for <span className="text-foreground font-medium">{email}</span>, a reset link has been sent.
+              </p>
+              {resetUrl && (
+                <div className="bg-black/30 border border-border rounded-xl p-3 space-y-2">
+                  <p className="text-xs text-yellow-400 font-medium">No email service configured — use this link directly:</p>
+                  <a href={resetUrl} className="text-xs text-primary underline break-all">{resetUrl}</a>
+                </div>
+              )}
+              <button type="button" onClick={() => switchView("login")} className="w-full py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all text-sm">
+                Back to Login
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
     </div>
   );
