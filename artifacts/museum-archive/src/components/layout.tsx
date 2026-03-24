@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Library, History, PlusCircle, ExternalLink, Lock, LogOut, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { Library, History, PlusCircle, ExternalLink, Lock, LogOut, ShieldCheck, Eye, EyeOff, ShoppingBag, Megaphone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/IMG_0218_1774344698629.png";
@@ -8,12 +8,15 @@ import { useAuth } from "../contexts/auth-context";
 const PUBLIC_NAV = [
   { href: "/", label: "Collection", icon: Library },
   { href: "/loans", label: "Active Loans", icon: History },
+  { href: "/store", label: "NFT Store", icon: ShoppingBag },
 ];
 
 const CURATOR_NAV = [
   { href: "/", label: "Collection", icon: Library },
   { href: "/register", label: "Register Artifact", icon: PlusCircle },
   { href: "/loans", label: "Active Loans", icon: History },
+  { href: "/fundraising", label: "Fundraising", icon: Megaphone },
+  { href: "/store", label: "NFT Store", icon: ShoppingBag },
 ];
 
 const CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56";

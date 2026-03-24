@@ -13,6 +13,8 @@ tags:
     description: Artwork archive operations
   - name: loans
     description: Loan management operations
+  - name: fundraisers
+    description: NFT fundraising campaign operations
 paths:
   /healthz:
     get:
@@ -155,6 +157,56 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /artifacts/validate-csv:
+    post:
+      operationId: validateCsv
+      tags: [artifacts]
+      summary: Server-side CSV validation and preview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidateCsvBody"
+      responses:
+        "200":
+          description: CSV validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidateCsvResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /artifacts/bulk:
+    post:
+      operationId: bulkCreateArtifacts
+      tags: [artifacts]
+      summary: Bulk import artifacts from CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkCreateArtifactsBody"
+      responses:
+        "200":
+          description: Bulk import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkCreateArtifactsResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /artifacts/ingest:
     post:
       operationId: ingestArtifact
@@ -278,6 +330,183 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /fundraisers:
+    get:
+      operationId: listFundraisers
+      tags: [fundraisers]
+      summary: List all fundraising campaigns (public)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, paused, sold_out, cancelled, all]
+          description: Filter by campaign status
+      responses:
+        "200":
+          description: List of campaigns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundraiserCampaignList"
+    post:
+      operationId: createFundraiser
+      tags: [fundraisers]
+      summary: Create a new fundraising campaign (curator only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFundraiserCampaignRequest"
+      responses:
+        "201":
+          description: Campaign created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundraiserCampaign"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /fundraisers/{id}:
+    get:
+      operationId: getFundraiser
+      tags: [fundraisers]
+      summary: Get a specific fundraising campaign (public)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundraiserCampaign"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /fundraisers/{id}/record-crypto-purchase:
+    post:
+      operationId: recordCryptoPurchase
+      tags: [fundraisers]
+      summary: Record an on-chain crypto purchase after transaction is confirmed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordCryptoPurchaseRequest"
+      responses:
+        "201":
+          description: Purchase recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundraiserPurchase"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /fundraisers/{id}/stripe-checkout:
+    post:
+      operationId: createStripeCheckout
+      tags: [fundraisers]
+      summary: Create a Stripe Checkout session for a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                buyerWallet:
+                  type: string
+                  nullable: true
+                buyerEmail:
+                  type: string
+                  nullable: true
+                quantity:
+                  type: integer
+              required:
+                - quantity
+      responses:
+        "200":
+          description: Stripe checkout session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StripeCheckoutResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /fundraisers/stripe-webhook:
+    post:
+      operationId: stripeWebhook
+      tags: [fundraisers]
+      summary: Stripe webhook handler for fulfilling NFT mints after payment
+      responses:
+        "200":
+          description: Webhook processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received:
+                    type: boolean
+                required:
+                  - received
 
 components:
   schemas:
@@ -514,6 +743,194 @@ components:
         - linkedArtMetadata
         - ipfsEnabled
 
+    BulkCreateArtifactsBody:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateArtifactRequest"
+          minItems: 1
+          maxItems: 500
+      required:
+        - rows
+
+    BulkCreateArtifactsResponse:
+      type: object
+      properties:
+        succeeded:
+          type: integer
+        failed:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+              inventoryNumber:
+                type: string
+              error:
+                type: string
+            required:
+              - row
+              - inventoryNumber
+              - error
+      required:
+        - succeeded
+        - failed
+        - errors
+
+    ValidateCsvBody:
+      type: object
+      properties:
+        csvText:
+          type: string
+          minLength: 1
+      required:
+        - csvText
+
+    ValidateCsvRowResult:
+      type: object
+      properties:
+        rowNum:
+          type: integer
+        inventoryNumber:
+          type: string
+        title:
+          type: string
+        artist:
+          type: string
+        dateDisplay:
+          type: string
+        classification:
+          type: string
+        medium:
+          type: string
+          nullable: true
+        dimensions:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        dateStart:
+          type: string
+          nullable: true
+        dateEnd:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        accessionDate:
+          type: string
+          nullable: true
+        acquisitionMethod:
+          type: string
+          nullable: true
+        donorSource:
+          type: string
+          nullable: true
+        creditLine:
+          type: string
+          nullable: true
+        copyrightStatus:
+          type: string
+          nullable: true
+        licensingAgreements:
+          type: string
+          nullable: true
+        masterFileFormat:
+          type: string
+          nullable: true
+        codecBitrate:
+          type: string
+          nullable: true
+        resolutionAspectRatio:
+          type: string
+          nullable: true
+        frameRate:
+          type: string
+          nullable: true
+        audioFormat:
+          type: string
+          nullable: true
+        osRequirements:
+          type: string
+          nullable: true
+        softwareDependencies:
+          type: string
+          nullable: true
+        hardwareSpecs:
+          type: string
+          nullable: true
+        artistIntent:
+          type: string
+          nullable: true
+        installationRequirements:
+          type: string
+          nullable: true
+        equipmentList:
+          type: string
+          nullable: true
+        interactivityDescription:
+          type: string
+          nullable: true
+        spaceRequirements:
+          type: string
+          nullable: true
+        conditionReport:
+          type: string
+          nullable: true
+        obsolescenceRisk:
+          type: string
+          nullable: true
+        migrationHistory:
+          type: string
+          nullable: true
+        emulationStrategy:
+          type: string
+          nullable: true
+        mediaLifeExpectancy:
+          type: string
+          nullable: true
+        backupStorageLocation:
+          type: string
+          nullable: true
+        errors:
+          type: array
+          items:
+            type: string
+      required:
+        - rowNum
+        - inventoryNumber
+        - title
+        - artist
+        - dateDisplay
+        - classification
+        - errors
+
+    ValidateCsvResponse:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidateCsvRowResult"
+        validCount:
+          type: integer
+        invalidCount:
+          type: integer
+        hasErrors:
+          type: boolean
+      required:
+        - rows
+        - validCount
+        - invalidCount
+        - hasErrors
+
     ProvenanceEvent:
       type: object
       properties:
@@ -650,3 +1067,170 @@ components:
         - borrowerName
         - startDate
         - durationDays
+
+    FundraiserCampaign:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        imageCid:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        metadataCid:
+          type: string
+          nullable: true
+        editionSize:
+          type: integer
+        soldCount:
+          type: integer
+        remainingCount:
+          type: integer
+        priceUsd:
+          type: string
+          nullable: true
+        priceMatic:
+          type: string
+          nullable: true
+        recipientWallet:
+          type: string
+          nullable: true
+        contractCampaignId:
+          type: integer
+          nullable: true
+        contractAddress:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, paused, sold_out, cancelled]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - editionSize
+        - soldCount
+        - remainingCount
+        - status
+        - createdAt
+        - updatedAt
+
+    FundraiserCampaignList:
+      type: object
+      properties:
+        campaigns:
+          type: array
+          items:
+            $ref: "#/components/schemas/FundraiserCampaign"
+        total:
+          type: integer
+      required:
+        - campaigns
+        - total
+
+    CreateFundraiserCampaignRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        imageCid:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        metadataCid:
+          type: string
+          nullable: true
+        editionSize:
+          type: integer
+        priceUsd:
+          type: string
+          nullable: true
+        priceMatic:
+          type: string
+          nullable: true
+        recipientWallet:
+          type: string
+          nullable: true
+      required:
+        - title
+        - editionSize
+
+    FundraiserPurchase:
+      type: object
+      properties:
+        id:
+          type: integer
+        campaignId:
+          type: integer
+        buyerWallet:
+          type: string
+          nullable: true
+        buyerEmail:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+        paymentMethod:
+          type: string
+        txHash:
+          type: string
+          nullable: true
+        mintStatus:
+          type: string
+        amountUsd:
+          type: string
+          nullable: true
+        amountMatic:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - campaignId
+        - quantity
+        - paymentMethod
+        - mintStatus
+        - createdAt
+
+    StripeCheckoutResponse:
+      type: object
+      properties:
+        url:
+          type: string
+        sessionId:
+          type: string
+      required:
+        - url
+        - sessionId
+
+    RecordCryptoPurchaseRequest:
+      type: object
+      properties:
+        buyerWallet:
+          type: string
+        txHash:
+          type: string
+        quantity:
+          type: integer
+        amountMatic:
+          type: string
+      required:
+        - buyerWallet
+        - txHash
+        - quantity

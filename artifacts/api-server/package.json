@@ -21,6 +21,7 @@
     "node-fetch": "^3.3.2",
     "pino": "^9",
     "pino-http": "^10",
+    "stripe": "^20.4.1",
     "viem": "^2.47.6"
   },
   "devDependencies": {

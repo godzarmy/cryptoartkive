@@ -19,18 +19,31 @@ import type {
 import type {
   Artifact,
   ArtifactList,
+  BulkCreateArtifactsBody,
+  BulkCreateArtifactsResponse,
   CreateArtifactRequest,
+  CreateFundraiserCampaignRequest,
   CreateLoanRequest,
+  CreateStripeCheckoutBody,
   ErrorResponse,
+  FundraiserCampaign,
+  FundraiserCampaignList,
+  FundraiserPurchase,
   HealthStatus,
   IngestRequest,
   IngestResult,
   ListArtifactsParams,
+  ListFundraisersParams,
   ListLoansParams,
   Loan,
   LoanList,
   ProvenanceList,
+  RecordCryptoPurchaseRequest,
+  StripeCheckoutResponse,
+  StripeWebhook200,
   UpdateArtifactRequest,
+  ValidateCsvBody,
+  ValidateCsvResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -561,6 +574,178 @@ export function useGetArtifactProvenance<
 }
 
 /**
+ * @summary Server-side CSV validation and preview
+ */
+export const getValidateCsvUrl = () => {
+  return `/api/artifacts/validate-csv`;
+};
+
+export const validateCsv = async (
+  validateCsvBody: ValidateCsvBody,
+  options?: RequestInit,
+): Promise<ValidateCsvResponse> => {
+  return customFetch<ValidateCsvResponse>(getValidateCsvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(validateCsvBody),
+  });
+};
+
+export const getValidateCsvMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateCsv>>,
+    TError,
+    { data: BodyType<ValidateCsvBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof validateCsv>>,
+  TError,
+  { data: BodyType<ValidateCsvBody> },
+  TContext
+> => {
+  const mutationKey = ["validateCsv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof validateCsv>>,
+    { data: BodyType<ValidateCsvBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return validateCsv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ValidateCsvMutationResult = NonNullable<
+  Awaited<ReturnType<typeof validateCsv>>
+>;
+export type ValidateCsvMutationBody = BodyType<ValidateCsvBody>;
+export type ValidateCsvMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Server-side CSV validation and preview
+ */
+export const useValidateCsv = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateCsv>>,
+    TError,
+    { data: BodyType<ValidateCsvBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof validateCsv>>,
+  TError,
+  { data: BodyType<ValidateCsvBody> },
+  TContext
+> => {
+  return useMutation(getValidateCsvMutationOptions(options));
+};
+
+/**
+ * @summary Bulk import artifacts from CSV
+ */
+export const getBulkCreateArtifactsUrl = () => {
+  return `/api/artifacts/bulk`;
+};
+
+export const bulkCreateArtifacts = async (
+  bulkCreateArtifactsBody: BulkCreateArtifactsBody,
+  options?: RequestInit,
+): Promise<BulkCreateArtifactsResponse> => {
+  return customFetch<BulkCreateArtifactsResponse>(getBulkCreateArtifactsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(bulkCreateArtifactsBody),
+  });
+};
+
+export const getBulkCreateArtifactsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+    TError,
+    { data: BodyType<BulkCreateArtifactsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+  TError,
+  { data: BodyType<BulkCreateArtifactsBody> },
+  TContext
+> => {
+  const mutationKey = ["bulkCreateArtifacts"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+    { data: BodyType<BulkCreateArtifactsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkCreateArtifacts(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkCreateArtifactsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkCreateArtifacts>>
+>;
+export type BulkCreateArtifactsMutationBody = BodyType<BulkCreateArtifactsBody>;
+export type BulkCreateArtifactsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Bulk import artifacts from CSV
+ */
+export const useBulkCreateArtifacts = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+    TError,
+    { data: BodyType<BulkCreateArtifactsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+  TError,
+  { data: BodyType<BulkCreateArtifactsBody> },
+  TContext
+> => {
+  return useMutation(getBulkCreateArtifactsMutationOptions(options));
+};
+
+/**
  * Accepts base64-encoded image data and metadata, returns IPFS CIDs and structured metadata
  * @summary Compute SHA-256, build Linked Art JSON-LD, upload to IPFS
  */
@@ -989,90 +1174,136 @@ export const useConcludeLoan = <
 };
 
 /**
- * @summary Server-side CSV validation preview
+ * @summary List all fundraising campaigns (public)
  */
-export const getValidateCsvUrl = () => {
-  return `/api/artifacts/validate-csv`;
+export const getListFundraisersUrl = (params?: ListFundraisersParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/fundraisers?${stringifiedParams}`
+    : `/api/fundraisers`;
 };
 
-export interface ValidateCsvRowResult {
-  rowNum: number;
-  inventoryNumber: string;
-  title: string;
-  artist: string;
-  dateDisplay: string;
-  classification: string;
-  medium: string | null;
-  dimensions: string | null;
-  description: string | null;
-  dateStart: string | null;
-  dateEnd: string | null;
-  imageUrl: string | null;
-  accessionDate: string | null;
-  acquisitionMethod: string | null;
-  donorSource: string | null;
-  creditLine: string | null;
-  copyrightStatus: string | null;
-  licensingAgreements: string | null;
-  masterFileFormat: string | null;
-  codecBitrate: string | null;
-  resolutionAspectRatio: string | null;
-  frameRate: string | null;
-  audioFormat: string | null;
-  osRequirements: string | null;
-  softwareDependencies: string | null;
-  hardwareSpecs: string | null;
-  artistIntent: string | null;
-  installationRequirements: string | null;
-  equipmentList: string | null;
-  interactivityDescription: string | null;
-  spaceRequirements: string | null;
-  conditionReport: string | null;
-  obsolescenceRisk: string | null;
-  migrationHistory: string | null;
-  emulationStrategy: string | null;
-  mediaLifeExpectancy: string | null;
-  backupStorageLocation: string | null;
-  errors: string[];
-}
-
-export interface ValidateCsvResponseType {
-  rows: ValidateCsvRowResult[];
-  validCount: number;
-  invalidCount: number;
-  hasErrors: boolean;
-}
-
-export const validateCsv = async (
-  body: { csvText: string },
+export const listFundraisers = async (
+  params?: ListFundraisersParams,
   options?: RequestInit,
-): Promise<ValidateCsvResponseType> => {
-  return customFetch<ValidateCsvResponseType>(getValidateCsvUrl(), {
+): Promise<FundraiserCampaignList> => {
+  return customFetch<FundraiserCampaignList>(getListFundraisersUrl(params), {
     ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(body),
+    method: "GET",
   });
 };
 
-export const getValidateCsvMutationOptions = <
+export const getListFundraisersQueryKey = (params?: ListFundraisersParams) => {
+  return [`/api/fundraisers`, ...(params ? [params] : [])] as const;
+};
+
+export const getListFundraisersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listFundraisers>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListFundraisersParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listFundraisers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListFundraisersQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listFundraisers>>> = ({
+    signal,
+  }) => listFundraisers(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listFundraisers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListFundraisersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listFundraisers>>
+>;
+export type ListFundraisersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all fundraising campaigns (public)
+ */
+
+export function useListFundraisers<
+  TData = Awaited<ReturnType<typeof listFundraisers>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListFundraisersParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listFundraisers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListFundraisersQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new fundraising campaign (curator only)
+ */
+export const getCreateFundraiserUrl = () => {
+  return `/api/fundraisers`;
+};
+
+export const createFundraiser = async (
+  createFundraiserCampaignRequest: CreateFundraiserCampaignRequest,
+  options?: RequestInit,
+): Promise<FundraiserCampaign> => {
+  return customFetch<FundraiserCampaign>(getCreateFundraiserUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createFundraiserCampaignRequest),
+  });
+};
+
+export const getCreateFundraiserMutationOptions = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof validateCsv>>,
+    Awaited<ReturnType<typeof createFundraiser>>,
     TError,
-    { data: { csvText: string } },
+    { data: BodyType<CreateFundraiserCampaignRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof validateCsv>>,
+  Awaited<ReturnType<typeof createFundraiser>>,
   TError,
-  { data: { csvText: string } },
+  { data: BodyType<CreateFundraiserCampaignRequest> },
   TContext
 > => {
-  const mutationKey = ["validateCsv"];
+  const mutationKey = ["createFundraiser"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -1082,83 +1313,172 @@ export const getValidateCsvMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof validateCsv>>,
-    { data: { csvText: string } }
+    Awaited<ReturnType<typeof createFundraiser>>,
+    { data: BodyType<CreateFundraiserCampaignRequest> }
   > = (props) => {
     const { data } = props ?? {};
-    return validateCsv(data, requestOptions);
+
+    return createFundraiser(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export const useValidateCsv = <
+export type CreateFundraiserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createFundraiser>>
+>;
+export type CreateFundraiserMutationBody =
+  BodyType<CreateFundraiserCampaignRequest>;
+export type CreateFundraiserMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a new fundraising campaign (curator only)
+ */
+export const useCreateFundraiser = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof validateCsv>>,
+    Awaited<ReturnType<typeof createFundraiser>>,
     TError,
-    { data: { csvText: string } },
+    { data: BodyType<CreateFundraiserCampaignRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof validateCsv>>,
+  Awaited<ReturnType<typeof createFundraiser>>,
   TError,
-  { data: { csvText: string } },
+  { data: BodyType<CreateFundraiserCampaignRequest> },
   TContext
 > => {
-  return useMutation(getValidateCsvMutationOptions(options));
+  return useMutation(getCreateFundraiserMutationOptions(options));
 };
 
 /**
- * @summary Bulk import artifacts from CSV rows
+ * @summary Get a specific fundraising campaign (public)
  */
-export const getBulkCreateArtifactsUrl = () => {
-  return `/api/artifacts/bulk`;
+export const getGetFundraiserUrl = (id: number) => {
+  return `/api/fundraisers/${id}`;
 };
 
-export interface BulkCreateArtifactsRequest {
-  rows: CreateArtifactRequest[];
-}
-
-export interface BulkCreateArtifactsResponse {
-  succeeded: number;
-  failed: number;
-  errors: Array<{ row: number; inventoryNumber: string; error: string }>;
-}
-
-export const bulkCreateArtifacts = async (
-  body: BulkCreateArtifactsRequest,
+export const getFundraiser = async (
+  id: number,
   options?: RequestInit,
-): Promise<BulkCreateArtifactsResponse> => {
-  return customFetch<BulkCreateArtifactsResponse>(getBulkCreateArtifactsUrl(), {
+): Promise<FundraiserCampaign> => {
+  return customFetch<FundraiserCampaign>(getGetFundraiserUrl(id), {
     ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(body),
+    method: "GET",
   });
 };
 
-export const getBulkCreateArtifactsMutationOptions = <
+export const getGetFundraiserQueryKey = (id: number) => {
+  return [`/api/fundraisers/${id}`] as const;
+};
+
+export const getGetFundraiserQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFundraiser>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFundraiser>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFundraiserQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getFundraiser>>> = ({
+    signal,
+  }) => getFundraiser(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFundraiser>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFundraiserQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFundraiser>>
+>;
+export type GetFundraiserQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a specific fundraising campaign (public)
+ */
+
+export function useGetFundraiser<
+  TData = Awaited<ReturnType<typeof getFundraiser>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFundraiser>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFundraiserQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Record an on-chain crypto purchase after transaction is confirmed
+ */
+export const getRecordCryptoPurchaseUrl = (id: number) => {
+  return `/api/fundraisers/${id}/record-crypto-purchase`;
+};
+
+export const recordCryptoPurchase = async (
+  id: number,
+  recordCryptoPurchaseRequest: RecordCryptoPurchaseRequest,
+  options?: RequestInit,
+): Promise<FundraiserPurchase> => {
+  return customFetch<FundraiserPurchase>(getRecordCryptoPurchaseUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(recordCryptoPurchaseRequest),
+  });
+};
+
+export const getRecordCryptoPurchaseMutationOptions = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+    Awaited<ReturnType<typeof recordCryptoPurchase>>,
     TError,
-    { data: BulkCreateArtifactsRequest },
+    { id: number; data: BodyType<RecordCryptoPurchaseRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+  Awaited<ReturnType<typeof recordCryptoPurchase>>,
   TError,
-  { data: BulkCreateArtifactsRequest },
+  { id: number; data: BodyType<RecordCryptoPurchaseRequest> },
   TContext
 > => {
-  const mutationKey = ["bulkCreateArtifacts"];
+  const mutationKey = ["recordCryptoPurchase"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -1168,37 +1488,212 @@ export const getBulkCreateArtifactsMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
-    { data: BulkCreateArtifactsRequest }
+    Awaited<ReturnType<typeof recordCryptoPurchase>>,
+    { id: number; data: BodyType<RecordCryptoPurchaseRequest> }
   > = (props) => {
-    const { data } = props ?? {};
-    return bulkCreateArtifacts(data, requestOptions);
+    const { id, data } = props ?? {};
+
+    return recordCryptoPurchase(id, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type BulkCreateArtifactsMutationResult = NonNullable<
-  Awaited<ReturnType<typeof bulkCreateArtifacts>>
+export type RecordCryptoPurchaseMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordCryptoPurchase>>
 >;
-export type BulkCreateArtifactsMutationError = ErrorType<ErrorResponse>;
+export type RecordCryptoPurchaseMutationBody =
+  BodyType<RecordCryptoPurchaseRequest>;
+export type RecordCryptoPurchaseMutationError = ErrorType<ErrorResponse>;
 
-export const useBulkCreateArtifacts = <
+/**
+ * @summary Record an on-chain crypto purchase after transaction is confirmed
+ */
+export const useRecordCryptoPurchase = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+    Awaited<ReturnType<typeof recordCryptoPurchase>>,
     TError,
-    { data: BulkCreateArtifactsRequest },
+    { id: number; data: BodyType<RecordCryptoPurchaseRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof bulkCreateArtifacts>>,
+  Awaited<ReturnType<typeof recordCryptoPurchase>>,
   TError,
-  { data: BulkCreateArtifactsRequest },
+  { id: number; data: BodyType<RecordCryptoPurchaseRequest> },
   TContext
 > => {
-  return useMutation(getBulkCreateArtifactsMutationOptions(options));
+  return useMutation(getRecordCryptoPurchaseMutationOptions(options));
+};
+
+/**
+ * @summary Create a Stripe Checkout session for a campaign
+ */
+export const getCreateStripeCheckoutUrl = (id: number) => {
+  return `/api/fundraisers/${id}/stripe-checkout`;
+};
+
+export const createStripeCheckout = async (
+  id: number,
+  createStripeCheckoutBody: CreateStripeCheckoutBody,
+  options?: RequestInit,
+): Promise<StripeCheckoutResponse> => {
+  return customFetch<StripeCheckoutResponse>(getCreateStripeCheckoutUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createStripeCheckoutBody),
+  });
+};
+
+export const getCreateStripeCheckoutMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStripeCheckout>>,
+    TError,
+    { id: number; data: BodyType<CreateStripeCheckoutBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStripeCheckout>>,
+  TError,
+  { id: number; data: BodyType<CreateStripeCheckoutBody> },
+  TContext
+> => {
+  const mutationKey = ["createStripeCheckout"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStripeCheckout>>,
+    { id: number; data: BodyType<CreateStripeCheckoutBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createStripeCheckout(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStripeCheckoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStripeCheckout>>
+>;
+export type CreateStripeCheckoutMutationBody =
+  BodyType<CreateStripeCheckoutBody>;
+export type CreateStripeCheckoutMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a Stripe Checkout session for a campaign
+ */
+export const useCreateStripeCheckout = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStripeCheckout>>,
+    TError,
+    { id: number; data: BodyType<CreateStripeCheckoutBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createStripeCheckout>>,
+  TError,
+  { id: number; data: BodyType<CreateStripeCheckoutBody> },
+  TContext
+> => {
+  return useMutation(getCreateStripeCheckoutMutationOptions(options));
+};
+
+/**
+ * @summary Stripe webhook handler for fulfilling NFT mints after payment
+ */
+export const getStripeWebhookUrl = () => {
+  return `/api/fundraisers/stripe-webhook`;
+};
+
+export const stripeWebhook = async (
+  options?: RequestInit,
+): Promise<StripeWebhook200> => {
+  return customFetch<StripeWebhook200>(getStripeWebhookUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getStripeWebhookMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof stripeWebhook>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof stripeWebhook>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["stripeWebhook"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof stripeWebhook>>,
+    void
+  > = () => {
+    return stripeWebhook(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StripeWebhookMutationResult = NonNullable<
+  Awaited<ReturnType<typeof stripeWebhook>>
+>;
+
+export type StripeWebhookMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Stripe webhook handler for fulfilling NFT mints after payment
+ */
+export const useStripeWebhook = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof stripeWebhook>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof stripeWebhook>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getStripeWebhookMutationOptions(options));
 };

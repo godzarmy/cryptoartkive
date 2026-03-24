@@ -81,6 +81,11 @@ const ingestLimiter = rateLimit({
 });
 
 app.use(globalLimiter);
+
+// For the Stripe webhook route, use express.raw() so the body is the raw Buffer
+// that Stripe signature verification requires. All other routes use express.json().
+app.use("/api/fundraisers/stripe-webhook", express.raw({ type: "application/json" }));
+
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 
@@ -114,6 +119,43 @@ function applyWriteGuards(path: string) {
 
 applyWriteGuards("/artifacts");
 applyWriteGuards("/loans");
+
+// Fundraiser access control:
+//   Public (no auth needed):
+//     GET /fundraisers       - list active campaigns
+//     GET /fundraisers/:id   - campaign detail
+//     POST /fundraisers/:id/record-crypto-purchase
+//     POST /fundraisers/:id/stripe-checkout
+//     POST /fundraisers/stripe-webhook
+//   Curator auth required:
+//     GET /fundraisers/:id/purchases     - lists buyer PII (wallet/email)
+//     POST /fundraisers                  - create campaign
+//     POST /fundraisers/:id/register-onchain
+//     PATCH /fundraisers/:id
+app.use("/api/fundraisers", (req: Request, res: Response, next: NextFunction) => {
+  // Public GET routes: list and detail (no purchases)
+  if ((req.method === "GET" || req.method === "HEAD") && !req.path.endsWith("/purchases")) return next();
+  if (req.method === "OPTIONS") return next();
+
+  // Public POST routes (buyers, no curator key needed)
+  if (req.method === "POST") {
+    if (req.path === "/stripe-webhook") return next();
+    if (req.path.endsWith("/record-crypto-purchase")) return next();
+    if (req.path.endsWith("/stripe-checkout")) return next();
+  }
+
+  // Everything else requires curator auth + write rate limit
+  // (curator create, register-onchain, PATCH, and GET /purchases)
+  const isReadOnly = req.method === "GET" || req.method === "HEAD";
+  if (isReadOnly) {
+    requireApiKey(req, res, next);
+  } else {
+    writeLimiter(req, res, (err?: unknown) => {
+      if (err) { next(err); return; }
+      requireApiKey(req, res, next);
+    });
+  }
+});
 
 app.use("/api/artifacts/ingest", (req, _res, next) => {
   if (req.method === "POST") return ingestLimiter(req, _res, next);

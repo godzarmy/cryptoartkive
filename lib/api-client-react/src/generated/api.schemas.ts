@@ -32,7 +32,6 @@ export interface Artifact {
   tokenId?: number | null;
   contractAddress?: string | null;
   onLoan: boolean;
-  visibility: "public" | "private";
   imageUrl?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -41,9 +40,6 @@ export interface Artifact {
 export interface ArtifactList {
   artifacts: Artifact[];
   total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
 }
 
 export interface CreateArtifactRequest {
@@ -58,7 +54,6 @@ export interface CreateArtifactRequest {
   dimensions?: string | null;
   description?: string | null;
   imageUrl?: string | null;
-  visibility?: "public" | "private";
 }
 
 export interface UpdateArtifactRequest {
@@ -74,7 +69,6 @@ export interface UpdateArtifactRequest {
   metadataCid?: string | null;
   tokenId?: number | null;
   contractAddress?: string | null;
-  visibility?: "public" | "private";
 }
 
 export interface IngestRequest {
@@ -102,6 +96,79 @@ export interface IngestResult {
   tokenUri: string;
   linkedArtMetadata: IngestResultLinkedArtMetadata;
   ipfsEnabled: boolean;
+}
+
+export interface BulkCreateArtifactsBody {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  rows: CreateArtifactRequest[];
+}
+
+export type BulkCreateArtifactsResponseErrorsItem = {
+  row: number;
+  inventoryNumber: string;
+  error: string;
+};
+
+export interface BulkCreateArtifactsResponse {
+  succeeded: number;
+  failed: number;
+  errors: BulkCreateArtifactsResponseErrorsItem[];
+}
+
+export interface ValidateCsvBody {
+  /** @minLength 1 */
+  csvText: string;
+}
+
+export interface ValidateCsvRowResult {
+  rowNum: number;
+  inventoryNumber: string;
+  title: string;
+  artist: string;
+  dateDisplay: string;
+  classification: string;
+  medium?: string | null;
+  dimensions?: string | null;
+  description?: string | null;
+  dateStart?: string | null;
+  dateEnd?: string | null;
+  imageUrl?: string | null;
+  accessionDate?: string | null;
+  acquisitionMethod?: string | null;
+  donorSource?: string | null;
+  creditLine?: string | null;
+  copyrightStatus?: string | null;
+  licensingAgreements?: string | null;
+  masterFileFormat?: string | null;
+  codecBitrate?: string | null;
+  resolutionAspectRatio?: string | null;
+  frameRate?: string | null;
+  audioFormat?: string | null;
+  osRequirements?: string | null;
+  softwareDependencies?: string | null;
+  hardwareSpecs?: string | null;
+  artistIntent?: string | null;
+  installationRequirements?: string | null;
+  equipmentList?: string | null;
+  interactivityDescription?: string | null;
+  spaceRequirements?: string | null;
+  conditionReport?: string | null;
+  obsolescenceRisk?: string | null;
+  migrationHistory?: string | null;
+  emulationStrategy?: string | null;
+  mediaLifeExpectancy?: string | null;
+  backupStorageLocation?: string | null;
+  errors: string[];
+}
+
+export interface ValidateCsvResponse {
+  rows: ValidateCsvRowResult[];
+  validCount: number;
+  invalidCount: number;
+  hasErrors: boolean;
 }
 
 export interface ProvenanceEvent {
@@ -163,6 +230,79 @@ export interface CreateLoanRequest {
   notes?: string | null;
 }
 
+export type FundraiserCampaignStatus =
+  (typeof FundraiserCampaignStatus)[keyof typeof FundraiserCampaignStatus];
+
+export const FundraiserCampaignStatus = {
+  active: "active",
+  paused: "paused",
+  sold_out: "sold_out",
+  cancelled: "cancelled",
+} as const;
+
+export interface FundraiserCampaign {
+  id: number;
+  title: string;
+  description?: string | null;
+  imageCid?: string | null;
+  imageUrl?: string | null;
+  metadataCid?: string | null;
+  editionSize: number;
+  soldCount: number;
+  remainingCount: number;
+  priceUsd?: string | null;
+  priceMatic?: string | null;
+  recipientWallet?: string | null;
+  contractCampaignId?: number | null;
+  contractAddress?: string | null;
+  status: FundraiserCampaignStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FundraiserCampaignList {
+  campaigns: FundraiserCampaign[];
+  total: number;
+}
+
+export interface CreateFundraiserCampaignRequest {
+  title: string;
+  description?: string | null;
+  imageCid?: string | null;
+  imageUrl?: string | null;
+  metadataCid?: string | null;
+  editionSize: number;
+  priceUsd?: string | null;
+  priceMatic?: string | null;
+  recipientWallet?: string | null;
+}
+
+export interface FundraiserPurchase {
+  id: number;
+  campaignId: number;
+  buyerWallet?: string | null;
+  buyerEmail?: string | null;
+  quantity: number;
+  paymentMethod: string;
+  txHash?: string | null;
+  mintStatus: string;
+  amountUsd?: string | null;
+  amountMatic?: string | null;
+  createdAt: string;
+}
+
+export interface StripeCheckoutResponse {
+  url: string;
+  sessionId: string;
+}
+
+export interface RecordCryptoPurchaseRequest {
+  buyerWallet: string;
+  txHash: string;
+  quantity: number;
+  amountMatic?: string;
+}
+
 export type ListArtifactsParams = {
   /**
    * Filter by loan status
@@ -172,18 +312,6 @@ export type ListArtifactsParams = {
    * Filter by artwork classification
    */
   classification?: string;
-  /**
-   * Full-text search across title, artist, inventory number
-   */
-  search?: string;
-  /**
-   * Page number (1-based)
-   */
-  page?: number;
-  /**
-   * Results per page (max 200)
-   */
-  limit?: number;
 };
 
 export type ListArtifactsStatus =
@@ -207,3 +335,31 @@ export const ListLoansStatus = {
   concluded: "concluded",
   all: "all",
 } as const;
+
+export type ListFundraisersParams = {
+  /**
+   * Filter by campaign status
+   */
+  status?: ListFundraisersStatus;
+};
+
+export type ListFundraisersStatus =
+  (typeof ListFundraisersStatus)[keyof typeof ListFundraisersStatus];
+
+export const ListFundraisersStatus = {
+  active: "active",
+  paused: "paused",
+  sold_out: "sold_out",
+  cancelled: "cancelled",
+  all: "all",
+} as const;
+
+export type CreateStripeCheckoutBody = {
+  buyerWallet?: string | null;
+  buyerEmail?: string | null;
+  quantity: number;
+};
+
+export type StripeWebhook200 = {
+  received: boolean;
+};

@@ -64,6 +64,27 @@ museum-archive/
 - `GET /api/loans` — SQL-level WHERE clause (no full-table JS scan)
 - `PUT /api/artifacts/:id` — METADATA_UPDATED provenance event only fires when curatorial fields change, not for blockchain-only updates (tokenId, contractAddress)
 
+## NFT Fundraising (Task #6 — Complete)
+
+- **Smart contract**: `contracts/contracts/FundraiserEdition.sol` — ERC-1155, OpenZeppelin, deploy script targets Polygon Amoy testnet
+- **DB schema**: `fundraiser_campaigns` + `fundraiser_purchases` tables in `lib/db/src/schema/fundraisers.ts`
+- **API routes** (all prefixed `/api/fundraisers`):
+  - `GET /` — List active campaigns (public)
+  - `POST /` — Create campaign (curator-gated)
+  - `GET /:id` — Get campaign detail (public)
+  - `PATCH /:id` — Update campaign status/fields (curator-gated)
+  - `GET /:id/purchases` — List purchases for a campaign (curator-gated)
+  - `POST /:id/record-crypto-purchase` — Record a MATIC wallet purchase + on-chain mint
+  - `POST /:id/stripe-checkout` — Create Stripe checkout session for credit card payment
+  - `POST /stripe-webhook` — Handle Stripe webhook events (raw body required for signature verification)
+- **Frontend pages**:
+  - `/fundraising` — Curator dashboard: stats (active, sold, total editions) + campaign card grid
+  - `/fundraising/new` — Create campaign form: title, description, edition size, prices, IPFS image upload, recipient wallet
+  - `/store` — Public NFT Store: active campaign grid with edition progress
+  - `/store/:id` — Campaign detail: dual purchase flow (crypto wallet via wagmi + Stripe credit card)
+- **OpenAPI spec**: `BulkCreateArtifactsBody`, `ValidateCsvBody`, and related schemas added to `lib/api-spec/openapi.yaml` with `/artifacts/validate-csv` + `/artifacts/bulk` endpoints so they are properly code-generated
+- **Environment variables needed for full on-chain support**: `FUNDRAISER_CONTRACT_ADDRESS`, `BACKEND_SIGNER_PRIVATE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `VITE_FUNDRAISER_CONTRACT_ADDRESS` (frontend)
+
 ## API Routes (`/api`)
 
 - `GET /api/healthz` — Health check
@@ -73,6 +94,8 @@ museum-archive/
 - `PUT /api/artifacts/:id` — Update artwork metadata
 - `GET /api/artifacts/:id/provenance` — Get provenance event timeline
 - `POST /api/artifacts/ingest` — SHA-256 + IPFS upload + Linked Art JSON-LD generation
+- `POST /api/artifacts/validate-csv` — Server-side CSV validation
+- `POST /api/artifacts/bulk` — Bulk artifact import
 - `GET /api/loans` — List loans (filter by status)
 - `POST /api/loans` — Register a new loan
 - `GET /api/loans/:id` — Get loan detail

@@ -12,6 +12,10 @@ import ArtifactDetail from "./pages/artifact-detail";
 import CertificatePrint from "./pages/certificate";
 import Loans from "./pages/loans";
 import CreateLoan from "./pages/create-loan";
+import Fundraising from "./pages/fundraising";
+import FundraisingNew from "./pages/fundraising-new";
+import Store from "./pages/store";
+import StoreDetail from "./pages/store-detail";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient();
@@ -25,6 +29,10 @@ function LayoutedRoutes() {
         <Route path="/artifact/:id" component={ArtifactDetail} />
         <Route path="/loans" component={Loans} />
         <Route path="/loans/new" component={CreateLoan} />
+        <Route path="/fundraising" component={Fundraising} />
+        <Route path="/fundraising/new" component={FundraisingNew} />
+        <Route path="/store" component={Store} />
+        <Route path="/store/:id" component={StoreDetail} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

@@ -7,38 +7,6 @@
  */
 import * as zod from "zod";
 
-const extendedFields = {
-  // Administrative & Legal
-  accessionDate: zod.string().nullish(),
-  acquisitionMethod: zod.string().nullish(),
-  donorSource: zod.string().nullish(),
-  creditLine: zod.string().nullish(),
-  copyrightStatus: zod.string().nullish(),
-  licensingAgreements: zod.string().nullish(),
-  // Technical Metadata
-  masterFileFormat: zod.string().nullish(),
-  codecBitrate: zod.string().nullish(),
-  resolutionAspectRatio: zod.string().nullish(),
-  frameRate: zod.string().nullish(),
-  audioFormat: zod.string().nullish(),
-  osRequirements: zod.string().nullish(),
-  softwareDependencies: zod.string().nullish(),
-  hardwareSpecs: zod.string().nullish(),
-  // Installation & Variable
-  artistIntent: zod.string().nullish(),
-  installationRequirements: zod.string().nullish(),
-  equipmentList: zod.string().nullish(),
-  interactivityDescription: zod.string().nullish(),
-  spaceRequirements: zod.string().nullish(),
-  // Preservation & Lifecycle
-  conditionReport: zod.string().nullish(),
-  obsolescenceRisk: zod.string().nullish(),
-  migrationHistory: zod.string().nullish(),
-  emulationStrategy: zod.string().nullish(),
-  mediaLifeExpectancy: zod.string().nullish(),
-  backupStorageLocation: zod.string().nullish(),
-};
-
 /**
  * Returns server health status
  * @summary Health check
@@ -59,59 +27,34 @@ export const ListArtifactsQueryParams = zod.object({
     .string()
     .optional()
     .describe("Filter by artwork classification"),
-  search: zod.coerce
-    .string()
-    .max(200)
-    .optional()
-    .describe("Search title, artist, or inventory number"),
-  page: zod.coerce
-    .number()
-    .int()
-    .min(1)
-    .optional()
-    .default(1)
-    .describe("Page number (1-based)"),
-  limit: zod.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(200)
-    .optional()
-    .default(50)
-    .describe("Results per page"),
 });
 
-const artifactShape = {
-  id: zod.number(),
-  inventoryNumber: zod.string(),
-  title: zod.string(),
-  artist: zod.string(),
-  dateDisplay: zod.string(),
-  dateStart: zod.string().nullish(),
-  dateEnd: zod.string().nullish(),
-  classification: zod.string(),
-  medium: zod.string().nullish(),
-  dimensions: zod.string().nullish(),
-  description: zod.string().nullish(),
-  sha256Hash: zod.string().nullish(),
-  imageCid: zod.string().nullish(),
-  metadataCid: zod.string().nullish(),
-  tokenId: zod.number().nullish(),
-  contractAddress: zod.string().nullish(),
-  onLoan: zod.boolean(),
-  visibility: zod.enum(["public", "private"]).default("public"),
-  imageUrl: zod.string().nullish(),
-  ...extendedFields,
-  createdAt: zod.string(),
-  updatedAt: zod.string(),
-};
-
 export const ListArtifactsResponse = zod.object({
-  artifacts: zod.array(zod.object(artifactShape)),
+  artifacts: zod.array(
+    zod.object({
+      id: zod.number(),
+      inventoryNumber: zod.string(),
+      title: zod.string(),
+      artist: zod.string(),
+      dateDisplay: zod.string(),
+      dateStart: zod.string().nullish(),
+      dateEnd: zod.string().nullish(),
+      classification: zod.string(),
+      medium: zod.string().nullish(),
+      dimensions: zod.string().nullish(),
+      description: zod.string().nullish(),
+      sha256Hash: zod.string().nullish(),
+      imageCid: zod.string().nullish(),
+      metadataCid: zod.string().nullish(),
+      tokenId: zod.number().nullish(),
+      contractAddress: zod.string().nullish(),
+      onLoan: zod.boolean(),
+      imageUrl: zod.string().nullish(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
   total: zod.number(),
-  page: zod.number(),
-  limit: zod.number(),
-  totalPages: zod.number(),
 });
 
 /**
@@ -129,11 +72,6 @@ export const CreateArtifactBody = zod.object({
   dimensions: zod.string().nullish(),
   description: zod.string().nullish(),
   imageUrl: zod.string().nullish(),
-  sha256Hash: zod.string().nullish(),
-  imageCid: zod.string().nullish(),
-  metadataCid: zod.string().nullish(),
-  visibility: zod.enum(["public", "private"]).optional().default("public"),
-  ...extendedFields,
 });
 
 /**
@@ -143,7 +81,28 @@ export const GetArtifactParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const GetArtifactResponse = zod.object(artifactShape);
+export const GetArtifactResponse = zod.object({
+  id: zod.number(),
+  inventoryNumber: zod.string(),
+  title: zod.string(),
+  artist: zod.string(),
+  dateDisplay: zod.string(),
+  dateStart: zod.string().nullish(),
+  dateEnd: zod.string().nullish(),
+  classification: zod.string(),
+  medium: zod.string().nullish(),
+  dimensions: zod.string().nullish(),
+  description: zod.string().nullish(),
+  sha256Hash: zod.string().nullish(),
+  imageCid: zod.string().nullish(),
+  metadataCid: zod.string().nullish(),
+  tokenId: zod.number().nullish(),
+  contractAddress: zod.string().nullish(),
+  onLoan: zod.boolean(),
+  imageUrl: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
 
 /**
  * @summary Update artwork metadata
@@ -165,11 +124,30 @@ export const UpdateArtifactBody = zod.object({
   metadataCid: zod.string().nullish(),
   tokenId: zod.number().nullish(),
   contractAddress: zod.string().nullish(),
-  visibility: zod.enum(["public", "private"]).optional(),
-  ...extendedFields,
 });
 
-export const UpdateArtifactResponse = zod.object(artifactShape);
+export const UpdateArtifactResponse = zod.object({
+  id: zod.number(),
+  inventoryNumber: zod.string(),
+  title: zod.string(),
+  artist: zod.string(),
+  dateDisplay: zod.string(),
+  dateStart: zod.string().nullish(),
+  dateEnd: zod.string().nullish(),
+  classification: zod.string(),
+  medium: zod.string().nullish(),
+  dimensions: zod.string().nullish(),
+  description: zod.string().nullish(),
+  sha256Hash: zod.string().nullish(),
+  imageCid: zod.string().nullish(),
+  metadataCid: zod.string().nullish(),
+  tokenId: zod.number().nullish(),
+  contractAddress: zod.string().nullish(),
+  onLoan: zod.boolean(),
+  imageUrl: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
 
 /**
  * @summary Get full provenance history of an artwork
@@ -201,6 +179,100 @@ export const GetArtifactProvenanceResponse = zod.object({
 });
 
 /**
+ * @summary Server-side CSV validation and preview
+ */
+
+export const ValidateCsvBody = zod.object({
+  csvText: zod.string().min(1),
+});
+
+export const ValidateCsvResponse = zod.object({
+  rows: zod.array(
+    zod.object({
+      rowNum: zod.number(),
+      inventoryNumber: zod.string(),
+      title: zod.string(),
+      artist: zod.string(),
+      dateDisplay: zod.string(),
+      classification: zod.string(),
+      medium: zod.string().nullish(),
+      dimensions: zod.string().nullish(),
+      description: zod.string().nullish(),
+      dateStart: zod.string().nullish(),
+      dateEnd: zod.string().nullish(),
+      imageUrl: zod.string().nullish(),
+      accessionDate: zod.string().nullish(),
+      acquisitionMethod: zod.string().nullish(),
+      donorSource: zod.string().nullish(),
+      creditLine: zod.string().nullish(),
+      copyrightStatus: zod.string().nullish(),
+      licensingAgreements: zod.string().nullish(),
+      masterFileFormat: zod.string().nullish(),
+      codecBitrate: zod.string().nullish(),
+      resolutionAspectRatio: zod.string().nullish(),
+      frameRate: zod.string().nullish(),
+      audioFormat: zod.string().nullish(),
+      osRequirements: zod.string().nullish(),
+      softwareDependencies: zod.string().nullish(),
+      hardwareSpecs: zod.string().nullish(),
+      artistIntent: zod.string().nullish(),
+      installationRequirements: zod.string().nullish(),
+      equipmentList: zod.string().nullish(),
+      interactivityDescription: zod.string().nullish(),
+      spaceRequirements: zod.string().nullish(),
+      conditionReport: zod.string().nullish(),
+      obsolescenceRisk: zod.string().nullish(),
+      migrationHistory: zod.string().nullish(),
+      emulationStrategy: zod.string().nullish(),
+      mediaLifeExpectancy: zod.string().nullish(),
+      backupStorageLocation: zod.string().nullish(),
+      errors: zod.array(zod.string()),
+    }),
+  ),
+  validCount: zod.number(),
+  invalidCount: zod.number(),
+  hasErrors: zod.boolean(),
+});
+
+/**
+ * @summary Bulk import artifacts from CSV
+ */
+export const bulkCreateArtifactsBodyRowsMax = 500;
+
+export const BulkCreateArtifactsBody = zod.object({
+  rows: zod
+    .array(
+      zod.object({
+        inventoryNumber: zod.string(),
+        title: zod.string(),
+        artist: zod.string(),
+        dateDisplay: zod.string(),
+        dateStart: zod.string().nullish(),
+        dateEnd: zod.string().nullish(),
+        classification: zod.string(),
+        medium: zod.string().nullish(),
+        dimensions: zod.string().nullish(),
+        description: zod.string().nullish(),
+        imageUrl: zod.string().nullish(),
+      }),
+    )
+    .min(1)
+    .max(bulkCreateArtifactsBodyRowsMax),
+});
+
+export const BulkCreateArtifactsResponse = zod.object({
+  succeeded: zod.number(),
+  failed: zod.number(),
+  errors: zod.array(
+    zod.object({
+      row: zod.number(),
+      inventoryNumber: zod.string(),
+      error: zod.string(),
+    }),
+  ),
+});
+
+/**
  * Accepts base64-encoded image data and metadata, returns IPFS CIDs and structured metadata
  * @summary Compute SHA-256, build Linked Art JSON-LD, upload to IPFS
  */
@@ -219,7 +291,6 @@ export const IngestArtifactBody = zod.object({
     .string()
     .nullish()
     .describe("URL of the image to fetch and upload to IPFS"),
-  ...extendedFields,
 });
 
 export const IngestArtifactResponse = zod.object({
@@ -322,75 +393,117 @@ export const ConcludeLoanResponse = zod.object({
 });
 
 /**
- * @summary Bulk import artifacts from CSV
+ * @summary List all fundraising campaigns (public)
  */
-export const BulkCreateArtifactsBody = zod.object({
-  rows: zod.array(CreateArtifactBody).min(1).max(500),
+export const ListFundraisersQueryParams = zod.object({
+  status: zod
+    .enum(["active", "paused", "sold_out", "cancelled", "all"])
+    .optional()
+    .describe("Filter by campaign status"),
 });
 
-export const BulkCreateArtifactsResponse = zod.object({
-  succeeded: zod.number(),
-  failed: zod.number(),
-  errors: zod.array(
+export const ListFundraisersResponse = zod.object({
+  campaigns: zod.array(
     zod.object({
-      row: zod.number(),
-      inventoryNumber: zod.string(),
-      error: zod.string(),
+      id: zod.number(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      imageCid: zod.string().nullish(),
+      imageUrl: zod.string().nullish(),
+      metadataCid: zod.string().nullish(),
+      editionSize: zod.number(),
+      soldCount: zod.number(),
+      remainingCount: zod.number(),
+      priceUsd: zod.string().nullish(),
+      priceMatic: zod.string().nullish(),
+      recipientWallet: zod.string().nullish(),
+      contractCampaignId: zod.number().nullish(),
+      contractAddress: zod.string().nullish(),
+      status: zod.enum(["active", "paused", "sold_out", "cancelled"]),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
     }),
   ),
+  total: zod.number(),
 });
 
 /**
- * @summary Server-side CSV validation and preview
+ * @summary Create a new fundraising campaign (curator only)
  */
-export const ValidateCsvBody = zod.object({
-  csvText: zod.string().min(1).max(5_000_000),
-});
-
-export const ValidateCsvRowResult = zod.object({
-  rowNum: zod.number(),
-  inventoryNumber: zod.string(),
+export const CreateFundraiserBody = zod.object({
   title: zod.string(),
-  artist: zod.string(),
-  dateDisplay: zod.string(),
-  classification: zod.string(),
-  medium: zod.string().nullable(),
-  dimensions: zod.string().nullable(),
-  description: zod.string().nullable(),
-  dateStart: zod.string().nullable(),
-  dateEnd: zod.string().nullable(),
-  imageUrl: zod.string().nullable(),
-  accessionDate: zod.string().nullable(),
-  acquisitionMethod: zod.string().nullable(),
-  donorSource: zod.string().nullable(),
-  creditLine: zod.string().nullable(),
-  copyrightStatus: zod.string().nullable(),
-  licensingAgreements: zod.string().nullable(),
-  masterFileFormat: zod.string().nullable(),
-  codecBitrate: zod.string().nullable(),
-  resolutionAspectRatio: zod.string().nullable(),
-  frameRate: zod.string().nullable(),
-  audioFormat: zod.string().nullable(),
-  osRequirements: zod.string().nullable(),
-  softwareDependencies: zod.string().nullable(),
-  hardwareSpecs: zod.string().nullable(),
-  artistIntent: zod.string().nullable(),
-  installationRequirements: zod.string().nullable(),
-  equipmentList: zod.string().nullable(),
-  interactivityDescription: zod.string().nullable(),
-  spaceRequirements: zod.string().nullable(),
-  conditionReport: zod.string().nullable(),
-  obsolescenceRisk: zod.string().nullable(),
-  migrationHistory: zod.string().nullable(),
-  emulationStrategy: zod.string().nullable(),
-  mediaLifeExpectancy: zod.string().nullable(),
-  backupStorageLocation: zod.string().nullable(),
-  errors: zod.array(zod.string()),
+  description: zod.string().nullish(),
+  imageCid: zod.string().nullish(),
+  imageUrl: zod.string().nullish(),
+  metadataCid: zod.string().nullish(),
+  editionSize: zod.number(),
+  priceUsd: zod.string().nullish(),
+  priceMatic: zod.string().nullish(),
+  recipientWallet: zod.string().nullish(),
 });
 
-export const ValidateCsvResponse = zod.object({
-  rows: zod.array(ValidateCsvRowResult),
-  validCount: zod.number(),
-  invalidCount: zod.number(),
-  hasErrors: zod.boolean(),
+/**
+ * @summary Get a specific fundraising campaign (public)
+ */
+export const GetFundraiserParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetFundraiserResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  imageCid: zod.string().nullish(),
+  imageUrl: zod.string().nullish(),
+  metadataCid: zod.string().nullish(),
+  editionSize: zod.number(),
+  soldCount: zod.number(),
+  remainingCount: zod.number(),
+  priceUsd: zod.string().nullish(),
+  priceMatic: zod.string().nullish(),
+  recipientWallet: zod.string().nullish(),
+  contractCampaignId: zod.number().nullish(),
+  contractAddress: zod.string().nullish(),
+  status: zod.enum(["active", "paused", "sold_out", "cancelled"]),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Record an on-chain crypto purchase after transaction is confirmed
+ */
+export const RecordCryptoPurchaseParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const RecordCryptoPurchaseBody = zod.object({
+  buyerWallet: zod.string(),
+  txHash: zod.string(),
+  quantity: zod.number(),
+  amountMatic: zod.string().optional(),
+});
+
+/**
+ * @summary Create a Stripe Checkout session for a campaign
+ */
+export const CreateStripeCheckoutParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const CreateStripeCheckoutBody = zod.object({
+  buyerWallet: zod.string().nullish(),
+  buyerEmail: zod.string().nullish(),
+  quantity: zod.number(),
+});
+
+export const CreateStripeCheckoutResponse = zod.object({
+  url: zod.string(),
+  sessionId: zod.string(),
+});
+
+/**
+ * @summary Stripe webhook handler for fulfilling NFT mints after payment
+ */
+export const StripeWebhookResponse = zod.object({
+  received: zod.boolean(),
 });
