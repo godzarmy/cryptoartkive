@@ -219,7 +219,7 @@ export default function ArtifactDetail() {
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1 block">SHA-256 Checksum</label>
                 <div className="font-mono text-sm text-primary break-all bg-black/40 p-3 rounded-lg border border-border">
-                  {artifact.sha256Hash || "Pending Computation"}
+                  {artifact.sha256Hash || "Not yet computed"}
                 </div>
               </div>
 
@@ -253,7 +253,6 @@ export default function ArtifactDetail() {
                 })()}
               </div>
 
-              {/* Re-ingest Panel */}
               <div className="border-t border-border/50 pt-5">
                 <button
                   onClick={() => setShowIngest(v => !v)}
@@ -307,13 +306,11 @@ export default function ArtifactDetail() {
                 </AnimatePresence>
               </div>
 
-              {/* Minting Section */}
               <div className="border-t border-border/50 pt-5 space-y-4">
                 <label className="text-xs text-muted-foreground uppercase tracking-wider block">
                   On-Chain Minting
                 </label>
 
-                {/* Gasless Mint (server relay) */}
                 {!isAlreadyMinted && (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -402,7 +399,6 @@ export default function ArtifactDetail() {
           </div>
         </div>
 
-        {/* Right Column: Provenance */}
         <div className="lg:col-span-5">
           <div className="glass-panel rounded-2xl p-5 md:p-8 md:sticky md:top-8">
             <h3 className="font-display text-xl font-medium border-b border-border/50 pb-4 mb-6 flex items-center justify-between">

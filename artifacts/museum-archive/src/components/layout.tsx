@@ -50,13 +50,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="w-20 h-20 rounded-full bg-primary/5 flex items-center justify-center border border-primary/20 shadow-[0_0_30px_rgba(212,175,55,0.2)] mb-4 overflow-hidden">
           <img
             src="/logo.svg"
-            alt="CryptoArchive logo"
+            alt="Crypto Artkive logo"
             className="w-14 h-14 object-contain"
             style={{ color: "#D4AF37", filter: "invert(75%) sepia(50%) saturate(600%) hue-rotate(5deg) brightness(95%)" }}
           />
         </div>
         <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
-          Crypto<br /><span className="text-primary font-semibold">Archive</span>
+          Crypto<br /><span className="text-primary font-semibold">Artkive</span>
         </h1>
       </div>
 
@@ -106,8 +106,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground selection:bg-primary/30">
-
-      {/* ── Desktop Sidebar (md+) ── */}
       <motion.aside
         initial={{ x: -20, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
@@ -116,7 +114,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <SidebarContent />
       </motion.aside>
 
-      {/* ── Mobile: Top Header bar ── */}
       <header className="md:hidden fixed top-0 left-0 right-0 z-50 h-14 flex items-center justify-between px-4 border-b border-border bg-background/80 backdrop-blur-xl">
         <button
           onClick={() => setDrawerOpen(true)}
@@ -133,13 +130,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
             style={{ filter: "invert(75%) sepia(50%) saturate(600%) hue-rotate(5deg) brightness(95%)" }}
           />
           <span className="font-display text-sm tracking-widest uppercase">
-            Crypto<span className="text-primary font-semibold">Archive</span>
+            Crypto<span className="text-primary font-semibold">Artkive</span>
           </span>
         </div>
         <div className={`w-2 h-2 rounded-full ${online ? "bg-green-500" : "bg-yellow-500"}`} />
       </header>
 
-      {/* ── Mobile Drawer overlay ── */}
       <AnimatePresence>
         {drawerOpen && (
           <>
@@ -172,11 +168,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
       </AnimatePresence>
 
-      {/* ── Main Content ── */}
       <main className="flex-1 md:pl-72">
-        {/* top spacer on mobile for header */}
         <div className="md:hidden h-14" />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 py-6 md:py-12 pb-24 md:pb-12">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -188,7 +181,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* ── Mobile Bottom Navigation ── */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex border-t border-border bg-background/90 backdrop-blur-xl">
         {navItems.map((item) => {
           const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
