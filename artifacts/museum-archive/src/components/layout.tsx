@@ -1,10 +1,16 @@
 import { Link, useLocation } from "wouter";
-import { Library, History, PlusCircle, ExternalLink } from "lucide-react";
-import { motion } from "framer-motion";
+import { Library, History, PlusCircle, ExternalLink, Lock, LogOut, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/IMG_0218_1774344698629.png";
+import { useAuth } from "../contexts/auth-context";
 
-const navItems = [
+const PUBLIC_NAV = [
+  { href: "/", label: "Collection", icon: Library },
+  { href: "/loans", label: "Active Loans", icon: History },
+];
+
+const CURATOR_NAV = [
   { href: "/", label: "Collection", icon: Library },
   { href: "/register", label: "Register Artifact", icon: PlusCircle },
   { href: "/loans", label: "Active Loans", icon: History },
@@ -41,7 +47,6 @@ function LogoCanvas() {
         const min = Math.min(r, g, b);
         const saturation = max === 0 ? 0 : (max - min) / max;
         const brightness = (r + g + b) / 3;
-        // Remove grey/white pixels (low saturation) — preserves gold (high saturation)
         if (saturation < 0.2 && brightness > 80) {
           const fade = Math.min(1, (brightness - 80) / 60);
           data[i + 3] = Math.round(data[i + 3] * (1 - fade));
@@ -62,9 +67,104 @@ function LogoCanvas() {
   );
 }
 
+function LoginModal({ onClose }: { onClose: () => void }) {
+  const { login } = useAuth();
+  const [key, setKey] = useState("");
+  const [showKey, setShowKey] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!key.trim()) return;
+    setPending(true);
+    setError("");
+    const result = await login(key.trim());
+    setPending(false);
+    if (result.success) {
+      onClose();
+    } else {
+      setError(result.error ?? "Incorrect key.");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center">
+      <div
+        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 10 }}
+        transition={{ duration: 0.2 }}
+        className="relative z-10 w-full max-w-sm mx-4 bg-background border border-border rounded-2xl shadow-2xl p-8"
+      >
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center">
+            <Lock className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h2 className="text-lg font-display font-semibold">Curator Login</h2>
+            <p className="text-xs text-muted-foreground">Enter your curator key to unlock write access</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="relative">
+            <input
+              type={showKey ? "text" : "password"}
+              value={key}
+              onChange={(e) => { setKey(e.target.value); setError(""); }}
+              placeholder="Curator key"
+              autoFocus
+              className="w-full px-4 py-3 pr-12 bg-black/30 border border-border rounded-xl focus:outline-none focus:border-primary text-sm font-mono"
+            />
+            <button
+              type="button"
+              onClick={() => setShowKey((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              tabIndex={-1}
+            >
+              {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+
+          <AnimatePresence>
+            {error && (
+              <motion.p
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="text-sm text-red-400 flex items-center gap-2"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
+                {error}
+              </motion.p>
+            )}
+          </AnimatePresence>
+
+          <button
+            type="submit"
+            disabled={pending || !key.trim()}
+            className="w-full py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+          >
+            {pending ? "Verifying…" : "Unlock Curator Access"}
+          </button>
+        </form>
+      </motion.div>
+    </div>
+  );
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [online, setOnline] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const { isCurator, logout } = useAuth();
+
+  const navItems = isCurator ? CURATOR_NAV : PUBLIC_NAV;
 
   useEffect(() => {
     fetch("/api/config")
@@ -118,6 +218,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Footer */}
         <div className="p-4 border-t border-border/50 space-y-1">
+          {isCurator ? (
+            <div className="mb-2 px-4 py-2.5 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-primary text-xs font-medium">
+                <ShieldCheck className="w-4 h-4" />
+                <span>Curator</span>
+              </div>
+              <button
+                onClick={logout}
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-red-400 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Log out
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowLogin(true)}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-muted-foreground hover:bg-white/5 hover:text-foreground border border-transparent hover:border-border/50 transition-all duration-200 text-sm"
+            >
+              <Lock className="w-4 h-4 shrink-0" />
+              <span className="font-medium">Curator Login</span>
+            </button>
+          )}
+
           <div className="flex items-center gap-3 px-4 py-2 text-xs text-muted-foreground">
             <div className={`w-2 h-2 rounded-full shadow-[0_0_10px] flex-shrink-0 animate-pulse ${online ? "bg-green-500 shadow-green-500/50" : "bg-yellow-500 shadow-yellow-500/50"}`} />
             <span>Polygon Amoy Testnet</span>
@@ -145,6 +269,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </motion.div>
         </div>
       </main>
+
+      <AnimatePresence>
+        {showLogin && <LoginModal onClose={() => setShowLogin(false)} />}
+      </AnimatePresence>
     </div>
   );
 }

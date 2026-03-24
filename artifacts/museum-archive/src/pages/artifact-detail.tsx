@@ -33,20 +33,9 @@ import { MintButton } from "../components/MintButton";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "../contexts/auth-context";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
-const CURATOR_KEY = import.meta.env["VITE_CURATOR_KEY"] as string | undefined;
-
-function authFetch(url: string, options: RequestInit = {}) {
-  return fetch(url, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(CURATOR_KEY ? { Authorization: `Bearer ${CURATOR_KEY}` } : {}),
-      ...(options.headers ?? {}),
-    },
-  });
-}
 
 function ProvenanceIcon({ type }: { type: string }) {
   switch (type) {
@@ -71,6 +60,7 @@ export default function ArtifactDetail() {
   const id = parseInt(params?.id || "0");
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { isCurator } = useAuth();
 
   const { data: artifact, isLoading: loadingArtifact } = useGetArtifact(id);
   const { data: provenance, isLoading: loadingProv } = useGetArtifactProvenance(id);
@@ -138,8 +128,15 @@ export default function ArtifactDetail() {
   async function handleGaslessMint() {
     setRelayPhase("minting");
     setRelayError("");
+    const curatorKey = localStorage.getItem("curator_key") ?? "";
     try {
-      const res = await authFetch(`${BASE}/api/artifacts/${id}/relay-mint`, { method: "POST" });
+      const res = await fetch(`${BASE}/api/artifacts/${id}/relay-mint`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(curatorKey ? { Authorization: `Bearer ${curatorKey}` } : {}),
+        },
+      });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
         throw new Error(data.error ?? `HTTP ${res.status}`);
@@ -253,148 +250,152 @@ export default function ArtifactDetail() {
                 })()}
               </div>
 
-              <div className="border-t border-border/50 pt-5">
-                <button
-                  onClick={() => setShowIngest(v => !v)}
-                  className="flex items-center justify-between w-full text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors mb-3"
-                >
-                  <span className="flex items-center gap-2">
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Update IPFS Data {hasDemoCid && <span className="text-amber-400">(Demo CID — ingest required)</span>}
-                  </span>
-                  {showIngest ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </button>
+              {isCurator && (
+                <div className="border-t border-border/50 pt-5">
+                  <button
+                    onClick={() => setShowIngest(v => !v)}
+                    className="flex items-center justify-between w-full text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors mb-3"
+                  >
+                    <span className="flex items-center gap-2">
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Update IPFS Data {hasDemoCid && <span className="text-amber-400">(Demo CID — ingest required)</span>}
+                    </span>
+                    {showIngest ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </button>
 
-                <AnimatePresence>
-                  {showIngest && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="bg-black/30 border border-border/60 rounded-xl p-4 space-y-3">
-                        <p className="text-xs text-muted-foreground">
-                          Re-runs the SHA-256 + IPFS pipeline for this artifact using its current metadata and saves the new CIDs to the database.
-                        </p>
-                        {ingestStatus === "done" && (
-                          <div className="flex items-start gap-2 text-emerald-400 text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3 font-mono break-all">
-                            <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                            <span>{ingestMsg}</span>
-                          </div>
-                        )}
-                        {ingestStatus === "error" && (
-                          <div className="flex items-start gap-2 text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg p-3">
-                            <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                            <span>{ingestMsg}</span>
-                          </div>
-                        )}
-                        <button
-                          onClick={handleReIngest}
-                          disabled={ingestStatus === "running"}
-                          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-border text-sm font-medium hover:bg-white/10 hover:border-primary/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          {ingestStatus === "running" ? (
-                            <><Loader2 className="w-4 h-4 animate-spin" /> Computing…</>
-                          ) : (
-                            <><RotateCcw className="w-4 h-4" /> {ingestStatus === "done" ? "Re-run Ingest" : "Run Ingest"}</>
+                  <AnimatePresence>
+                    {showIngest && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="bg-black/30 border border-border/60 rounded-xl p-4 space-y-3">
+                          <p className="text-xs text-muted-foreground">
+                            Re-runs the SHA-256 + IPFS pipeline for this artifact using its current metadata and saves the new CIDs to the database.
+                          </p>
+                          {ingestStatus === "done" && (
+                            <div className="flex items-start gap-2 text-emerald-400 text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3 font-mono break-all">
+                              <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                              <span>{ingestMsg}</span>
+                            </div>
                           )}
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              <div className="border-t border-border/50 pt-5 space-y-4">
-                <label className="text-xs text-muted-foreground uppercase tracking-wider block">
-                  On-Chain Minting
-                </label>
-
-                {!isAlreadyMinted && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Zap className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-foreground font-medium">Gasless Mint</span>
-                      <span>— no wallet or MATIC required</span>
-                    </div>
-
-                    {relayPhase === "done" && relayResult && (
-                      <div className="flex flex-col gap-2 text-emerald-400 text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
-                        <div className="flex items-center gap-1.5 font-medium">
-                          <CheckCircle2 className="w-4 h-4" />
-                          Minted — Token #{relayResult.tokenId}
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <a href={relayResult.explorerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:underline">
-                            <ExternalLink className="w-3 h-3" />
-                            View on Polygonscan
-                          </a>
+                          {ingestStatus === "error" && (
+                            <div className="flex items-start gap-2 text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+                              <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                              <span>{ingestMsg}</span>
+                            </div>
+                          )}
                           <button
-                            onClick={() => {
-                              navigator.clipboard.writeText(relayResult.txHash);
-                              toast({ title: "Copied", description: "Transaction hash copied to clipboard." });
-                            }}
-                            className="ml-auto p-1.5 rounded hover:bg-white/10 transition-colors"
-                            title="Copy transaction hash"
+                            onClick={handleReIngest}
+                            disabled={ingestStatus === "running"}
+                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-border text-sm font-medium hover:bg-white/10 hover:border-primary/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Copy className="w-3 h-3" />
+                            {ingestStatus === "running" ? (
+                              <><Loader2 className="w-4 h-4 animate-spin" /> Computing…</>
+                            ) : (
+                              <><RotateCcw className="w-4 h-4" /> {ingestStatus === "done" ? "Re-run Ingest" : "Run Ingest"}</>
+                            )}
                           </button>
                         </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+
+              {isCurator && (
+                <div className="border-t border-border/50 pt-5 space-y-4">
+                  <label className="text-xs text-muted-foreground uppercase tracking-wider block">
+                    On-Chain Minting
+                  </label>
+
+                  {!isAlreadyMinted && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Zap className="w-3.5 h-3.5 text-primary" />
+                        <span className="text-foreground font-medium">Gasless Mint</span>
+                        <span>— no wallet or MATIC required</span>
                       </div>
-                    )}
 
-                    {relayPhase === "error" && (
-                      <div className="flex items-start gap-2 text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg p-3">
-                        <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                        <span>{relayError}</span>
+                      {relayPhase === "done" && relayResult && (
+                        <div className="flex flex-col gap-2 text-emerald-400 text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
+                          <div className="flex items-center gap-1.5 font-medium">
+                            <CheckCircle2 className="w-4 h-4" />
+                            Minted — Token #{relayResult.tokenId}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <a href={relayResult.explorerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:underline">
+                              <ExternalLink className="w-3 h-3" />
+                              View on Polygonscan
+                            </a>
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(relayResult.txHash);
+                                toast({ title: "Copied", description: "Transaction hash copied to clipboard." });
+                              }}
+                              className="ml-auto p-1.5 rounded hover:bg-white/10 transition-colors"
+                              title="Copy transaction hash"
+                            >
+                              <Copy className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {relayPhase === "error" && (
+                        <div className="flex items-start gap-2 text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+                          <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                          <span>{relayError}</span>
+                        </div>
+                      )}
+
+                      {relayPhase !== "done" && (
+                        <button
+                          onClick={handleGaslessMint}
+                          disabled={!isReadyToMint || relayPhase === "minting"}
+                          className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-black font-semibold hover:bg-primary/90 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {relayPhase === "minting" ? (
+                            <><Loader2 className="w-4 h-4 animate-spin" /> Minting on-chain…</>
+                          ) : (
+                            <><Zap className="w-4 h-4" /> Gasless Mint</>
+                          )}
+                        </button>
+                      )}
+
+                      {!isReadyToMint && relayPhase !== "minting" && (
+                        <p className="text-xs text-amber-400 flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          Run ingest first to generate a real IPFS CID
+                        </p>
+                      )}
+
+                      <div className="border-t border-border/30 pt-3">
+                        <div className="text-xs text-muted-foreground mb-2">Or mint with your own wallet (pays gas):</div>
+                        <MintButton
+                          artifactId={artifact.id}
+                          inventoryNumber={artifact.inventoryNumber}
+                          tokenId={artifact.tokenId}
+                          metadataCid={artifact.metadataCid}
+                          sha256Hash={artifact.sha256Hash}
+                        />
                       </div>
-                    )}
-
-                    {relayPhase !== "done" && (
-                      <button
-                        onClick={handleGaslessMint}
-                        disabled={!isReadyToMint || relayPhase === "minting"}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-black font-semibold hover:bg-primary/90 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {relayPhase === "minting" ? (
-                          <><Loader2 className="w-4 h-4 animate-spin" /> Minting on-chain…</>
-                        ) : (
-                          <><Zap className="w-4 h-4" /> Gasless Mint</>
-                        )}
-                      </button>
-                    )}
-
-                    {!isReadyToMint && relayPhase !== "minting" && (
-                      <p className="text-xs text-amber-400 flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        Run ingest first to generate a real IPFS CID
-                      </p>
-                    )}
-
-                    <div className="border-t border-border/30 pt-3">
-                      <div className="text-xs text-muted-foreground mb-2">Or mint with your own wallet (pays gas):</div>
-                      <MintButton
-                        artifactId={artifact.id}
-                        inventoryNumber={artifact.inventoryNumber}
-                        tokenId={artifact.tokenId}
-                        metadataCid={artifact.metadataCid}
-                        sha256Hash={artifact.sha256Hash}
-                      />
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {isAlreadyMinted && (
-                  <MintButton
-                    artifactId={artifact.id}
-                    inventoryNumber={artifact.inventoryNumber}
-                    tokenId={artifact.tokenId}
-                    metadataCid={artifact.metadataCid}
-                    sha256Hash={artifact.sha256Hash}
-                  />
-                )}
-              </div>
+                  {isAlreadyMinted && (
+                    <MintButton
+                      artifactId={artifact.id}
+                      inventoryNumber={artifact.inventoryNumber}
+                      tokenId={artifact.tokenId}
+                      metadataCid={artifact.metadataCid}
+                      sha256Hash={artifact.sha256Hash}
+                    />
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

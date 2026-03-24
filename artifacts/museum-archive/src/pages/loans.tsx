@@ -4,12 +4,14 @@ import { Building, ShieldCheck, Clock, PlusCircle, CheckCircle2 } from "lucide-r
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../contexts/auth-context";
 
 export default function Loans() {
   const { data, isLoading } = useListLoans({ status: "all" });
   const concludeMutation = useConcludeLoan();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isCurator } = useAuth();
 
   const handleConclude = async (id: number) => {
     try {
@@ -29,13 +31,15 @@ export default function Loans() {
           <h1 className="text-3xl md:text-4xl font-display font-semibold mb-2">Loan Registry</h1>
           <p className="text-muted-foreground">Manage inter-institutional custodianship.</p>
         </div>
-        <Link
-          href="/loans/new"
-          className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(212,175,55,0.2)] whitespace-nowrap"
-        >
-          <PlusCircle className="w-4 h-4" />
-          Initiate Loan
-        </Link>
+        {isCurator && (
+          <Link
+            href="/loans/new"
+            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(212,175,55,0.2)] whitespace-nowrap"
+          >
+            <PlusCircle className="w-4 h-4" />
+            Initiate Loan
+          </Link>
+        )}
       </div>
 
       {/* Desktop table (hidden on mobile) */}
@@ -92,7 +96,7 @@ export default function Loans() {
                       )}
                     </td>
                     <td className="p-4 text-right">
-                      {loan.status === "active" && (
+                      {isCurator && loan.status === "active" && (
                         <button
                           onClick={() => handleConclude(loan.id)}
                           disabled={concludeMutation.isPending}
@@ -149,7 +153,7 @@ export default function Loans() {
                   <Clock className="w-3.5 h-3.5" />
                   <span>{format(new Date(loan.startDate), "MMM d, yyyy")} · {loan.durationDays}d</span>
                 </div>
-                {loan.status === "active" && (
+                {isCurator && loan.status === "active" && (
                   <button
                     onClick={() => handleConclude(loan.id)}
                     disabled={concludeMutation.isPending}

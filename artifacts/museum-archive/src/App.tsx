@@ -4,19 +4,14 @@ import { WagmiProvider } from "wagmi";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "./components/layout";
-import { setAuthTokenGetter } from "@workspace/api-client-react";
 import { wagmiConfig } from "./lib/wagmi";
+import { AuthProvider } from "./contexts/auth-context";
 import Collection from "./pages/collection";
 import RegisterArtwork from "./pages/register";
 import ArtifactDetail from "./pages/artifact-detail";
 import Loans from "./pages/loans";
 import CreateLoan from "./pages/create-loan";
 import NotFound from "./pages/not-found";
-
-const CURATOR_KEY = import.meta.env["VITE_CURATOR_KEY"] as string | undefined;
-if (CURATOR_KEY) {
-  setAuthTokenGetter(() => CURATOR_KEY);
-}
 
 const queryClient = new QueryClient();
 
@@ -41,7 +36,9 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
+            <AuthProvider>
+              <Router />
+            </AuthProvider>
           </WouterRouter>
           <Toaster />
         </TooltipProvider>

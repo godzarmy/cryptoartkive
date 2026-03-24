@@ -2,9 +2,10 @@ import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useCreateArtifact, useIngestArtifact, useBulkCreateArtifacts, useValidateCsv, ApiError } from "@workspace/api-client-react";
 import type { CreateArtifactRequest, ValidateCsvRowResult } from "@workspace/api-client-react";
-import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown, Upload, Download, AlertCircle, FileSpreadsheet, Layers, Loader2 } from "lucide-react";
+import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown, Upload, Download, AlertCircle, FileSpreadsheet, Layers, Loader2, Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "../contexts/auth-context";
 
 interface IngestResult {
   sha256Hash: string;
@@ -173,6 +174,7 @@ function downloadCsvTemplate() {
 export default function RegisterArtwork() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { isCurator } = useAuth();
 
   const ingestMutation = useIngestArtifact();
   const createMutation = useCreateArtifact();
@@ -196,6 +198,26 @@ export default function RegisterArtwork() {
   const [serverValidation, setServerValidation] = useState<{ rows: ValidateCsvRowResult[]; validCount: number; invalidCount: number; hasErrors: boolean } | null>(null);
   const [importResult, setImportResult] = useState<{ succeeded: number; failed: number; errors: Array<{ row: number; inventoryNumber: string; error: string }> } | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+
+  if (!isCurator) {
+    return (
+      <div className="max-w-5xl mx-auto">
+        <div className="mb-6 md:mb-10">
+          <h1 className="text-3xl md:text-4xl font-display font-semibold mb-2">Register Artifact</h1>
+          <p className="text-muted-foreground">Establish the digital surrogate and cryptographic provenance.</p>
+        </div>
+        <div className="glass-panel rounded-2xl p-12 flex flex-col items-center gap-5 text-center">
+          <div className="w-14 h-14 rounded-full bg-white/5 border border-border flex items-center justify-center">
+            <Lock className="w-6 h-6 text-muted-foreground" />
+          </div>
+          <div>
+            <h2 className="text-lg font-medium mb-1">Curator Access Required</h2>
+            <p className="text-sm text-muted-foreground">Log in as a curator using the sidebar to register artifacts.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleCsvFile = (file: File) => {
     setCsvFile(file);

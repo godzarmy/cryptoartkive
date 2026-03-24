@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useCreateLoan, useListArtifacts } from "@workspace/api-client-react";
-import { Building, Calendar, FileText, ArrowRight } from "lucide-react";
+import { Building, Calendar, FileText, ArrowRight, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "../contexts/auth-context";
 
 export default function CreateLoan() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { isCurator } = useAuth();
   const { data: artifactsData } = useListArtifacts({ status: "available" });
   const createMutation = useCreateLoan();
 
@@ -38,6 +40,26 @@ export default function CreateLoan() {
       toast({ title: "Registration Failed", description: error.message, variant: "destructive" });
     }
   };
+
+  if (!isCurator) {
+    return (
+      <div className="max-w-3xl mx-auto pb-20">
+        <div className="mb-10">
+          <h1 className="text-4xl font-display font-semibold mb-2">Initiate Loan</h1>
+          <p className="text-muted-foreground text-lg">Transfer temporary custody securely via smart contract.</p>
+        </div>
+        <div className="glass-panel rounded-2xl p-12 flex flex-col items-center gap-5 text-center">
+          <div className="w-14 h-14 rounded-full bg-white/5 border border-border flex items-center justify-center">
+            <Lock className="w-6 h-6 text-muted-foreground" />
+          </div>
+          <div>
+            <h2 className="text-lg font-medium mb-1">Curator Access Required</h2>
+            <p className="text-sm text-muted-foreground">Log in as a curator using the sidebar to initiate loans.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto pb-20">

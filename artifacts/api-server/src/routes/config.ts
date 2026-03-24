@@ -3,6 +3,7 @@ import { Router, type IRouter } from "express";
 const router: IRouter = Router();
 
 const CONTRACT_ADDRESS = process.env["MUSEUM_CONTRACT_ADDRESS"] ?? null;
+const CURATOR_API_KEY = process.env["CURATOR_API_KEY"];
 const NETWORK = "polygon_amoy";
 const CHAIN_ID = 80002;
 const EXPLORER_BASE = "https://amoy.polygonscan.com";
@@ -17,6 +18,14 @@ router.get("/config", (_req, res) => {
       ? `${EXPLORER_BASE}/address/${CONTRACT_ADDRESS}`
       : null,
   });
+});
+
+router.post("/auth/verify", (req, res) => {
+  const { key } = req.body as { key?: string };
+  if (!CURATOR_API_KEY) {
+    return res.json({ valid: true });
+  }
+  return res.json({ valid: key === CURATOR_API_KEY });
 });
 
 export default router;
