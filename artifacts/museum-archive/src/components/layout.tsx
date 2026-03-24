@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
-import logoImage from "@assets/IMG_0216_1774323959821.png";
+import logoImage from "@assets/IMG_0218_1774325291997.png";
 
 const navItems = [
   { href: "/", label: "Collection", icon: Library },
@@ -51,11 +51,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <>
       <div className="p-8 flex flex-col items-center border-b border-border/50">
         <div className="w-20 h-20 rounded-full bg-black/20 flex items-center justify-center border border-white/10 shadow-[0_0_30px_rgba(255,255,255,0.04)] mb-4 overflow-hidden">
-          <img
-            src={logoImage}
-            alt="Crypto Artkive logo"
-            className={logoClassName}
-          />
+          <img src={logoImage} alt="Crypto Artkive logo" className={logoClassName} />
         </div>
         <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
           Crypto<br /><span className="text-primary font-semibold">Artkive</span>
@@ -125,11 +121,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Menu className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
-          <img
-            src={logoImage}
-            alt="logo"
-            className="w-6 h-6 object-contain"
-          />
+          <img src={logoImage} alt="Crypto Artkive logo" className="w-6 h-6 object-contain" />
           <span className="font-display text-sm tracking-widest uppercase">
             Crypto<span className="text-primary font-semibold">Artkive</span>
           </span>
