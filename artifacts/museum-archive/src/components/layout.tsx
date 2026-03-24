@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
+import logoImage from "@assets/IMG_0216_1774323959821.png";
 
 const navItems = [
   { href: "/", label: "Collection", icon: Library },
@@ -44,15 +45,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return () => { document.body.style.overflow = ""; };
   }, [drawerOpen]);
 
+  const logoClassName = "w-full h-full object-contain opacity-85 mix-blend-screen brightness-0 invert";
+
   const SidebarContent = () => (
     <>
       <div className="p-8 flex flex-col items-center border-b border-border/50">
-        <div className="w-20 h-20 rounded-full bg-primary/5 flex items-center justify-center border border-primary/20 shadow-[0_0_30px_rgba(212,175,55,0.2)] mb-4 overflow-hidden">
+        <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center border border-white/10 shadow-[0_0_30px_rgba(255,255,255,0.06)] mb-4 overflow-hidden">
           <img
-            src="/logo.svg"
+            src={logoImage}
             alt="Crypto Artkive logo"
-            className="w-14 h-14 object-contain"
-            style={{ color: "#D4AF37", filter: "invert(75%) sepia(50%) saturate(600%) hue-rotate(5deg) brightness(95%)" }}
+            className={logoClassName}
           />
         </div>
         <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
@@ -124,10 +126,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </button>
         <div className="flex items-center gap-2">
           <img
-            src="/logo.svg"
+            src={logoImage}
             alt="logo"
-            className="w-6 h-6"
-            style={{ filter: "invert(75%) sepia(50%) saturate(600%) hue-rotate(5deg) brightness(95%)" }}
+            className="w-6 h-6 object-contain opacity-85 mix-blend-screen brightness-0 invert"
           />
           <span className="font-display text-sm tracking-widest uppercase">
             Crypto<span className="text-primary font-semibold">Artkive</span>
