@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useRoute } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import { Toaster } from "@/components/ui/toaster";
@@ -16,24 +16,29 @@ import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient();
 
-function Router() {
+function LayoutedRoutes() {
   return (
-    <Switch>
-      <Route path="/artifact/:id/certificate" component={CertificatePrint} />
-      <Route>
-        <Layout>
-          <Switch>
-            <Route path="/" component={Collection} />
-            <Route path="/register" component={RegisterArtwork} />
-            <Route path="/artifact/:id" component={ArtifactDetail} />
-            <Route path="/loans" component={Loans} />
-            <Route path="/loans/new" component={CreateLoan} />
-            <Route component={NotFound} />
-          </Switch>
-        </Layout>
-      </Route>
-    </Switch>
+    <Layout>
+      <Switch>
+        <Route path="/" component={Collection} />
+        <Route path="/register" component={RegisterArtwork} />
+        <Route path="/artifact/:id" component={ArtifactDetail} />
+        <Route path="/loans" component={Loans} />
+        <Route path="/loans/new" component={CreateLoan} />
+        <Route component={NotFound} />
+      </Switch>
+    </Layout>
   );
+}
+
+function Router() {
+  const [isCertificate] = useRoute("/artifact/:id/certificate");
+
+  if (isCertificate) {
+    return <CertificatePrint />;
+  }
+
+  return <LayoutedRoutes />;
 }
 
 function App() {

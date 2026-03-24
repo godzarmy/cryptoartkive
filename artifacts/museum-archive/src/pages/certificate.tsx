@@ -85,8 +85,11 @@ export default function CertificatePrint() {
     );
   }
 
-  const contractAddr = artifact.contractAddress ?? CONTRACT_ADDRESS;
-  const events = provenance?.events ?? [];
+  const isMinted = !!artifact.tokenId;
+  const contractAddr = artifact.contractAddress ?? (isMinted ? CONTRACT_ADDRESS : null);
+  const events = [...(provenance?.events ?? [])].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
 
   return (
     <>
@@ -277,16 +280,24 @@ export default function CertificatePrint() {
             <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.15em", color: "#888", fontWeight: 700, marginBottom: 16 }}>
               Blockchain Identity
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 24px", marginBottom: 12 }}>
-              <div>
-                <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em", color: "#999", marginBottom: 2, fontWeight: 600 }}>Smart Contract</div>
-                <div style={{ fontSize: 11, fontFamily: "monospace", color: "#444", wordBreak: "break-all" }}>{contractAddr}</div>
+
+            {isMinted ? (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 24px", marginBottom: 12 }}>
+                <div>
+                  <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em", color: "#999", marginBottom: 2, fontWeight: 600 }}>Smart Contract</div>
+                  <div style={{ fontSize: 11, fontFamily: "monospace", color: "#444", wordBreak: "break-all" }}>{contractAddr}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em", color: "#999", marginBottom: 2, fontWeight: 600 }}>Token ID</div>
+                  <div style={{ fontSize: 13, color: "#333" }}>#{artifact.tokenId}</div>
+                </div>
               </div>
-              <div>
-                <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em", color: "#999", marginBottom: 2, fontWeight: 600 }}>Token ID</div>
-                <div style={{ fontSize: 13, color: "#333" }}>{artifact.tokenId ? `#${artifact.tokenId}` : "Not yet minted"}</div>
+            ) : (
+              <div style={{ fontSize: 13, color: "#999", fontStyle: "italic", marginBottom: 12 }}>
+                This artifact has not yet been minted on-chain.
               </div>
-            </div>
+            )}
+
             {artifact.metadataCid && (
               <div>
                 <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em", color: "#999", marginBottom: 2, fontWeight: 600 }}>IPFS Metadata CID</div>
