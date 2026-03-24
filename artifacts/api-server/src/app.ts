@@ -126,7 +126,7 @@ app.use("/api", router);
 const frontendDir = path.resolve(_dirname, "../../museum-archive/dist/public");
 if (process.env["NODE_ENV"] === "production" && existsSync(frontendDir)) {
   app.use(express.static(frontendDir, { maxAge: "1d" }));
-  app.get("*", (_req, res) => {
+  app.use((_req, res) => {
     res.sendFile(path.join(frontendDir, "index.html"));
   });
 }
