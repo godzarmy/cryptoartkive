@@ -45,12 +45,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return () => { document.body.style.overflow = ""; };
   }, [drawerOpen]);
 
-  const logoClassName = "w-full h-full object-contain opacity-85 mix-blend-screen brightness-0 invert";
+  const logoClassName = "w-full h-full object-contain";
 
   const SidebarContent = () => (
     <>
       <div className="p-8 flex flex-col items-center border-b border-border/50">
-        <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center border border-white/10 shadow-[0_0_30px_rgba(255,255,255,0.06)] mb-4 overflow-hidden">
+        <div className="w-20 h-20 rounded-full bg-black/20 flex items-center justify-center border border-white/10 shadow-[0_0_30px_rgba(255,255,255,0.04)] mb-4 overflow-hidden">
           <img
             src={logoImage}
             alt="Crypto Artkive logo"
@@ -128,7 +128,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <img
             src={logoImage}
             alt="logo"
-            className="w-6 h-6 object-contain opacity-85 mix-blend-screen brightness-0 invert"
+            className="w-6 h-6 object-contain"
           />
           <span className="font-display text-sm tracking-widest uppercase">
             Crypto<span className="text-primary font-semibold">Artkive</span>
