@@ -25,12 +25,14 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
+  Copy,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { MintButton } from "../components/MintButton";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 const CURATOR_KEY = import.meta.env["VITE_CURATOR_KEY"] as string | undefined;
@@ -68,6 +70,7 @@ export default function ArtifactDetail() {
   const [, params] = useRoute("/artifact/:id");
   const id = parseInt(params?.id || "0");
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: artifact, isLoading: loadingArtifact } = useGetArtifact(id);
   const { data: provenance, isLoading: loadingProv } = useGetArtifactProvenance(id);
@@ -325,10 +328,22 @@ export default function ArtifactDetail() {
                           <CheckCircle2 className="w-4 h-4" />
                           Minted — Token #{relayResult.tokenId}
                         </div>
-                        <a href={relayResult.explorerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:underline">
-                          <ExternalLink className="w-3 h-3" />
-                          View on Polygonscan
-                        </a>
+                        <div className="flex items-center gap-1.5">
+                          <a href={relayResult.explorerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:underline">
+                            <ExternalLink className="w-3 h-3" />
+                            View on Polygonscan
+                          </a>
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(relayResult.txHash);
+                              toast({ title: "Copied", description: "Transaction hash copied to clipboard." });
+                            }}
+                            className="ml-auto p-1.5 rounded hover:bg-white/10 transition-colors"
+                            title="Copy transaction hash"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
                     )}
 
