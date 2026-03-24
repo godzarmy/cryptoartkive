@@ -26,6 +26,7 @@ import {
   ChevronUp,
   AlertTriangle,
   Copy,
+  FileText,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -174,6 +175,15 @@ export default function ArtifactDetail() {
           <h1 className="text-4xl md:text-5xl font-display font-semibold mb-2">{artifact.title}</h1>
           <p className="text-xl text-muted-foreground font-light">{artifact.artist}, {artifact.dateDisplay}</p>
         </div>
+        <a
+          href={`${BASE}/artifact/${id}/certificate`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-white/5 hover:bg-white/10 hover:border-primary/40 text-sm font-medium transition-all shrink-0"
+        >
+          <FileText className="w-4 h-4" />
+          Export Certificate
+        </a>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">

@@ -9,6 +9,7 @@ import { AuthProvider } from "./contexts/auth-context";
 import Collection from "./pages/collection";
 import RegisterArtwork from "./pages/register";
 import ArtifactDetail from "./pages/artifact-detail";
+import CertificatePrint from "./pages/certificate";
 import Loans from "./pages/loans";
 import CreateLoan from "./pages/create-loan";
 import NotFound from "./pages/not-found";
@@ -17,16 +18,21 @@ const queryClient = new QueryClient();
 
 function Router() {
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={Collection} />
-        <Route path="/register" component={RegisterArtwork} />
-        <Route path="/artifact/:id" component={ArtifactDetail} />
-        <Route path="/loans" component={Loans} />
-        <Route path="/loans/new" component={CreateLoan} />
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <Switch>
+      <Route path="/artifact/:id/certificate" component={CertificatePrint} />
+      <Route>
+        <Layout>
+          <Switch>
+            <Route path="/" component={Collection} />
+            <Route path="/register" component={RegisterArtwork} />
+            <Route path="/artifact/:id" component={ArtifactDetail} />
+            <Route path="/loans" component={Loans} />
+            <Route path="/loans/new" component={CreateLoan} />
+            <Route component={NotFound} />
+          </Switch>
+        </Layout>
+      </Route>
+    </Switch>
   );
 }
 
