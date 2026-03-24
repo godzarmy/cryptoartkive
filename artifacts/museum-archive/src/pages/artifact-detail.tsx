@@ -27,6 +27,8 @@ import {
   AlertTriangle,
   Copy,
   FileText,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -175,15 +177,37 @@ export default function ArtifactDetail() {
           <h1 className="text-4xl md:text-5xl font-display font-semibold mb-2">{artifact.title}</h1>
           <p className="text-xl text-muted-foreground font-light">{artifact.artist}, {artifact.dateDisplay}</p>
         </div>
-        <a
-          href={`${BASE}/artifact/${id}/certificate`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-white/5 hover:bg-white/10 hover:border-primary/40 text-sm font-medium transition-all shrink-0"
-        >
-          <FileText className="w-4 h-4" />
-          Export Certificate
-        </a>
+        <div className="flex items-center gap-3 shrink-0">
+          {isCurator && (
+            <button
+              onClick={async () => {
+                const newVis = artifact.visibility === "private" ? "public" : "private";
+                try {
+                  await updateMutation.mutateAsync({ id, updateArtifactRequest: { visibility: newVis } });
+                  await queryClient.invalidateQueries({ queryKey: [`/api/artifacts/${id}`] });
+                  await queryClient.invalidateQueries({ queryKey: ["/api/artifacts"] });
+                  toast({ title: newVis === "private" ? "Artifact set to Private" : "Artifact set to Public", description: newVis === "private" ? "This artifact is now hidden from public view." : "This artifact is now visible to the public." });
+                } catch {
+                  toast({ title: "Error", description: "Failed to update visibility.", variant: "destructive" });
+                }
+              }}
+              disabled={updateMutation.isPending}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium transition-all ${artifact.visibility === "private" ? "border-slate-500/50 bg-slate-500/10 text-slate-300 hover:bg-slate-500/20" : "border-border bg-white/5 hover:bg-white/10 hover:border-primary/40"}`}
+            >
+              {artifact.visibility === "private" ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {artifact.visibility === "private" ? "Private" : "Public"}
+            </button>
+          )}
+          <a
+            href={`${BASE}/artifact/${id}/certificate`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-white/5 hover:bg-white/10 hover:border-primary/40 text-sm font-medium transition-all"
+          >
+            <FileText className="w-4 h-4" />
+            Export Certificate
+          </a>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">

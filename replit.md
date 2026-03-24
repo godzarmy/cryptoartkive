@@ -47,6 +47,16 @@ museum-archive/
 - Frontend: Bulk Import mode on Register page. File upload → server-side validation preview table → Import button (disabled if any row has errors). CSV template covers 36 fields (all artifact schema fields). Import uses server-validated rows directly — no client-side re-parse.
 - API client: `useValidateCsv` + `useBulkCreateArtifacts` hooks in `lib/api-client-react`.
 
+## Private Artifact Mode (Task #5 — Complete)
+
+- `artifacts.visibility` column (text, default `"public"`) added to DB schema via Drizzle push
+- `GET /api/artifacts` — filters out `visibility = 'private'` records when no valid curator key header (`x-curator-key` or `Authorization: Bearer`) is present; curators see all artifacts
+- `POST /api/artifacts` — accepts `visibility: "public" | "private"` (default `"public"`)
+- `PUT /api/artifacts/:id` — accepts `visibility: "public" | "private"` to toggle
+- Frontend collection (`/`): Private artifact cards show a "Private" badge (EyeOff icon, slate styling) — visible to curators only
+- Frontend artifact detail (`/artifact/:id`): Toggle button in header showing "Public"/"Private" with Eye/EyeOff icon — curator-only, fires PATCH to update visibility
+- Register form (`/register`): "Visibility" SelectField in Core tab, options `["public", "private"]`, default `"public"`
+
 ## API Routes (`/api`) — Security Notes
 
 - `POST /api/artifacts/:id/provenance` — Validated: `eventType` must be from the allowed enum; `txHash` must match `0x[0-9a-fA-F]{64}`; `description` max 1000 chars

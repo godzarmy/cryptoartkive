@@ -108,6 +108,7 @@ const EMPTY_FORM = {
   artist: "",
   dateDisplay: "",
   classification: "Painting",
+  visibility: "public" as "public" | "private",
   medium: "",
   dimensions: "",
   description: "",
@@ -743,6 +744,16 @@ export default function RegisterArtwork() {
                       value={formData.classification}
                       onChange={set("classification")}
                       options={CLASSIFICATIONS}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <SelectField
+                      label="Visibility"
+                      value={formData.visibility}
+                      onChange={v => setFormData({ ...formData, visibility: v as "public" | "private" })}
+                      options={["public", "private"]}
+                      hint="Private artifacts are hidden from public view"
                     />
                   </div>
 

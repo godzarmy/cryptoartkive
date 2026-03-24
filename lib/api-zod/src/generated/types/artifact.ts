@@ -24,6 +24,7 @@ export interface Artifact {
   tokenId?: number | null;
   contractAddress?: string | null;
   onLoan: boolean;
+  visibility: "public" | "private";
   imageUrl?: string | null;
   // Administrative & Legal
   accessionDate?: string | null;

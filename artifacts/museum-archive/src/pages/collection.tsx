@@ -1,8 +1,9 @@
 import { useListArtifacts } from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { Search, Filter, ShieldCheck, AlertCircle, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Filter, ShieldCheck, AlertCircle, X, ChevronLeft, ChevronRight, EyeOff } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
+import { useAuth } from "../contexts/auth-context";
 
 const CLASSIFICATIONS = ["All", "Painting", "Sculpture", "Photography", "Artifact", "Textile"];
 const PAGE_LIMIT = 24;
@@ -18,6 +19,7 @@ function useDebounce<T>(value: T, delay: number): T {
 }
 
 export default function Collection() {
+  const { isCurator } = useAuth();
   const [search, setSearch] = useState("");
   const [classification, setClassification] = useState("All");
   const [showFilters, setShowFilters] = useState(false);
@@ -175,6 +177,12 @@ export default function Collection() {
                           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-semibold backdrop-blur-md">
                             <ShieldCheck className="w-3 h-3" />
                             Vault
+                          </div>
+                        )}
+                        {isCurator && artifact.visibility === "private" && (
+                          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-500/20 border border-slate-500/30 text-slate-300 text-xs font-semibold backdrop-blur-md">
+                            <EyeOff className="w-3 h-3" />
+                            Private
                           </div>
                         )}
                       </div>

@@ -99,6 +99,7 @@ const artifactShape = {
   tokenId: zod.number().nullish(),
   contractAddress: zod.string().nullish(),
   onLoan: zod.boolean(),
+  visibility: zod.enum(["public", "private"]).default("public"),
   imageUrl: zod.string().nullish(),
   ...extendedFields,
   createdAt: zod.string(),
@@ -131,6 +132,7 @@ export const CreateArtifactBody = zod.object({
   sha256Hash: zod.string().nullish(),
   imageCid: zod.string().nullish(),
   metadataCid: zod.string().nullish(),
+  visibility: zod.enum(["public", "private"]).optional().default("public"),
   ...extendedFields,
 });
 
@@ -163,6 +165,7 @@ export const UpdateArtifactBody = zod.object({
   metadataCid: zod.string().nullish(),
   tokenId: zod.number().nullish(),
   contractAddress: zod.string().nullish(),
+  visibility: zod.enum(["public", "private"]).optional(),
   ...extendedFields,
 });
 

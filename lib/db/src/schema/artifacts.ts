@@ -20,6 +20,7 @@ export const artifactsTable = pgTable("artifacts", {
   tokenId: integer("token_id"),
   contractAddress: text("contract_address"),
   onLoan: boolean("on_loan").notNull().default(false),
+  visibility: text("visibility").notNull().default("public"),
   imageUrl: text("image_url"),
 
   // Administrative & Legal

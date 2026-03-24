@@ -47,6 +47,7 @@ function mapArtifact(r: typeof artifactsTable.$inferSelect) {
     tokenId: r.tokenId ?? null,
     contractAddress: r.contractAddress ?? null,
     onLoan: r.onLoan,
+    visibility: (r.visibility ?? "public") as "public" | "private",
     imageUrl: r.imageUrl ?? null,
     accessionDate: r.accessionDate ?? null,
     acquisitionMethod: r.acquisitionMethod ?? null,
@@ -280,7 +281,14 @@ router.get("/artifacts", async (req, res) => {
   try {
     const query = ListArtifactsQueryParams.parse(req.query);
 
+    const curatorApiKey = process.env["CURATOR_API_KEY"];
+    const providedKey =
+      (req.headers["x-curator-key"] as string | undefined) ??
+      (req.headers["authorization"] as string | undefined)?.replace(/^Bearer\s+/i, "");
+    const isCurator = !curatorApiKey || providedKey === curatorApiKey;
+
     const filters = [];
+    if (!isCurator) filters.push(eq(artifactsTable.visibility, "public"));
     if (query.status === "on_loan") filters.push(eq(artifactsTable.onLoan, true));
     if (query.status === "available") filters.push(eq(artifactsTable.onLoan, false));
     if (query.classification) filters.push(ilike(artifactsTable.classification, query.classification));
@@ -409,6 +417,7 @@ router.post("/artifacts", async (req, res) => {
         sha256Hash: body.sha256Hash ?? undefined,
         imageCid: body.imageCid ?? undefined,
         metadataCid: body.metadataCid ?? undefined,
+        visibility: body.visibility ?? "public",
         accessionDate: body.accessionDate ?? undefined,
         acquisitionMethod: body.acquisitionMethod ?? undefined,
         donorSource: body.donorSource ?? undefined,
@@ -767,6 +776,7 @@ router.put("/artifacts/:id", async (req, res) => {
     if (body.emulationStrategy !== undefined) updateData.emulationStrategy = body.emulationStrategy ?? undefined;
     if (body.mediaLifeExpectancy !== undefined) updateData.mediaLifeExpectancy = body.mediaLifeExpectancy ?? undefined;
     if (body.backupStorageLocation !== undefined) updateData.backupStorageLocation = body.backupStorageLocation ?? undefined;
+    if (body.visibility !== undefined) updateData.visibility = body.visibility;
 
     const [updated] = await db
       .update(artifactsTable)
