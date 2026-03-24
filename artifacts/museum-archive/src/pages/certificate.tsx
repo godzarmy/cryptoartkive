@@ -1,7 +1,7 @@
 import { useRoute } from "wouter";
 import { useGetArtifact, useGetArtifactProvenance } from "@workspace/api-client-react";
 import { format } from "date-fns";
-import logoImage from "@assets/IMG_0218_1774344698629.png";
+import logoImage from "@assets/IMG_1185_1774363725334.png";
 import { useEffect, useRef } from "react";
 
 const CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56";

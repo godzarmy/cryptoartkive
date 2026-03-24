@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { Library, History, PlusCircle, ExternalLink, Lock, LogOut, ShieldCheck, Eye, EyeOff, ShoppingBag, Megaphone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
-import logoImage from "@assets/IMG_0218_1774344698629.png";
+import logoImage from "@assets/IMG_1185_1774363725334.png";
 import { useAuth } from "../contexts/auth-context";
 
 const PUBLIC_NAV = [
@@ -188,7 +188,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <LogoCanvas />
           </div>
           <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
-            Crypto<br /><span className="text-primary font-semibold">Artkive</span>
+            Crypto<span className="text-primary font-semibold">Artkive</span>
           </h1>
         </div>
 
