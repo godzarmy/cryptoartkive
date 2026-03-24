@@ -21,6 +21,40 @@ export const artifactsTable = pgTable("artifacts", {
   contractAddress: text("contract_address"),
   onLoan: boolean("on_loan").notNull().default(false),
   imageUrl: text("image_url"),
+
+  // Administrative & Legal
+  accessionDate: text("accession_date"),
+  acquisitionMethod: text("acquisition_method"),
+  donorSource: text("donor_source"),
+  creditLine: text("credit_line"),
+  copyrightStatus: text("copyright_status"),
+  licensingAgreements: text("licensing_agreements"),
+
+  // Technical Metadata
+  masterFileFormat: text("master_file_format"),
+  codecBitrate: text("codec_bitrate"),
+  resolutionAspectRatio: text("resolution_aspect_ratio"),
+  frameRate: text("frame_rate"),
+  audioFormat: text("audio_format"),
+  osRequirements: text("os_requirements"),
+  softwareDependencies: text("software_dependencies"),
+  hardwareSpecs: text("hardware_specs"),
+
+  // Installation & Variable
+  artistIntent: text("artist_intent"),
+  installationRequirements: text("installation_requirements"),
+  equipmentList: text("equipment_list"),
+  interactivityDescription: text("interactivity_description"),
+  spaceRequirements: text("space_requirements"),
+
+  // Preservation & Lifecycle
+  conditionReport: text("condition_report"),
+  obsolescenceRisk: text("obsolescence_risk"),
+  migrationHistory: text("migration_history"),
+  emulationStrategy: text("emulation_strategy"),
+  mediaLifeExpectancy: text("media_life_expectancy"),
+  backupStorageLocation: text("backup_storage_location"),
+
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

@@ -21,4 +21,33 @@ export interface CreateArtifactRequest {
   sha256Hash?: string | null;
   imageCid?: string | null;
   metadataCid?: string | null;
+  // Administrative & Legal
+  accessionDate?: string | null;
+  acquisitionMethod?: string | null;
+  donorSource?: string | null;
+  creditLine?: string | null;
+  copyrightStatus?: string | null;
+  licensingAgreements?: string | null;
+  // Technical Metadata
+  masterFileFormat?: string | null;
+  codecBitrate?: string | null;
+  resolutionAspectRatio?: string | null;
+  frameRate?: string | null;
+  audioFormat?: string | null;
+  osRequirements?: string | null;
+  softwareDependencies?: string | null;
+  hardwareSpecs?: string | null;
+  // Installation & Variable
+  artistIntent?: string | null;
+  installationRequirements?: string | null;
+  equipmentList?: string | null;
+  interactivityDescription?: string | null;
+  spaceRequirements?: string | null;
+  // Preservation & Lifecycle
+  conditionReport?: string | null;
+  obsolescenceRisk?: string | null;
+  migrationHistory?: string | null;
+  emulationStrategy?: string | null;
+  mediaLifeExpectancy?: string | null;
+  backupStorageLocation?: string | null;
 }

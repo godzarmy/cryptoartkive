@@ -26,6 +26,56 @@ const TX_HASH_RE = /^0x[0-9a-fA-F]{64}$/;
 
 const router: IRouter = Router();
 
+function mapArtifact(r: typeof artifactsTable.$inferSelect) {
+  return {
+    id: r.id,
+    inventoryNumber: r.inventoryNumber,
+    title: r.title,
+    artist: r.artist,
+    dateDisplay: r.dateDisplay,
+    dateStart: r.dateStart ?? null,
+    dateEnd: r.dateEnd ?? null,
+    classification: r.classification,
+    medium: r.medium ?? null,
+    dimensions: r.dimensions ?? null,
+    description: r.description ?? null,
+    sha256Hash: r.sha256Hash ?? null,
+    imageCid: r.imageCid ?? null,
+    metadataCid: r.metadataCid ?? null,
+    tokenId: r.tokenId ?? null,
+    contractAddress: r.contractAddress ?? null,
+    onLoan: r.onLoan,
+    imageUrl: r.imageUrl ?? null,
+    accessionDate: r.accessionDate ?? null,
+    acquisitionMethod: r.acquisitionMethod ?? null,
+    donorSource: r.donorSource ?? null,
+    creditLine: r.creditLine ?? null,
+    copyrightStatus: r.copyrightStatus ?? null,
+    licensingAgreements: r.licensingAgreements ?? null,
+    masterFileFormat: r.masterFileFormat ?? null,
+    codecBitrate: r.codecBitrate ?? null,
+    resolutionAspectRatio: r.resolutionAspectRatio ?? null,
+    frameRate: r.frameRate ?? null,
+    audioFormat: r.audioFormat ?? null,
+    osRequirements: r.osRequirements ?? null,
+    softwareDependencies: r.softwareDependencies ?? null,
+    hardwareSpecs: r.hardwareSpecs ?? null,
+    artistIntent: r.artistIntent ?? null,
+    installationRequirements: r.installationRequirements ?? null,
+    equipmentList: r.equipmentList ?? null,
+    interactivityDescription: r.interactivityDescription ?? null,
+    spaceRequirements: r.spaceRequirements ?? null,
+    conditionReport: r.conditionReport ?? null,
+    obsolescenceRisk: r.obsolescenceRisk ?? null,
+    migrationHistory: r.migrationHistory ?? null,
+    emulationStrategy: r.emulationStrategy ?? null,
+    mediaLifeExpectancy: r.mediaLifeExpectancy ?? null,
+    backupStorageLocation: r.backupStorageLocation ?? null,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
 function computeSha256FromBase64(base64: string): string {
   const buffer = Buffer.from(base64, "base64");
   return crypto.createHash("sha256").update(buffer).digest("hex");
@@ -259,28 +309,7 @@ router.get("/artifacts", async (req, res) => {
       .limit(limit)
       .offset(offset);
 
-    const mapped = rows.map((r) => ({
-      id: r.id,
-      inventoryNumber: r.inventoryNumber,
-      title: r.title,
-      artist: r.artist,
-      dateDisplay: r.dateDisplay,
-      dateStart: r.dateStart ?? null,
-      dateEnd: r.dateEnd ?? null,
-      classification: r.classification,
-      medium: r.medium ?? null,
-      dimensions: r.dimensions ?? null,
-      description: r.description ?? null,
-      sha256Hash: r.sha256Hash ?? null,
-      imageCid: r.imageCid ?? null,
-      metadataCid: r.metadataCid ?? null,
-      tokenId: r.tokenId ?? null,
-      contractAddress: r.contractAddress ?? null,
-      onLoan: r.onLoan,
-      imageUrl: r.imageUrl ?? null,
-      createdAt: r.createdAt.toISOString(),
-      updatedAt: r.updatedAt.toISOString(),
-    }));
+    const mapped = rows.map(mapArtifact);
 
     res.json({ artifacts: mapped, total: count, page: query.page, limit, totalPages: Math.ceil(count / limit) });
   } catch (err) {
@@ -378,6 +407,31 @@ router.post("/artifacts", async (req, res) => {
         sha256Hash: body.sha256Hash ?? undefined,
         imageCid: body.imageCid ?? undefined,
         metadataCid: body.metadataCid ?? undefined,
+        accessionDate: body.accessionDate ?? undefined,
+        acquisitionMethod: body.acquisitionMethod ?? undefined,
+        donorSource: body.donorSource ?? undefined,
+        creditLine: body.creditLine ?? undefined,
+        copyrightStatus: body.copyrightStatus ?? undefined,
+        licensingAgreements: body.licensingAgreements ?? undefined,
+        masterFileFormat: body.masterFileFormat ?? undefined,
+        codecBitrate: body.codecBitrate ?? undefined,
+        resolutionAspectRatio: body.resolutionAspectRatio ?? undefined,
+        frameRate: body.frameRate ?? undefined,
+        audioFormat: body.audioFormat ?? undefined,
+        osRequirements: body.osRequirements ?? undefined,
+        softwareDependencies: body.softwareDependencies ?? undefined,
+        hardwareSpecs: body.hardwareSpecs ?? undefined,
+        artistIntent: body.artistIntent ?? undefined,
+        installationRequirements: body.installationRequirements ?? undefined,
+        equipmentList: body.equipmentList ?? undefined,
+        interactivityDescription: body.interactivityDescription ?? undefined,
+        spaceRequirements: body.spaceRequirements ?? undefined,
+        conditionReport: body.conditionReport ?? undefined,
+        obsolescenceRisk: body.obsolescenceRisk ?? undefined,
+        migrationHistory: body.migrationHistory ?? undefined,
+        emulationStrategy: body.emulationStrategy ?? undefined,
+        mediaLifeExpectancy: body.mediaLifeExpectancy ?? undefined,
+        backupStorageLocation: body.backupStorageLocation ?? undefined,
       })
       .returning();
 
@@ -387,28 +441,7 @@ router.post("/artifacts", async (req, res) => {
       description: `Artwork "${artifact.title}" registered in the archive by curator.`,
     });
 
-    res.status(201).json({
-      id: artifact.id,
-      inventoryNumber: artifact.inventoryNumber,
-      title: artifact.title,
-      artist: artifact.artist,
-      dateDisplay: artifact.dateDisplay,
-      dateStart: artifact.dateStart ?? null,
-      dateEnd: artifact.dateEnd ?? null,
-      classification: artifact.classification,
-      medium: artifact.medium ?? null,
-      dimensions: artifact.dimensions ?? null,
-      description: artifact.description ?? null,
-      sha256Hash: artifact.sha256Hash ?? null,
-      imageCid: artifact.imageCid ?? null,
-      metadataCid: artifact.metadataCid ?? null,
-      tokenId: artifact.tokenId ?? null,
-      contractAddress: artifact.contractAddress ?? null,
-      onLoan: artifact.onLoan,
-      imageUrl: artifact.imageUrl ?? null,
-      createdAt: artifact.createdAt.toISOString(),
-      updatedAt: artifact.updatedAt.toISOString(),
-    });
+    res.status(201).json(mapArtifact(artifact));
   } catch (err) {
     return handleRouteError(err, res, req.log, "Error creating artifact");
   }
@@ -427,28 +460,7 @@ router.get("/artifacts/:id", async (req, res) => {
       return res.status(404).json({ error: "Artifact not found" });
     }
 
-    res.json({
-      id: artifact.id,
-      inventoryNumber: artifact.inventoryNumber,
-      title: artifact.title,
-      artist: artifact.artist,
-      dateDisplay: artifact.dateDisplay,
-      dateStart: artifact.dateStart ?? null,
-      dateEnd: artifact.dateEnd ?? null,
-      classification: artifact.classification,
-      medium: artifact.medium ?? null,
-      dimensions: artifact.dimensions ?? null,
-      description: artifact.description ?? null,
-      sha256Hash: artifact.sha256Hash ?? null,
-      imageCid: artifact.imageCid ?? null,
-      metadataCid: artifact.metadataCid ?? null,
-      tokenId: artifact.tokenId ?? null,
-      contractAddress: artifact.contractAddress ?? null,
-      onLoan: artifact.onLoan,
-      imageUrl: artifact.imageUrl ?? null,
-      createdAt: artifact.createdAt.toISOString(),
-      updatedAt: artifact.updatedAt.toISOString(),
-    });
+    res.json(mapArtifact(artifact));
   } catch (err) {
     return handleRouteError(err, res, req.log, "Error getting artifact");
   }
@@ -483,6 +495,31 @@ router.put("/artifacts/:id", async (req, res) => {
     if (body.metadataCid !== undefined) updateData.metadataCid = body.metadataCid ?? undefined;
     if (body.tokenId !== undefined) updateData.tokenId = body.tokenId ?? undefined;
     if (body.contractAddress !== undefined) updateData.contractAddress = body.contractAddress ?? undefined;
+    if (body.accessionDate !== undefined) updateData.accessionDate = body.accessionDate ?? undefined;
+    if (body.acquisitionMethod !== undefined) updateData.acquisitionMethod = body.acquisitionMethod ?? undefined;
+    if (body.donorSource !== undefined) updateData.donorSource = body.donorSource ?? undefined;
+    if (body.creditLine !== undefined) updateData.creditLine = body.creditLine ?? undefined;
+    if (body.copyrightStatus !== undefined) updateData.copyrightStatus = body.copyrightStatus ?? undefined;
+    if (body.licensingAgreements !== undefined) updateData.licensingAgreements = body.licensingAgreements ?? undefined;
+    if (body.masterFileFormat !== undefined) updateData.masterFileFormat = body.masterFileFormat ?? undefined;
+    if (body.codecBitrate !== undefined) updateData.codecBitrate = body.codecBitrate ?? undefined;
+    if (body.resolutionAspectRatio !== undefined) updateData.resolutionAspectRatio = body.resolutionAspectRatio ?? undefined;
+    if (body.frameRate !== undefined) updateData.frameRate = body.frameRate ?? undefined;
+    if (body.audioFormat !== undefined) updateData.audioFormat = body.audioFormat ?? undefined;
+    if (body.osRequirements !== undefined) updateData.osRequirements = body.osRequirements ?? undefined;
+    if (body.softwareDependencies !== undefined) updateData.softwareDependencies = body.softwareDependencies ?? undefined;
+    if (body.hardwareSpecs !== undefined) updateData.hardwareSpecs = body.hardwareSpecs ?? undefined;
+    if (body.artistIntent !== undefined) updateData.artistIntent = body.artistIntent ?? undefined;
+    if (body.installationRequirements !== undefined) updateData.installationRequirements = body.installationRequirements ?? undefined;
+    if (body.equipmentList !== undefined) updateData.equipmentList = body.equipmentList ?? undefined;
+    if (body.interactivityDescription !== undefined) updateData.interactivityDescription = body.interactivityDescription ?? undefined;
+    if (body.spaceRequirements !== undefined) updateData.spaceRequirements = body.spaceRequirements ?? undefined;
+    if (body.conditionReport !== undefined) updateData.conditionReport = body.conditionReport ?? undefined;
+    if (body.obsolescenceRisk !== undefined) updateData.obsolescenceRisk = body.obsolescenceRisk ?? undefined;
+    if (body.migrationHistory !== undefined) updateData.migrationHistory = body.migrationHistory ?? undefined;
+    if (body.emulationStrategy !== undefined) updateData.emulationStrategy = body.emulationStrategy ?? undefined;
+    if (body.mediaLifeExpectancy !== undefined) updateData.mediaLifeExpectancy = body.mediaLifeExpectancy ?? undefined;
+    if (body.backupStorageLocation !== undefined) updateData.backupStorageLocation = body.backupStorageLocation ?? undefined;
 
     const [updated] = await db
       .update(artifactsTable)
@@ -511,28 +548,7 @@ router.put("/artifacts/:id", async (req, res) => {
       });
     }
 
-    res.json({
-      id: updated.id,
-      inventoryNumber: updated.inventoryNumber,
-      title: updated.title,
-      artist: updated.artist,
-      dateDisplay: updated.dateDisplay,
-      dateStart: updated.dateStart ?? null,
-      dateEnd: updated.dateEnd ?? null,
-      classification: updated.classification,
-      medium: updated.medium ?? null,
-      dimensions: updated.dimensions ?? null,
-      description: updated.description ?? null,
-      sha256Hash: updated.sha256Hash ?? null,
-      imageCid: updated.imageCid ?? null,
-      metadataCid: updated.metadataCid ?? null,
-      tokenId: updated.tokenId ?? null,
-      contractAddress: updated.contractAddress ?? null,
-      onLoan: updated.onLoan,
-      imageUrl: updated.imageUrl ?? null,
-      createdAt: updated.createdAt.toISOString(),
-      updatedAt: updated.updatedAt.toISOString(),
-    });
+    res.json(mapArtifact(updated));
   } catch (err) {
     return handleRouteError(err, res, req.log, "Error updating artifact");
   }

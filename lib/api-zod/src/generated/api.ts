@@ -7,6 +7,38 @@
  */
 import * as zod from "zod";
 
+const extendedFields = {
+  // Administrative & Legal
+  accessionDate: zod.string().nullish(),
+  acquisitionMethod: zod.string().nullish(),
+  donorSource: zod.string().nullish(),
+  creditLine: zod.string().nullish(),
+  copyrightStatus: zod.string().nullish(),
+  licensingAgreements: zod.string().nullish(),
+  // Technical Metadata
+  masterFileFormat: zod.string().nullish(),
+  codecBitrate: zod.string().nullish(),
+  resolutionAspectRatio: zod.string().nullish(),
+  frameRate: zod.string().nullish(),
+  audioFormat: zod.string().nullish(),
+  osRequirements: zod.string().nullish(),
+  softwareDependencies: zod.string().nullish(),
+  hardwareSpecs: zod.string().nullish(),
+  // Installation & Variable
+  artistIntent: zod.string().nullish(),
+  installationRequirements: zod.string().nullish(),
+  equipmentList: zod.string().nullish(),
+  interactivityDescription: zod.string().nullish(),
+  spaceRequirements: zod.string().nullish(),
+  // Preservation & Lifecycle
+  conditionReport: zod.string().nullish(),
+  obsolescenceRisk: zod.string().nullish(),
+  migrationHistory: zod.string().nullish(),
+  emulationStrategy: zod.string().nullish(),
+  mediaLifeExpectancy: zod.string().nullish(),
+  backupStorageLocation: zod.string().nullish(),
+};
+
 /**
  * Returns server health status
  * @summary Health check
@@ -49,31 +81,32 @@ export const ListArtifactsQueryParams = zod.object({
     .describe("Results per page"),
 });
 
+const artifactShape = {
+  id: zod.number(),
+  inventoryNumber: zod.string(),
+  title: zod.string(),
+  artist: zod.string(),
+  dateDisplay: zod.string(),
+  dateStart: zod.string().nullish(),
+  dateEnd: zod.string().nullish(),
+  classification: zod.string(),
+  medium: zod.string().nullish(),
+  dimensions: zod.string().nullish(),
+  description: zod.string().nullish(),
+  sha256Hash: zod.string().nullish(),
+  imageCid: zod.string().nullish(),
+  metadataCid: zod.string().nullish(),
+  tokenId: zod.number().nullish(),
+  contractAddress: zod.string().nullish(),
+  onLoan: zod.boolean(),
+  imageUrl: zod.string().nullish(),
+  ...extendedFields,
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+};
+
 export const ListArtifactsResponse = zod.object({
-  artifacts: zod.array(
-    zod.object({
-      id: zod.number(),
-      inventoryNumber: zod.string(),
-      title: zod.string(),
-      artist: zod.string(),
-      dateDisplay: zod.string(),
-      dateStart: zod.string().nullish(),
-      dateEnd: zod.string().nullish(),
-      classification: zod.string(),
-      medium: zod.string().nullish(),
-      dimensions: zod.string().nullish(),
-      description: zod.string().nullish(),
-      sha256Hash: zod.string().nullish(),
-      imageCid: zod.string().nullish(),
-      metadataCid: zod.string().nullish(),
-      tokenId: zod.number().nullish(),
-      contractAddress: zod.string().nullish(),
-      onLoan: zod.boolean(),
-      imageUrl: zod.string().nullish(),
-      createdAt: zod.string(),
-      updatedAt: zod.string(),
-    }),
-  ),
+  artifacts: zod.array(zod.object(artifactShape)),
   total: zod.number(),
   page: zod.number(),
   limit: zod.number(),
@@ -98,6 +131,7 @@ export const CreateArtifactBody = zod.object({
   sha256Hash: zod.string().nullish(),
   imageCid: zod.string().nullish(),
   metadataCid: zod.string().nullish(),
+  ...extendedFields,
 });
 
 /**
@@ -107,28 +141,7 @@ export const GetArtifactParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const GetArtifactResponse = zod.object({
-  id: zod.number(),
-  inventoryNumber: zod.string(),
-  title: zod.string(),
-  artist: zod.string(),
-  dateDisplay: zod.string(),
-  dateStart: zod.string().nullish(),
-  dateEnd: zod.string().nullish(),
-  classification: zod.string(),
-  medium: zod.string().nullish(),
-  dimensions: zod.string().nullish(),
-  description: zod.string().nullish(),
-  sha256Hash: zod.string().nullish(),
-  imageCid: zod.string().nullish(),
-  metadataCid: zod.string().nullish(),
-  tokenId: zod.number().nullish(),
-  contractAddress: zod.string().nullish(),
-  onLoan: zod.boolean(),
-  imageUrl: zod.string().nullish(),
-  createdAt: zod.string(),
-  updatedAt: zod.string(),
-});
+export const GetArtifactResponse = zod.object(artifactShape);
 
 /**
  * @summary Update artwork metadata
@@ -150,30 +163,10 @@ export const UpdateArtifactBody = zod.object({
   metadataCid: zod.string().nullish(),
   tokenId: zod.number().nullish(),
   contractAddress: zod.string().nullish(),
+  ...extendedFields,
 });
 
-export const UpdateArtifactResponse = zod.object({
-  id: zod.number(),
-  inventoryNumber: zod.string(),
-  title: zod.string(),
-  artist: zod.string(),
-  dateDisplay: zod.string(),
-  dateStart: zod.string().nullish(),
-  dateEnd: zod.string().nullish(),
-  classification: zod.string(),
-  medium: zod.string().nullish(),
-  dimensions: zod.string().nullish(),
-  description: zod.string().nullish(),
-  sha256Hash: zod.string().nullish(),
-  imageCid: zod.string().nullish(),
-  metadataCid: zod.string().nullish(),
-  tokenId: zod.number().nullish(),
-  contractAddress: zod.string().nullish(),
-  onLoan: zod.boolean(),
-  imageUrl: zod.string().nullish(),
-  createdAt: zod.string(),
-  updatedAt: zod.string(),
-});
+export const UpdateArtifactResponse = zod.object(artifactShape);
 
 /**
  * @summary Get full provenance history of an artwork
@@ -223,6 +216,7 @@ export const IngestArtifactBody = zod.object({
     .string()
     .nullish()
     .describe("URL of the image to fetch and upload to IPFS"),
+  ...extendedFields,
 });
 
 export const IngestArtifactResponse = zod.object({
