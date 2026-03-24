@@ -32,6 +32,7 @@ export interface Artifact {
   tokenId?: number | null;
   contractAddress?: string | null;
   onLoan: boolean;
+  visibility: "public" | "private";
   imageUrl?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -57,6 +58,7 @@ export interface CreateArtifactRequest {
   dimensions?: string | null;
   description?: string | null;
   imageUrl?: string | null;
+  visibility?: "public" | "private";
 }
 
 export interface UpdateArtifactRequest {
@@ -72,6 +74,7 @@ export interface UpdateArtifactRequest {
   metadataCid?: string | null;
   tokenId?: number | null;
   contractAddress?: string | null;
+  visibility?: "public" | "private";
 }
 
 export interface IngestRequest {
