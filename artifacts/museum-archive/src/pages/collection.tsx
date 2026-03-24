@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 
 const CLASSIFICATIONS = ["All", "Painting", "Sculpture", "Photography", "Artifact", "Textile"];
 const PAGE_LIMIT = 24;
+const FALLBACK_IMAGE = "/logo.svg";
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -21,6 +22,7 @@ export default function Collection() {
   const [classification, setClassification] = useState("All");
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
+  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
 
   const debouncedSearch = useDebounce(search, 300);
   const prevSearch = useRef(debouncedSearch);
@@ -154,11 +156,11 @@ export default function Collection() {
               >
                 <Link href={`/artifact/${artifact.id}`} className="block group">
                   <div className="bg-card rounded-xl border border-border/50 overflow-hidden hover:border-primary/50 transition-all duration-500 hover:shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] flex flex-col h-full">
-                    
                     <div className="relative aspect-[4/3] overflow-hidden bg-black/50">
                       <img 
-                        src={artifact.imageUrl || "https://images.unsplash.com/photo-1544967082-d9d25d867d66?w=800&q=80"} 
+                        src={failedImages[artifact.id] ? FALLBACK_IMAGE : (artifact.imageUrl || FALLBACK_IMAGE)}
                         alt={artifact.title}
+                        onError={() => setFailedImages(prev => ({ ...prev, [artifact.id]: true }))}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
