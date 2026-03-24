@@ -81,7 +81,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       >
         {/* Logo */}
         <div className="p-8 flex flex-col items-center border-b border-border/50">
-          <div className="w-24 h-24 flex items-center justify-center mb-4">
+          <div className="w-36 h-36 flex items-center justify-center mb-4">
             <LogoCanvas />
           </div>
           <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
