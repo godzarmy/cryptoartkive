@@ -13,14 +13,14 @@ import { Loader2, Wallet, Zap, CheckCircle2, AlertTriangle, ExternalLink } from 
 import { CONTRACT_ADDRESS, CONTRACT_ABI, POLYGON_AMOY_CHAIN_ID, POLYGONSCAN_BASE } from "../lib/contract";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
-const CURATOR_KEY = import.meta.env["VITE_CURATOR_KEY"] as string | undefined;
 
 function authFetch(url: string, options: RequestInit = {}) {
+  const curatorKey = localStorage.getItem("curator_key") ?? "";
   return fetch(url, {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      ...(CURATOR_KEY ? { Authorization: `Bearer ${CURATOR_KEY}` } : {}),
+      ...(curatorKey ? { Authorization: `Bearer ${curatorKey}` } : {}),
       ...(options.headers ?? {}),
     },
   });
