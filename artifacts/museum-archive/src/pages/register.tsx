@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useLocation } from "wouter";
-import { useCreateArtifact, useIngestArtifact, useBulkCreateArtifacts, useValidateCsv } from "@workspace/api-client-react";
+import { useCreateArtifact, useIngestArtifact, useBulkCreateArtifacts, useValidateCsv, ApiError } from "@workspace/api-client-react";
 import type { CreateArtifactRequest, ValidateCsvRowResult } from "@workspace/api-client-react";
 import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown, Upload, Download, AlertCircle, FileSpreadsheet, Layers, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -144,9 +144,13 @@ const EMPTY_FORM = {
 
 const CSV_COLUMNS = [
   "inventoryNumber", "title", "artist", "dateDisplay", "classification",
-  "medium", "dimensions", "description", "dateStart", "dateEnd",
+  "medium", "dimensions", "description", "dateStart", "dateEnd", "imageUrl",
   "accessionDate", "acquisitionMethod", "donorSource", "creditLine",
   "copyrightStatus", "licensingAgreements",
+  "masterFileFormat", "codecBitrate", "resolutionAspectRatio", "frameRate",
+  "audioFormat", "osRequirements", "softwareDependencies", "hardwareSpecs",
+  "artistIntent", "installationRequirements", "equipmentList",
+  "interactivityDescription", "spaceRequirements",
   "conditionReport", "obsolescenceRisk", "migrationHistory",
   "emulationStrategy", "mediaLifeExpectancy", "backupStorageLocation",
 ] as const;
@@ -154,8 +158,8 @@ const CSV_COLUMNS = [
 function downloadCsvTemplate() {
   const header = CSV_COLUMNS.join(",");
   const example = [
-    `INV-001,"Untitled (Blue)",Jane Artist,"c. 1998",Painting,"Oil on canvas","50 × 70 cm","A seminal work from the artist's early period","1998","1998","1999-04-15",Gift,"Bequest of Jane Smith","Museum Fund 2001","In Copyright","Exhibition rights only","Good","Low","None","","50 years (LTO-9 tape)","/vault/2001/INV-001"`,
-    `INV-002,Cascade,John Smith,2005,Sculpture,Bronze,"30 × 20 × 20 cm","Vertical bronze sculpture","2005","","2006-01-10",Purchase,"Acquired at Christie's","Purchase Fund 2006","Public Domain","","Very Good","Low","","","",""`
+    `INV-001,"Untitled (Blue)",Jane Artist,"c. 1998",Painting,"Oil on canvas","50 × 70 cm","A seminal work","1998","1998","https://example.com/img1.jpg","1999-04-15",Gift,"Bequest of Jane Smith","Museum Fund 2001","In Copyright","Exhibition rights only","","","","","","","","","","","","","","Good","Low","None","","50 years (LTO-9 tape)","/vault/INV-001"`,
+    `INV-002,Cascade,John Smith,2005,Sculpture,Bronze,"30 × 20 × 20 cm","Vertical bronze sculpture","2005","","","2006-01-10",Purchase,"Acquired at Christie's","Purchase Fund 2006","Public Domain","","","","","","","","","","","","","","","Very Good","Low","","","",""`
   ].join("\n");
   const blob = new Blob([header + "\n" + example], { type: "text/csv" });
   const url = URL.createObjectURL(blob);
@@ -264,29 +268,44 @@ export default function RegisterArtwork() {
       return;
     }
     const rawRows = parseCsvTextLocally(csvText);
+    const f = (v: string | undefined) => v || undefined;
     const apiRows: CreateArtifactRequest[] = rawRows.map(r => ({
       inventoryNumber: r["inventoryNumber"] ?? "",
       title: r["title"] ?? "",
       artist: r["artist"] ?? "",
       dateDisplay: r["dateDisplay"] ?? "",
       classification: r["classification"] || "Artifact",
-      medium: r["medium"] || undefined,
-      dimensions: r["dimensions"] || undefined,
-      description: r["description"] || undefined,
-      dateStart: r["dateStart"] || undefined,
-      dateEnd: r["dateEnd"] || undefined,
-      accessionDate: r["accessionDate"] || undefined,
-      acquisitionMethod: r["acquisitionMethod"] || undefined,
-      donorSource: r["donorSource"] || undefined,
-      creditLine: r["creditLine"] || undefined,
-      copyrightStatus: r["copyrightStatus"] || undefined,
-      licensingAgreements: r["licensingAgreements"] || undefined,
-      conditionReport: r["conditionReport"] || undefined,
-      obsolescenceRisk: r["obsolescenceRisk"] || undefined,
-      migrationHistory: r["migrationHistory"] || undefined,
-      emulationStrategy: r["emulationStrategy"] || undefined,
-      mediaLifeExpectancy: r["mediaLifeExpectancy"] || undefined,
-      backupStorageLocation: r["backupStorageLocation"] || undefined,
+      medium: f(r["medium"]),
+      dimensions: f(r["dimensions"]),
+      description: f(r["description"]),
+      dateStart: f(r["dateStart"]),
+      dateEnd: f(r["dateEnd"]),
+      imageUrl: f(r["imageUrl"]),
+      accessionDate: f(r["accessionDate"]),
+      acquisitionMethod: f(r["acquisitionMethod"]),
+      donorSource: f(r["donorSource"]),
+      creditLine: f(r["creditLine"]),
+      copyrightStatus: f(r["copyrightStatus"]),
+      licensingAgreements: f(r["licensingAgreements"]),
+      masterFileFormat: f(r["masterFileFormat"]),
+      codecBitrate: f(r["codecBitrate"]),
+      resolutionAspectRatio: f(r["resolutionAspectRatio"]),
+      frameRate: f(r["frameRate"]),
+      audioFormat: f(r["audioFormat"]),
+      osRequirements: f(r["osRequirements"]),
+      softwareDependencies: f(r["softwareDependencies"]),
+      hardwareSpecs: f(r["hardwareSpecs"]),
+      artistIntent: f(r["artistIntent"]),
+      installationRequirements: f(r["installationRequirements"]),
+      equipmentList: f(r["equipmentList"]),
+      interactivityDescription: f(r["interactivityDescription"]),
+      spaceRequirements: f(r["spaceRequirements"]),
+      conditionReport: f(r["conditionReport"]),
+      obsolescenceRisk: f(r["obsolescenceRisk"]),
+      migrationHistory: f(r["migrationHistory"]),
+      emulationStrategy: f(r["emulationStrategy"]),
+      mediaLifeExpectancy: f(r["mediaLifeExpectancy"]),
+      backupStorageLocation: f(r["backupStorageLocation"]),
     }));
     try {
       const result = await bulkMutation.mutateAsync({ data: { rows: apiRows } });
@@ -298,6 +317,14 @@ export default function RegisterArtwork() {
         toast({ title: "Import Blocked", description: "Conflicts detected. See errors below.", variant: "destructive" });
       }
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        const data = err.data as { succeeded: number; failed: number; errors: Array<{ row: number; inventoryNumber: string; error: string }> } | null;
+        if (data && data.errors) {
+          setImportResult(data);
+          toast({ title: "Import Blocked", description: `${data.failed} conflict${data.failed !== 1 ? "s" : ""} detected — no artifacts were imported. See errors below.`, variant: "destructive" });
+          return;
+        }
+      }
       const msg = err instanceof Error ? err.message : "Import failed";
       toast({ title: "Import Failed", description: msg, variant: "destructive" });
     }
