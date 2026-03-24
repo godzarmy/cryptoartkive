@@ -214,7 +214,6 @@ export default function RegisterArtwork() {
         const msg = err instanceof Error ? err.message : "Validation failed";
         toast({ title: "CSV Validation Failed", description: msg, variant: "destructive" });
         setCsvFile(null);
-        setCsvText("");
         if (csvInputRef.current) csvInputRef.current.value = "";
       }
     };
