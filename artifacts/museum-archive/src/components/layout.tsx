@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { Library, History, PlusCircle, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/IMG_0218_1774344698629.png";
 
 const navItems = [
@@ -13,6 +13,54 @@ const navItems = [
 const CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56";
 const EXPLORER_URL = `https://amoy.polygonscan.com/address/${CONTRACT_ADDRESS}`;
 const SHORT_ADDRESS = `${CONTRACT_ADDRESS.slice(0, 6)}…${CONTRACT_ADDRESS.slice(-4)}`;
+
+function LogoCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const saturation = max === 0 ? 0 : (max - min) / max;
+        const brightness = (r + g + b) / 3;
+        // Remove grey/white pixels (low saturation) — preserves gold (high saturation)
+        if (saturation < 0.2 && brightness > 80) {
+          const fade = Math.min(1, (brightness - 80) / 60);
+          data[i + 3] = Math.round(data[i + 3] * (1 - fade));
+        }
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+    };
+    img.src = logoImage;
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="w-full h-full object-contain"
+      style={{ filter: "drop-shadow(0 0 14px rgba(212,175,55,0.7))" }}
+    />
+  );
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -34,7 +82,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Logo */}
         <div className="p-8 flex flex-col items-center border-b border-border/50">
           <div className="w-24 h-24 flex items-center justify-center mb-4">
-            <img src={logoImage} alt="Crypto Artkive logo" className="w-full h-full object-contain drop-shadow-[0_0_12px_rgba(212,175,55,0.4)]" />
+            <LogoCanvas />
           </div>
           <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
             Crypto<br /><span className="text-primary font-semibold">Artkive</span>
