@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { Library, History, PlusCircle, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
-import logoImage from "@assets/IMG_0218_1774325291997.png";
+import logoImage from "@assets/IMG_0218_1774344698629.png";
 
 const navItems = [
   { href: "/", label: "Collection", icon: Library },
@@ -33,8 +33,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       >
         {/* Logo */}
         <div className="p-8 flex flex-col items-center border-b border-border/50">
-          <div className="w-20 h-20 rounded-full bg-black/20 flex items-center justify-center border border-white/10 shadow-[0_0_30px_rgba(255,255,255,0.04)] mb-4 overflow-hidden">
-            <img src={logoImage} alt="Crypto Artkive logo" className="w-full h-full object-contain" />
+          <div className="w-24 h-24 flex items-center justify-center mb-4">
+            <img src={logoImage} alt="Crypto Artkive logo" className="w-full h-full object-contain drop-shadow-[0_0_12px_rgba(212,175,55,0.4)]" />
           </div>
           <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
             Crypto<br /><span className="text-primary font-semibold">Artkive</span>
