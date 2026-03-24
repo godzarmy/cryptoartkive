@@ -336,3 +336,29 @@ export const BulkCreateArtifactsResponse = zod.object({
     }),
   ),
 });
+
+/**
+ * @summary Server-side CSV validation and preview
+ */
+export const ValidateCsvBody = zod.object({
+  csvText: zod.string().min(1).max(5_000_000),
+});
+
+export const ValidateCsvRowResult = zod.object({
+  rowNum: zod.number(),
+  inventoryNumber: zod.string(),
+  title: zod.string(),
+  artist: zod.string(),
+  dateDisplay: zod.string(),
+  classification: zod.string(),
+  medium: zod.string().nullable(),
+  dimensions: zod.string().nullable(),
+  errors: zod.array(zod.string()),
+});
+
+export const ValidateCsvResponse = zod.object({
+  rows: zod.array(ValidateCsvRowResult),
+  validCount: zod.number(),
+  invalidCount: zod.number(),
+  hasErrors: zod.boolean(),
+});

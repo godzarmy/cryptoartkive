@@ -1,13 +1,14 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { artifactsTable, provenanceTable } from "@workspace/db/schema";
-import { eq, and, or, ilike, sql } from "drizzle-orm";
+import { eq, and, or, ilike, sql, inArray } from "drizzle-orm";
 import {
   CreateArtifactBody,
   UpdateArtifactBody,
   IngestArtifactBody,
   ListArtifactsQueryParams,
   BulkCreateArtifactsBody,
+  ValidateCsvBody,
 } from "@workspace/api-zod";
 import crypto from "crypto";
 import { logger } from "../lib/logger";
@@ -448,20 +449,156 @@ router.post("/artifacts", async (req, res) => {
   }
 });
 
+const VALID_CLASSIFICATIONS = new Set([
+  "Painting", "Sculpture", "Photography", "Artifact", "Textile", "Print",
+  "Drawing", "Video", "Software", "Interactive Installation", "New Media",
+  "Performance Documentation", "Other",
+]);
+
+function parseServerCsv(text: string): Record<string, string>[] {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return [];
+
+  const parseRow = (line: string): string[] => {
+    const fields: string[] = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]!;
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+        else { inQuotes = !inQuotes; }
+      } else if (ch === ',' && !inQuotes) {
+        fields.push(cur.trim());
+        cur = "";
+      } else { cur += ch; }
+    }
+    fields.push(cur.trim());
+    return fields;
+  };
+
+  const headers = parseRow(lines[0]!).map(h => h.trim());
+  return lines.slice(1).filter(l => l.trim()).map(line => {
+    const values = parseRow(line);
+    return Object.fromEntries(headers.map((h, i) => [h, values[i]?.trim() ?? ""]));
+  });
+}
+
+function validateCsvRowData(raw: Record<string, string>, rowNum: number) {
+  const errors: string[] = [];
+  if (!raw["inventoryNumber"]) errors.push("inventoryNumber is required");
+  if (!raw["title"]) errors.push("title is required");
+  if (!raw["artist"]) errors.push("artist is required");
+  if (!raw["dateDisplay"]) errors.push("dateDisplay is required");
+  const classification = raw["classification"] || "";
+  if (!classification) {
+    errors.push("classification is required");
+  } else if (!VALID_CLASSIFICATIONS.has(classification)) {
+    errors.push(`classification must be one of: ${[...VALID_CLASSIFICATIONS].join(", ")}`);
+  }
+  return {
+    rowNum,
+    inventoryNumber: raw["inventoryNumber"] ?? "",
+    title: raw["title"] ?? "",
+    artist: raw["artist"] ?? "",
+    dateDisplay: raw["dateDisplay"] ?? "",
+    classification: raw["classification"] ?? "",
+    medium: raw["medium"] || null,
+    dimensions: raw["dimensions"] || null,
+    errors,
+  };
+}
+
+router.post("/artifacts/validate-csv", async (req, res) => {
+  try {
+    const { csvText } = ValidateCsvBody.parse(req.body);
+    const rawRows = parseServerCsv(csvText);
+    if (!rawRows.length) {
+      return res.status(400).json({ error: "CSV has no data rows. Ensure the file has a header row and at least one data row." });
+    }
+    if (rawRows.length > 500) {
+      return res.status(400).json({ error: "CSV exceeds 500 row limit." });
+    }
+
+    const validatedRows = rawRows.map((r, i) => validateCsvRowData(r, i + 2));
+
+    const inventoryNumbers = validatedRows
+      .filter(r => r.inventoryNumber)
+      .map(r => r.inventoryNumber);
+
+    const inBatchDuplicates = new Set<string>();
+    const seen = new Set<string>();
+    for (const inv of inventoryNumbers) {
+      if (seen.has(inv)) inBatchDuplicates.add(inv);
+      seen.add(inv);
+    }
+
+    let existingInvNums = new Set<string>();
+    if (inventoryNumbers.length > 0) {
+      const existing = await db
+        .select({ inventoryNumber: artifactsTable.inventoryNumber })
+        .from(artifactsTable)
+        .where(inArray(artifactsTable.inventoryNumber, inventoryNumbers));
+      existingInvNums = new Set(existing.map(e => e.inventoryNumber));
+    }
+
+    const rows = validatedRows.map(r => {
+      const extraErrors = [...r.errors];
+      if (r.inventoryNumber && inBatchDuplicates.has(r.inventoryNumber)) {
+        extraErrors.push(`Duplicate inventory number within batch: ${r.inventoryNumber}`);
+      }
+      if (r.inventoryNumber && existingInvNums.has(r.inventoryNumber)) {
+        extraErrors.push(`Inventory number already exists in the archive: ${r.inventoryNumber}`);
+      }
+      return { ...r, errors: extraErrors };
+    });
+
+    const validCount = rows.filter(r => r.errors.length === 0).length;
+    const invalidCount = rows.filter(r => r.errors.length > 0).length;
+
+    return res.json({ rows, validCount, invalidCount, hasErrors: invalidCount > 0 });
+  } catch (err) {
+    return handleRouteError(err, res, req.log, "Error validating CSV");
+  }
+});
+
 router.post("/artifacts/bulk", async (req, res) => {
   try {
     const { rows } = BulkCreateArtifactsBody.parse(req.body);
 
-    const results = {
-      succeeded: 0,
-      failed: 0,
-      errors: [] as Array<{ row: number; inventoryNumber: string; error: string }>,
-    };
+    const preErrors: Array<{ row: number; inventoryNumber: string; error: string }> = [];
+
+    const batchInventoryNums = rows.map(r => r.inventoryNumber);
+    const batchDuplicates = new Set<string>();
+    const seen = new Set<string>();
+    for (const inv of batchInventoryNums) {
+      if (seen.has(inv)) batchDuplicates.add(inv);
+      seen.add(inv);
+    }
+
+    const existing = await db
+      .select({ inventoryNumber: artifactsTable.inventoryNumber })
+      .from(artifactsTable)
+      .where(inArray(artifactsTable.inventoryNumber, batchInventoryNums));
+    const existingSet = new Set(existing.map(e => e.inventoryNumber));
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!;
-      try {
-        const [artifact] = await db
+      if (batchDuplicates.has(row.inventoryNumber)) {
+        preErrors.push({ row: i + 1, inventoryNumber: row.inventoryNumber, error: `Duplicate inventory number within batch: ${row.inventoryNumber}` });
+      } else if (existingSet.has(row.inventoryNumber)) {
+        preErrors.push({ row: i + 1, inventoryNumber: row.inventoryNumber, error: `Inventory number already exists in the archive: ${row.inventoryNumber}` });
+      }
+    }
+
+    if (preErrors.length > 0) {
+      return res.status(409).json({ succeeded: 0, failed: preErrors.length, errors: preErrors });
+    }
+
+    let succeeded = 0;
+    await db.transaction(async (tx) => {
+      for (const row of rows) {
+        const [artifact] = await tx
           .insert(artifactsTable)
           .values({
             inventoryNumber: row.inventoryNumber,
@@ -503,26 +640,17 @@ router.post("/artifacts/bulk", async (req, res) => {
           })
           .returning();
 
-        await db.insert(provenanceTable).values({
+        await tx.insert(provenanceTable).values({
           artifactId: artifact!.id,
           eventType: "ARCHIVED",
           description: `Artwork "${artifact!.title}" registered via bulk CSV import.`,
         });
 
-        results.succeeded++;
-      } catch (err) {
-        results.failed++;
-        const msg = err instanceof Error ? err.message : "Unknown error";
-        const isUnique = msg.toLowerCase().includes("unique") || msg.toLowerCase().includes("duplicate");
-        results.errors.push({
-          row: i + 1,
-          inventoryNumber: row.inventoryNumber,
-          error: isUnique ? `Duplicate inventory number: ${row.inventoryNumber}` : msg,
-        });
+        succeeded++;
       }
-    }
+    });
 
-    res.json(results);
+    res.json({ succeeded, failed: 0, errors: [] });
   } catch (err) {
     return handleRouteError(err, res, req.log, "Error bulk importing artifacts");
   }

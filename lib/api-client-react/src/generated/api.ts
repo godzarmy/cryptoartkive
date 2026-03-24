@@ -989,6 +989,101 @@ export const useConcludeLoan = <
 };
 
 /**
+ * @summary Server-side CSV validation preview
+ */
+export const getValidateCsvUrl = () => {
+  return `/api/artifacts/validate-csv`;
+};
+
+export interface ValidateCsvRowResult {
+  rowNum: number;
+  inventoryNumber: string;
+  title: string;
+  artist: string;
+  dateDisplay: string;
+  classification: string;
+  medium: string | null;
+  dimensions: string | null;
+  errors: string[];
+}
+
+export interface ValidateCsvResponseType {
+  rows: ValidateCsvRowResult[];
+  validCount: number;
+  invalidCount: number;
+  hasErrors: boolean;
+}
+
+export const validateCsv = async (
+  body: { csvText: string },
+  options?: RequestInit,
+): Promise<ValidateCsvResponseType> => {
+  return customFetch<ValidateCsvResponseType>(getValidateCsvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(body),
+  });
+};
+
+export const getValidateCsvMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateCsv>>,
+    TError,
+    { data: { csvText: string } },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof validateCsv>>,
+  TError,
+  { data: { csvText: string } },
+  TContext
+> => {
+  const mutationKey = ["validateCsv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof validateCsv>>,
+    { data: { csvText: string } }
+  > = (props) => {
+    const { data } = props ?? {};
+    return validateCsv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export const useValidateCsv = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateCsv>>,
+    TError,
+    { data: { csvText: string } },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof validateCsv>>,
+  TError,
+  { data: { csvText: string } },
+  TContext
+> => {
+  return useMutation(getValidateCsvMutationOptions(options));
+};
+
+/**
  * @summary Bulk import artifacts from CSV rows
  */
 export const getBulkCreateArtifactsUrl = () => {

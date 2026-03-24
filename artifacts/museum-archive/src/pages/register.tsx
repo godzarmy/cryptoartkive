@@ -1,8 +1,8 @@
 import { useState, useRef } from "react";
 import { useLocation } from "wouter";
-import { useCreateArtifact, useIngestArtifact, useBulkCreateArtifacts } from "@workspace/api-client-react";
-import type { CreateArtifactRequest } from "@workspace/api-client-react";
-import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown, Upload, Download, AlertCircle, FileSpreadsheet, Layers } from "lucide-react";
+import { useCreateArtifact, useIngestArtifact, useBulkCreateArtifacts, useValidateCsv } from "@workspace/api-client-react";
+import type { CreateArtifactRequest, ValidateCsvRowResult } from "@workspace/api-client-react";
+import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown, Upload, Download, AlertCircle, FileSpreadsheet, Layers, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 
@@ -144,67 +144,18 @@ const EMPTY_FORM = {
 
 const CSV_COLUMNS = [
   "inventoryNumber", "title", "artist", "dateDisplay", "classification",
-  "medium", "dimensions", "description",
-  "accessionDate", "acquisitionMethod", "donorSource", "creditLine", "copyrightStatus",
-  "conditionReport", "obsolescenceRisk",
+  "medium", "dimensions", "description", "dateStart", "dateEnd",
+  "accessionDate", "acquisitionMethod", "donorSource", "creditLine",
+  "copyrightStatus", "licensingAgreements",
+  "conditionReport", "obsolescenceRisk", "migrationHistory",
+  "emulationStrategy", "mediaLifeExpectancy", "backupStorageLocation",
 ] as const;
-
-type CsvRow = Partial<Record<typeof CSV_COLUMNS[number], string>> & Record<string, string>;
-
-interface ParsedCsvRow {
-  rowNum: number;
-  data: CsvRow;
-  errors: string[];
-}
-
-function parseCsvText(text: string): { headers: string[]; rows: Record<string, string>[] } {
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  if (!lines.length) return { headers: [], rows: [] };
-
-  const parseRow = (line: string): string[] => {
-    const fields: string[] = [];
-    let cur = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i]!;
-      if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
-        else { inQuotes = !inQuotes; }
-      } else if (ch === ',' && !inQuotes) {
-        fields.push(cur.trim());
-        cur = "";
-      } else { cur += ch; }
-    }
-    fields.push(cur.trim());
-    return fields;
-  };
-
-  const headers = parseRow(lines[0]!);
-  const rows = lines.slice(1).filter(l => l.trim()).map(line => {
-    const values = parseRow(line);
-    return Object.fromEntries(headers.map((h, i) => [h.trim(), values[i] ?? ""]));
-  });
-  return { headers, rows };
-}
-
-function validateCsvRow(raw: Record<string, string>, rowNum: number): ParsedCsvRow {
-  const errors: string[] = [];
-  if (!raw["inventoryNumber"]?.trim()) errors.push("inventoryNumber is required");
-  if (!raw["title"]?.trim()) errors.push("title is required");
-  if (!raw["artist"]?.trim()) errors.push("artist is required");
-  if (!raw["dateDisplay"]?.trim()) errors.push("dateDisplay is required");
-  const classification = raw["classification"]?.trim() || "";
-  if (classification && !CLASSIFICATIONS.includes(classification as typeof CLASSIFICATIONS[number])) {
-    errors.push(`classification must be one of: ${CLASSIFICATIONS.join(", ")}`);
-  }
-  return { rowNum, data: raw as CsvRow, errors };
-}
 
 function downloadCsvTemplate() {
   const header = CSV_COLUMNS.join(",");
   const example = [
-    `INV-001,"Untitled (Blue)",Jane Artist,"c. 1998",Painting,"Oil on canvas","50 × 70 cm","A seminal work..."`,
-    `INV-002,Cascade,John Smith,2005,Sculpture,Bronze,"30 × 20 × 20 cm","Vertical bronze sculpture"`,
+    `INV-001,"Untitled (Blue)",Jane Artist,"c. 1998",Painting,"Oil on canvas","50 × 70 cm","A seminal work from the artist's early period","1998","1998","1999-04-15",Gift,"Bequest of Jane Smith","Museum Fund 2001","In Copyright","Exhibition rights only","Good","Low","None","","50 years (LTO-9 tape)","/vault/2001/INV-001"`,
+    `INV-002,Cascade,John Smith,2005,Sculpture,Bronze,"30 × 20 × 20 cm","Vertical bronze sculpture","2005","","2006-01-10",Purchase,"Acquired at Christie's","Purchase Fund 2006","Public Domain","","Very Good","Low","","","",""`
   ].join("\n");
   const blob = new Blob([header + "\n" + example], { type: "text/csv" });
   const url = URL.createObjectURL(blob);
@@ -222,6 +173,7 @@ export default function RegisterArtwork() {
   const ingestMutation = useIngestArtifact();
   const createMutation = useCreateArtifact();
   const bulkMutation = useBulkCreateArtifacts();
+  const validateCsvMutation = useValidateCsv();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
@@ -237,23 +189,33 @@ export default function RegisterArtwork() {
   // Bulk Import mode
   const [mode, setMode] = useState<"single" | "import">("single");
   const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [parsedRows, setParsedRows] = useState<ParsedCsvRow[]>([]);
+  const [csvText, setCsvText] = useState<string>("");
+  const [serverValidation, setServerValidation] = useState<{ rows: ValidateCsvRowResult[]; validCount: number; invalidCount: number; hasErrors: boolean } | null>(null);
   const [importResult, setImportResult] = useState<{ succeeded: number; failed: number; errors: Array<{ row: number; inventoryNumber: string; error: string }> } | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const handleCsvFile = (file: File) => {
     setCsvFile(file);
+    setCsvText("");
+    setServerValidation(null);
     setImportResult(null);
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       const text = e.target?.result as string;
-      const { rows } = parseCsvText(text);
-      if (!rows.length) {
-        toast({ title: "Empty file", description: "The CSV has no data rows.", variant: "destructive" });
-        return;
+      setCsvText(text);
+      try {
+        const result = await validateCsvMutation.mutateAsync({ data: { csvText: text } });
+        setServerValidation(result);
+        if (result.invalidCount > 0) {
+          toast({ title: `${result.invalidCount} row${result.invalidCount > 1 ? "s" : ""} have errors`, description: "Fix the issues shown in the preview table before importing.", variant: "destructive" });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Validation failed";
+        toast({ title: "CSV Validation Failed", description: msg, variant: "destructive" });
+        setCsvFile(null);
+        setCsvText("");
+        if (csvInputRef.current) csvInputRef.current.value = "";
       }
-      const validated = rows.map((r, i) => validateCsvRow(r, i + 2));
-      setParsedRows(validated);
     };
     reader.readAsText(file);
   };
@@ -267,32 +229,64 @@ export default function RegisterArtwork() {
     e.preventDefault();
     setIsDragOver(false);
     const file = e.dataTransfer.files[0];
-    if (file && file.name.endsWith(".csv")) handleCsvFile(file);
+    if (file && (file.name.endsWith(".csv") || file.type === "text/csv")) handleCsvFile(file);
     else toast({ title: "Invalid file", description: "Please drop a .csv file.", variant: "destructive" });
   };
 
+  const parseCsvTextLocally = (text: string): Record<string, string>[] => {
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) return [];
+    const parseRow = (line: string): string[] => {
+      const fields: string[] = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i]!;
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else { inQuotes = !inQuotes; }
+        } else if (ch === ',' && !inQuotes) { fields.push(cur.trim()); cur = ""; }
+        else { cur += ch; }
+      }
+      fields.push(cur.trim());
+      return fields;
+    };
+    const headers = parseRow(lines[0]!).map(h => h.trim());
+    return lines.slice(1).filter(l => l.trim()).map(line => {
+      const values = parseRow(line);
+      return Object.fromEntries(headers.map((h, i) => [h, values[i]?.trim() ?? ""]));
+    });
+  };
+
   const handleBulkImport = async () => {
-    const validRows = parsedRows.filter(r => r.errors.length === 0);
-    if (!validRows.length) {
-      toast({ title: "No valid rows", description: "Fix validation errors before importing.", variant: "destructive" });
+    if (!serverValidation || serverValidation.hasErrors || !csvText) {
+      toast({ title: "Validation errors", description: "Resolve all errors before importing.", variant: "destructive" });
       return;
     }
-    const apiRows: CreateArtifactRequest[] = validRows.map(r => ({
-      inventoryNumber: r.data["inventoryNumber"]?.trim() || "",
-      title: r.data["title"]?.trim() || "",
-      artist: r.data["artist"]?.trim() || "",
-      dateDisplay: r.data["dateDisplay"]?.trim() || "",
-      classification: r.data["classification"]?.trim() || "Artifact",
-      medium: r.data["medium"]?.trim() || undefined,
-      dimensions: r.data["dimensions"]?.trim() || undefined,
-      description: r.data["description"]?.trim() || undefined,
-      accessionDate: r.data["accessionDate"]?.trim() || undefined,
-      acquisitionMethod: r.data["acquisitionMethod"]?.trim() || undefined,
-      donorSource: r.data["donorSource"]?.trim() || undefined,
-      creditLine: r.data["creditLine"]?.trim() || undefined,
-      copyrightStatus: r.data["copyrightStatus"]?.trim() || undefined,
-      conditionReport: r.data["conditionReport"]?.trim() || undefined,
-      obsolescenceRisk: r.data["obsolescenceRisk"]?.trim() || undefined,
+    const rawRows = parseCsvTextLocally(csvText);
+    const apiRows: CreateArtifactRequest[] = rawRows.map(r => ({
+      inventoryNumber: r["inventoryNumber"] ?? "",
+      title: r["title"] ?? "",
+      artist: r["artist"] ?? "",
+      dateDisplay: r["dateDisplay"] ?? "",
+      classification: r["classification"] || "Artifact",
+      medium: r["medium"] || undefined,
+      dimensions: r["dimensions"] || undefined,
+      description: r["description"] || undefined,
+      dateStart: r["dateStart"] ? parseInt(r["dateStart"], 10) || undefined : undefined,
+      dateEnd: r["dateEnd"] ? parseInt(r["dateEnd"], 10) || undefined : undefined,
+      accessionDate: r["accessionDate"] || undefined,
+      acquisitionMethod: r["acquisitionMethod"] || undefined,
+      donorSource: r["donorSource"] || undefined,
+      creditLine: r["creditLine"] || undefined,
+      copyrightStatus: r["copyrightStatus"] || undefined,
+      licensingAgreements: r["licensingAgreements"] || undefined,
+      conditionReport: r["conditionReport"] || undefined,
+      obsolescenceRisk: r["obsolescenceRisk"] || undefined,
+      migrationHistory: r["migrationHistory"] || undefined,
+      emulationStrategy: r["emulationStrategy"] || undefined,
+      mediaLifeExpectancy: r["mediaLifeExpectancy"] || undefined,
+      backupStorageLocation: r["backupStorageLocation"] || undefined,
     }));
     try {
       const result = await bulkMutation.mutateAsync({ data: { rows: apiRows } });
@@ -301,7 +295,7 @@ export default function RegisterArtwork() {
         toast({ title: "Import Complete", description: `${result.succeeded} artifact${result.succeeded !== 1 ? "s" : ""} registered successfully.` });
       }
       if (result.failed > 0) {
-        toast({ title: `${result.failed} row${result.failed !== 1 ? "s" : ""} failed`, description: "See the error list below for details.", variant: "destructive" });
+        toast({ title: "Import Blocked", description: "Conflicts detected. See errors below.", variant: "destructive" });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Import failed";
@@ -311,7 +305,8 @@ export default function RegisterArtwork() {
 
   const resetImport = () => {
     setCsvFile(null);
-    setParsedRows([]);
+    setCsvText("");
+    setServerValidation(null);
     setImportResult(null);
     if (csvInputRef.current) csvInputRef.current.value = "";
   };
@@ -471,8 +466,8 @@ export default function RegisterArtwork() {
     }
   };
 
-  const validRowCount = parsedRows.filter(r => r.errors.length === 0).length;
-  const invalidRowCount = parsedRows.filter(r => r.errors.length > 0).length;
+  const validRowCount = serverValidation?.validCount ?? 0;
+  const invalidRowCount = serverValidation?.invalidCount ?? 0;
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -540,8 +535,12 @@ export default function RegisterArtwork() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{csvFile.name}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {parsedRows.length} row{parsedRows.length !== 1 ? "s" : ""} parsed
-                    {invalidRowCount > 0 ? ` · ${invalidRowCount} with errors` : ""}
+                    {validateCsvMutation.isPending ? (
+                      <span className="flex items-center gap-1.5"><Loader2 className="w-3 h-3 animate-spin" /> Validating rows...</span>
+                    ) : serverValidation ? (
+                      <>{serverValidation.rows.length} row{serverValidation.rows.length !== 1 ? "s" : ""} parsed
+                        {invalidRowCount > 0 ? ` · ${invalidRowCount} with errors` : ` · all valid`}</>
+                    ) : "Reading file..."}
                   </p>
                 </div>
                 <button
@@ -555,7 +554,7 @@ export default function RegisterArtwork() {
           </div>
 
           {/* Preview table */}
-          {parsedRows.length > 0 && !importResult && (
+          {serverValidation && serverValidation.rows.length > 0 && !importResult && (
             <div className="glass-panel rounded-2xl overflow-hidden">
               <div className="flex items-center justify-between px-6 py-4 border-b border-border">
                 <div className="flex items-center gap-3">
@@ -567,11 +566,13 @@ export default function RegisterArtwork() {
                 </div>
                 <button
                   onClick={handleBulkImport}
-                  disabled={bulkMutation.isPending || validRowCount === 0}
+                  disabled={bulkMutation.isPending || serverValidation.hasErrors || validRowCount === 0}
                   className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(212,175,55,0.2)] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {bulkMutation.isPending ? (
-                    <span className="animate-pulse">Importing...</span>
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Importing...</>
+                  ) : serverValidation.hasErrors ? (
+                    <><AlertCircle className="w-4 h-4" /> Resolve Errors First</>
                   ) : (
                     <><Upload className="w-4 h-4" /> Import {validRowCount} Artifact{validRowCount !== 1 ? "s" : ""}</>
                   )}
@@ -591,14 +592,14 @@ export default function RegisterArtwork() {
                     </tr>
                   </thead>
                   <tbody>
-                    {parsedRows.map((row) => (
-                      <tr key={row.rowNum} className={`border-b border-border/40 transition-colors ${row.errors.length > 0 ? "bg-red-500/5" : "hover:bg-white/3"}`}>
+                    {serverValidation.rows.map((row) => (
+                      <tr key={row.rowNum} className={`border-b border-border/40 transition-colors ${row.errors.length > 0 ? "bg-red-500/5" : "hover:bg-white/[0.03]"}`}>
                         <td className="px-4 py-3 text-muted-foreground font-mono">{row.rowNum}</td>
-                        <td className="px-4 py-3 font-mono text-primary/80">{row.data["inventoryNumber"] || "—"}</td>
-                        <td className="px-4 py-3 max-w-[180px] truncate">{row.data["title"] || <span className="text-muted-foreground/50 italic">missing</span>}</td>
-                        <td className="px-4 py-3 max-w-[140px] truncate">{row.data["artist"] || <span className="text-muted-foreground/50 italic">missing</span>}</td>
-                        <td className="px-4 py-3">{row.data["dateDisplay"] || "—"}</td>
-                        <td className="px-4 py-3">{row.data["classification"] || "—"}</td>
+                        <td className="px-4 py-3 font-mono text-primary/80">{row.inventoryNumber || "—"}</td>
+                        <td className="px-4 py-3 max-w-[180px] truncate">{row.title || <span className="text-muted-foreground/50 italic">missing</span>}</td>
+                        <td className="px-4 py-3 max-w-[140px] truncate">{row.artist || <span className="text-muted-foreground/50 italic">missing</span>}</td>
+                        <td className="px-4 py-3">{row.dateDisplay || "—"}</td>
+                        <td className="px-4 py-3">{row.classification || "—"}</td>
                         <td className="px-4 py-3">
                           {row.errors.length === 0 ? (
                             <span className="flex items-center gap-1 text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Valid</span>
@@ -613,6 +614,14 @@ export default function RegisterArtwork() {
                   </tbody>
                 </table>
               </div>
+              {serverValidation.hasErrors && (
+                <div className="px-6 py-4 border-t border-red-500/20 bg-red-500/5">
+                  <p className="text-xs text-red-400 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    All rows must be valid before importing. Fix the errors above (hover the status badge to see details), then re-upload the corrected CSV.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 

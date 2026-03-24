@@ -40,6 +40,13 @@ museum-archive/
 - `provenance_events` — Immutable event log (ARCHIVED, MINTED, TRANSFERRED, LOAN_INITIATED, LOAN_CONCLUDED, METADATA_UPDATED, NOTE)
 - `loans` — Loan agreements (borrower, dates, status, agreement CID)
 
+## Bulk CSV Import (Task #2 — Complete)
+
+- `POST /api/artifacts/validate-csv` — Server-side CSV parse + per-row validation (required fields, classification enum, within-batch duplicates, DB duplicate check). Returns `{ rows, validCount, invalidCount, hasErrors }`.
+- `POST /api/artifacts/bulk` — Atomic all-or-nothing import via `db.transaction()`. Pre-validates for inventory number conflicts (batch + DB), then inserts all rows + provenance events in a single transaction. Returns 409 if any conflict detected.
+- Frontend: Bulk Import mode on Register page. File upload → server-side validation preview table → Import button (disabled if any row has errors). CSV template covers 22 fields.
+- API client: `useValidateCsv` + `useBulkCreateArtifacts` hooks in `lib/api-client-react`.
+
 ## API Routes (`/api`) — Security Notes
 
 - `POST /api/artifacts/:id/provenance` — Validated: `eventType` must be from the allowed enum; `txHash` must match `0x[0-9a-fA-F]{64}`; `description` max 1000 chars
