@@ -44,7 +44,7 @@ museum-archive/
 
 - `POST /api/artifacts/validate-csv` — Server-side CSV parse + per-row validation (required fields, classification enum, within-batch duplicates, DB duplicate check). Returns `{ rows, validCount, invalidCount, hasErrors }`.
 - `POST /api/artifacts/bulk` — Atomic all-or-nothing import via `db.transaction()`. Pre-validates for inventory number conflicts (batch + DB), then inserts all rows + provenance events in a single transaction. Returns 409 if any conflict detected.
-- Frontend: Bulk Import mode on Register page. File upload → server-side validation preview table → Import button (disabled if any row has errors). CSV template covers 22 fields.
+- Frontend: Bulk Import mode on Register page. File upload → server-side validation preview table → Import button (disabled if any row has errors). CSV template covers 36 fields (all artifact schema fields). Import uses server-validated rows directly — no client-side re-parse.
 - API client: `useValidateCsv` + `useBulkCreateArtifacts` hooks in `lib/api-client-react`.
 
 ## API Routes (`/api`) — Security Notes
