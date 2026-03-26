@@ -484,6 +484,20 @@ export const RecordCryptoPurchaseBody = zod.object({
 });
 
 /**
+ * @summary Record an on-chain token (MUSE) purchase after transaction is confirmed
+ */
+export const RecordTokenPurchaseParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const RecordTokenPurchaseBody = zod.object({
+  buyerWallet: zod.string(),
+  txHash: zod.string(),
+  quantity: zod.number(),
+  amountMatic: zod.string().optional(),
+});
+
+/**
  * @summary Create a Stripe Checkout session for a campaign
  */
 export const CreateStripeCheckoutParams = zod.object({

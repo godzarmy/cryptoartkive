@@ -442,6 +442,43 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /fundraisers/{id}/record-token-purchase:
+    post:
+      operationId: recordTokenPurchase
+      tags: [fundraisers]
+      summary: Record an on-chain token (MUSE) purchase after transaction is confirmed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordCryptoPurchaseRequest"
+      responses:
+        "201":
+          description: Token purchase recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundraiserPurchase"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /fundraisers/{id}/stripe-checkout:
     post:
       operationId: createStripeCheckout

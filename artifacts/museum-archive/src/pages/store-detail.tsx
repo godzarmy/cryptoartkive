@@ -3,7 +3,7 @@ import { useRoute, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Layers, Loader2, Wallet, CreditCard, ArrowLeft, CheckCircle2,
-  AlertCircle, ExternalLink, ShoppingBag, Minus, Plus
+  AlertCircle, ExternalLink, ShoppingBag, Minus, Plus, Coins
 } from "lucide-react";
 import {
   useConnect, useDisconnect, useAccount, useWriteContract,
@@ -14,6 +14,7 @@ import { parseEther } from "viem";
 import { useGetFundraiser } from "@workspace/api-client-react";
 import type { FundraiserCampaign } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
+import { TokenPurchase } from "@/components/TokenPurchase";
 
 const FUNDRAISER_ABI = [
   {
@@ -521,6 +522,17 @@ export default function StoreDetail() {
                     <h3 className="text-sm font-semibold">Buy with Credit Card</h3>
                   </div>
                   <CardPurchase campaign={campaign} />
+                </div>
+              )}
+
+              {/* Buy with MUSE Token */}
+              {campaign.priceUsd && (
+                <div className="border border-border rounded-xl p-4 space-y-3 bg-amber-500/5">
+                  <div className="flex items-center gap-2">
+                    <Coins className="w-4 h-4 text-amber-400" />
+                    <h3 className="text-sm font-semibold">Buy with MUSE Token</h3>
+                  </div>
+                  <TokenPurchase campaign={campaign} />
                 </div>
               )}
             </div>

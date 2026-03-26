@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
@@ -9,14 +10,15 @@ import "@openzeppelin/contracts/utils/Strings.sol";
 /**
  * @title FundraiserEdition
  * @dev ERC-1155 contract for museum fundraising campaigns.
- *      Each campaign is a unique token ID with a fixed max supply and MATIC price.
- *      Buyers can mint directly by sending MATIC. The owner can also mint on behalf
+ *      Each campaign is a unique token ID with a fixed max supply and MATIC/token price.
+ *      Buyers can mint directly by sending MATIC or tokens. The owner can also mint on behalf
  *      of buyers (e.g., after a Stripe payment) and withdraw proceeds.
  */
 contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
     using Strings for uint256;
 
     uint256 private _campaignCounter;
+    IERC20 public immutable museumToken;
 
     struct Campaign {
         string  title;
@@ -24,6 +26,7 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
         uint256 maxSupply;     // Maximum number of editions
         uint256 minted;        // Number of editions minted so far
         uint256 priceWei;      // Price per edition in wei (MATIC)
+        uint256 tokenPrice;    // Price per edition in MUSE tokens (18 decimals)
         bool    active;        // Whether the campaign is accepting purchases
         address payable recipient; // Wallet that receives proceeds
     }
@@ -48,15 +51,21 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
         uint256 indexed campaignId,
         address indexed to,
         uint256 amount,
-        bool    paidOnChain
+        bool    paidOnChain,
+        string  paymentMethod
     );
 
     event CampaignToggled(uint256 indexed campaignId, bool active);
 
     event Withdrawal(address indexed to, uint256 amount);
 
+    event TokenWithdrawal(address indexed to, uint256 amount);
+
     // Base URI for token metadata — overridden per-token via campaign metadataUri
-    constructor() ERC1155("") Ownable(msg.sender) {}
+    constructor(address _museumToken) ERC1155("") Ownable(msg.sender) {
+        require(_museumToken != address(0), "Invalid token address");
+        museumToken = IERC20(_museumToken);
+    }
 
     // ==========================================================================
     //  CAMPAIGN MANAGEMENT (owner only)
@@ -67,7 +76,8 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
      * @param title        Human-readable campaign title.
      * @param metadataUri  IPFS URI of the campaign image and description JSON.
      * @param maxSupply    Maximum number of editions that can be minted.
-     * @param priceWei     Price per edition in wei.
+     * @param priceWei     Price per edition in wei (MATIC).
+     * @param tokenPrice   Price per edition in MUSE tokens (18 decimals).
      * @param recipient    Address that receives all proceeds from this campaign.
      * @return campaignId  The newly assigned campaign / token ID.
      */
@@ -76,6 +86,7 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
         string memory metadataUri,
         uint256 maxSupply,
         uint256 priceWei,
+        uint256 tokenPrice,
         address payable recipient
     ) external onlyOwner returns (uint256) {
         require(maxSupply > 0, "Max supply must be > 0");
@@ -90,6 +101,7 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
             maxSupply:   maxSupply,
             minted:      0,
             priceWei:    priceWei,
+            tokenPrice:  tokenPrice,
             active:      true,
             recipient:   recipient
         });
@@ -128,7 +140,7 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
         mintedPerBuyer[campaignId][to] += amount;
         _mint(to, campaignId, amount, "");
 
-        emit EditionMinted(campaignId, to, amount, false);
+        emit EditionMinted(campaignId, to, amount, false, "stripe");
     }
 
     // ==========================================================================
@@ -155,7 +167,40 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
         // Forward proceeds directly to the campaign recipient
         c.recipient.transfer(msg.value);
 
-        emit EditionMinted(campaignId, msg.sender, amount, true);
+        emit EditionMinted(campaignId, msg.sender, amount, true, "matic");
+    }
+
+    /**
+     * @notice Mint editions by sending MUSE tokens. Price is per edition.
+     *         Requires prior approval of this contract to spend tokens.
+     * @param campaignId  The campaign to purchase from.
+     * @param amount      Number of editions to purchase.
+     */
+    function mintWithToken(uint256 campaignId, uint256 amount) external nonReentrant {
+        Campaign storage c = campaigns[campaignId];
+        require(c.maxSupply > 0, "Campaign does not exist");
+        require(c.active, "Campaign is not active");
+        require(amount > 0, "Amount must be > 0");
+        require(c.minted + amount <= c.maxSupply, "Exceeds max supply");
+        require(c.tokenPrice > 0, "Token payment not available for this campaign");
+
+        uint256 totalCost = c.tokenPrice * amount;
+        require(
+            museumToken.allowance(msg.sender, address(this)) >= totalCost,
+            "Insufficient token allowance"
+        );
+
+        // Transfer tokens from buyer to campaign recipient
+        require(
+            museumToken.transferFrom(msg.sender, c.recipient, totalCost),
+            "Token transfer failed"
+        );
+
+        c.minted += amount;
+        mintedPerBuyer[campaignId][msg.sender] += amount;
+        _mint(msg.sender, campaignId, amount, "");
+
+        emit EditionMinted(campaignId, msg.sender, amount, true, "token");
     }
 
     // ==========================================================================
@@ -170,6 +215,18 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
         require(bal > 0, "Nothing to withdraw");
         payable(owner()).transfer(bal);
         emit Withdrawal(owner(), bal);
+    }
+
+    /**
+     * @notice Withdraw any tokens held by the contract (fallback safety valve).
+     */
+    function withdrawTokens(uint256 amount) external onlyOwner nonReentrant {
+        require(amount > 0, "Amount must be > 0");
+        require(
+            museumToken.transfer(owner(), amount),
+            "Token transfer failed"
+        );
+        emit TokenWithdrawal(owner(), amount);
     }
 
     /**

@@ -1,0 +1,287 @@
+import { useState, useEffect } from "react";
+import { Loader2, Wallet, AlertCircle, CheckCircle2, ExternalLink, Minus, Plus } from "lucide-react";
+import { useAccount, useConnect, useDisconnect, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { injected } from "wagmi/connectors";
+import { formatUnits, parseUnits } from "viem";
+import { useToast } from "@/hooks/use-toast";
+import type { FundraiserCampaign } from "@workspace/api-client-react";
+
+const MUSEUM_TOKEN_ABI = [
+  {
+    name: "balanceOf",
+    type: "function",
+    stateMutability: "view",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    name: "approve",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }],
+    outputs: [{ name: "", type: "bool" }],
+  },
+] as const;
+
+const FUNDRAISER_ABI = [
+  {
+    name: "mintWithToken",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "campaignId", type: "uint256" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [],
+  },
+] as const;
+
+interface TokenPurchaseProps {
+  campaign: FundraiserCampaign;
+}
+
+export function TokenPurchase({ campaign }: TokenPurchaseProps) {
+  const { address, isConnected } = useAccount();
+  const { connect } = useConnect();
+  const { disconnect } = useDisconnect();
+  const { toast } = useToast();
+  const [quantity, setQuantity] = useState(1);
+  const [tokenBalance, setTokenBalance] = useState<string>("0");
+  const [approveStatus, setApproveStatus] = useState<"idle" | "pending" | "done" | "error">("idle");
+  const [mintStatus, setMintStatus] = useState<"idle" | "pending" | "done" | "error">("idle");
+  const [recorded, setRecorded] = useState(false);
+  const [recording, setRecording] = useState(false);
+
+  const museumTokenAddress = import.meta.env["VITE_MUSEUM_TOKEN_ADDRESS"] as string | undefined;
+  const fundraiserAddress = import.meta.env["VITE_FUNDRAISER_CONTRACT_ADDRESS"] as string | undefined;
+
+  // Note: In a real implementation, you'd use the useBalance hook from wagmi
+  // For ERC-20, we'd need a custom hook or contract interaction
+  // This is simplified for demonstration
+
+  const { data: approveTxHash, isPending: isApprovePending, writeContract: writeApprove } = useWriteContract();
+  const { isSuccess: approveSuccess } = useWaitForTransactionReceipt({ hash: approveTxHash });
+
+  const { data: mintTxHash, isPending: isMintPending, writeContract: writeMint, error: mintError, reset } = useWriteContract();
+  const { isSuccess: mintSuccess } = useWaitForTransactionReceipt({ hash: mintTxHash });
+
+  // Handle approve confirmation
+  useEffect(() => {
+    if (approveSuccess && approveStatus === "pending") {
+      setApproveStatus("done");
+      toast({ title: "Approval confirmed", description: "You can now purchase with MUSE tokens." });
+    }
+  }, [approveSuccess, approveStatus, toast]);
+
+  // Handle mint confirmation and recording
+  useEffect(() => {
+    if (mintSuccess && mintTxHash && !recorded) {
+      setRecorded(true);
+      setRecording(true);
+      setMintStatus("done");
+
+      // Record the purchase
+      fetch(`/api/fundraisers/${campaign.id}/record-token-purchase`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          buyerWallet: address,
+          txHash: mintTxHash,
+          quantity,
+        }),
+      })
+        .then(async (res) => {
+          if (res.ok) {
+            toast({
+              title: "Purchase confirmed!",
+              description: `${quantity} edition${quantity > 1 ? "s" : ""} minted to your wallet.`,
+            });
+          } else {
+            toast({
+              title: "Warning",
+              description: "Transaction confirmed but failed to record. Your NFT was minted.",
+              variant: "destructive",
+            });
+          }
+        })
+        .catch(() => {
+          toast({
+            title: "Recording failed",
+            description: "Your NFT was minted but the purchase wasn't recorded.",
+            variant: "destructive",
+          });
+        })
+        .finally(() => setRecording(false));
+    }
+  }, [mintSuccess, mintTxHash, recorded, quantity, campaign.id, address, toast]);
+
+  if (!isConnected) {
+    return (
+      <button
+        onClick={() => connect({ connector: injected() })}
+        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-600/20 border border-amber-600/30 text-amber-400 font-semibold hover:bg-amber-600/30 transition-all text-sm"
+      >
+        <Wallet className="w-4 h-4" />
+        Connect Wallet
+      </button>
+    );
+  }
+
+  if (mintStatus === "done") {
+    return (
+      <div className="space-y-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4">
+        <div className="flex items-center gap-2 text-emerald-400">
+          <CheckCircle2 className="w-4 h-4" />
+          <span className="text-sm font-medium">
+            {recording ? "Recording purchase…" : "Purchase complete! NFT minted to your wallet."}
+          </span>
+        </div>
+        {mintTxHash && (
+          <a
+            href={`https://amoy.polygonscan.com/tx/${mintTxHash}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+          >
+            <ExternalLink className="w-3 h-3" />
+            View on Polygonscan
+          </a>
+        )}
+        <button
+          onClick={() => {
+            reset();
+            setRecorded(false);
+            setMintStatus("idle");
+            setApproveStatus("idle");
+          }}
+          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+        >
+          Buy more editions
+        </button>
+      </div>
+    );
+  }
+
+  const tokenPrice = campaign.priceUsd ? parseFloat(campaign.priceUsd) : 0;
+  const totalTokenCost = tokenPrice * quantity;
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground font-mono">
+            {address?.slice(0, 6)}…{address?.slice(-4)}
+          </span>
+          <button
+            onClick={() => disconnect()}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Disconnect
+          </button>
+        </div>
+
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 text-xs">
+          <div className="text-amber-400 font-semibold">MUSE Balance</div>
+          <div className="text-amber-300 mt-1">{tokenBalance} MUSE</div>
+          <div className="text-amber-300/60 text-xs mt-1">
+            Need {totalTokenCost} MUSE for this purchase
+          </div>
+        </div>
+
+        {/* Quantity selector */}
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground">Quantity:</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              className="w-7 h-7 rounded-lg border border-border flex items-center justify-center hover:border-primary/50 transition-colors"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <span className="w-8 text-center font-semibold">{quantity}</span>
+            <button
+              onClick={() => setQuantity((q) => Math.min(campaign.remainingCount, q + 1))}
+              className="w-7 h-7 rounded-lg border border-border flex items-center justify-center hover:border-primary/50 transition-colors"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
+          <span className="text-xs text-muted-foreground ml-auto">Total: {totalTokenCost} MUSE</span>
+        </div>
+
+        {mintError && (
+          <div className="flex items-center gap-2 text-red-400 text-xs bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            {mintError.message.slice(0, 150)}
+          </div>
+        )}
+
+        {approveStatus === "idle" ? (
+          <button
+            onClick={() => {
+              if (!museumTokenAddress || !fundraiserAddress) {
+                toast({
+                  title: "Configuration error",
+                  description: "Token contract addresses not configured.",
+                  variant: "destructive",
+                });
+                return;
+              }
+              setApproveStatus("pending");
+              writeApprove({
+                address: museumTokenAddress as `0x${string}`,
+                abi: MUSEUM_TOKEN_ABI,
+                functionName: "approve",
+                args: [
+                  fundraiserAddress as `0x${string}`,
+                  parseUnits(String(totalTokenCost), 18),
+                ],
+              });
+            }}
+            disabled={isApprovePending}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+          >
+            {isApprovePending ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Approving…
+              </>
+            ) : (
+              <>
+                <Wallet className="w-4 h-4" />
+                Approve {totalTokenCost} MUSE
+              </>
+            )}
+          </button>
+        ) : approveStatus === "done" ? (
+          <button
+            onClick={() => {
+              if (!fundraiserAddress) return;
+              setMintStatus("pending");
+              writeMint({
+                address: fundraiserAddress as `0x${string}`,
+                abi: FUNDRAISER_ABI,
+                functionName: "mintWithToken",
+                args: [BigInt(campaign.contractCampaignId!), BigInt(quantity)],
+              });
+            }}
+            disabled={isMintPending}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+          >
+            {isMintPending ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Confirm in wallet…
+              </>
+            ) : (
+              <>
+                <Wallet className="w-4 h-4" />
+                Buy with MUSE — {totalTokenCost} MUSE
+              </>
+            )}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

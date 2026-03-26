@@ -516,6 +516,161 @@ router.post("/fundraisers/:id/record-crypto-purchase", async (req: Request, res:
   }
 });
 
+// ─── POST /fundraisers/:id/record-token-purchase ───────────────────────────────
+router.post("/fundraisers/:id/record-token-purchase", async (req: Request, res: Response) => {
+  const id = parseIntParam(String(req.params["id"]), res);
+  if (id === null) return;
+
+  try {
+    const body = validateRecordCryptoPurchase(req.body);
+
+    const [campaign] = await db
+      .select()
+      .from(fundraiserCampaignsTable)
+      .where(eq(fundraiserCampaignsTable.id, id));
+
+    if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+    if (campaign.status !== "active") {
+      return res.status(400).json({ error: "Campaign is not active" });
+    }
+
+    // ── Idempotency: reject duplicate txHash ─────────────────────────────────
+    const [existingPurchase] = await db
+      .select({ id: fundraiserPurchasesTable.id })
+      .from(fundraiserPurchasesTable)
+      .where(eq(fundraiserPurchasesTable.txHash, body.txHash));
+    if (existingPurchase) {
+      return res.status(409).json({ error: "Transaction has already been recorded" });
+    }
+    // ── End idempotency check ────────────────────────────────────────────────
+
+    // ── On-chain verification (same as crypto purchase) ──────────────────────
+    const contractAddress = campaign.contractAddress ?? process.env["FUNDRAISER_CONTRACT_ADDRESS"];
+
+    if (!contractAddress) {
+      return res.status(400).json({
+        error: "Campaign does not have a contract address. Token purchases are not available.",
+      });
+    }
+
+    if (campaign.contractCampaignId === null || campaign.contractCampaignId === undefined) {
+      return res.status(400).json({
+        error: "Campaign has not been registered on-chain yet. Purchases cannot be verified.",
+      });
+    }
+
+    {
+      try {
+        const { createPublicClient, http, parseAbi, decodeEventLog } = await import("viem");
+        const { polygon, polygonAmoy } = await import("viem/chains");
+        const chain = process.env["NODE_ENV"] === "production" ? polygon : polygonAmoy;
+        const publicClient = createPublicClient({ chain, transport: http() });
+
+        const receipt = await publicClient.getTransactionReceipt({
+          hash: body.txHash as `0x${string}`,
+        });
+
+        if (!receipt) {
+          return res.status(400).json({ error: "Transaction not found on-chain" });
+        }
+
+        const expectedTokenId = campaign.contractCampaignId;
+
+        // Decode EditionMinted events to verify the purchase
+        let verifiedAmount = 0;
+        let verifiedBuyer: string | null = null;
+
+        if (receipt.logs && receipt.logs.length > 0) {
+          try {
+            const abi = parseAbi([
+              "event EditionMinted(uint256 indexed campaignId, address indexed to, uint256 amount, bool paidOnChain, string paymentMethod)",
+            ]);
+
+            const values = receipt.logs.map((log) => {
+              try {
+                const decoded = decodeEventLog({ abi, data: log.data, topics: log.topics });
+                return decoded;
+              } catch {
+                return null;
+              }
+            }).filter((v) => v !== null);
+
+            values.forEach((decoded) => {
+              if (
+                decoded &&
+                decoded.eventName === "EditionMinted" &&
+                String(decoded.args.paymentMethod) === "token"
+              ) {
+                const tokenId = Number(decoded.args.campaignId);
+                const amount = Number(decoded.args.amount);
+                if (expectedTokenId === null || tokenId === expectedTokenId) {
+                  verifiedAmount += amount;
+                  verifiedBuyer = (decoded.args.to as string).toLowerCase();
+                }
+              }
+            });
+          } catch { /* not this event */ }
+        }
+
+        // If contractCampaignId is set, the transaction MUST have verified events
+        if (expectedTokenId !== null && verifiedAmount === 0) {
+          return res.status(400).json({
+            error: "Transaction does not contain a token mint event for this campaign's token ID",
+          });
+        }
+
+        if (verifiedAmount < body.quantity) {
+          return res.status(400).json({
+            error: `Transaction minted ${verifiedAmount} editions, but ${body.quantity} were claimed`,
+          });
+        }
+
+        if (verifiedBuyer && body.buyerWallet.toLowerCase() !== verifiedBuyer) {
+          return res.status(400).json({
+            error: "Transaction buyer address does not match claimed buyer wallet",
+          });
+        }
+      } catch (verifyErr) {
+        logger.warn({ verifyErr, txHash: body.txHash }, "On-chain token verification failed");
+        return res.status(400).json({ error: "Could not verify token transaction on-chain" });
+      }
+    }
+    // ── End on-chain verification ────────────────────────────────────────────
+
+    const newSold = (campaign.soldCount ?? 0) + body.quantity;
+    if (newSold > campaign.editionSize) {
+      return res.status(400).json({ error: "Exceeds campaign edition size" });
+    }
+
+    const newStatus = newSold >= campaign.editionSize ? "sold_out" : "active";
+
+    await db
+      .update(fundraiserCampaignsTable)
+      .set({
+        soldCount: newSold,
+        status: newStatus,
+        updatedAt: new Date(),
+      })
+      .where(eq(fundraiserCampaignsTable.id, id));
+
+    const [purchase] = await db
+      .insert(fundraiserPurchasesTable)
+      .values({
+        campaignId: id,
+        buyerWallet: body.buyerWallet,
+        quantity: body.quantity,
+        paymentMethod: "token",
+        txHash: body.txHash,
+        mintStatus: "minted",
+      })
+      .returning();
+
+    return res.status(201).json(mapPurchase(purchase!));
+  } catch (err) {
+    return handleRouteError(err, res, req.log, "Error recording token purchase");
+  }
+});
+
 // ─── POST /fundraisers/:id/stripe-checkout ────────────────────────────────────
 router.post("/fundraisers/:id/stripe-checkout", async (req: Request, res: Response) => {
   const id = parseIntParam(String(req.params["id"]), res);

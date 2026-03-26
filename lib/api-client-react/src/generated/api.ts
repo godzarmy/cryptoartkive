@@ -1530,6 +1530,94 @@ export const useRecordCryptoPurchase = <
 };
 
 /**
+ * @summary Record an on-chain token (MUSE) purchase after transaction is confirmed
+ */
+export const getRecordTokenPurchaseUrl = (id: number) => {
+  return `/api/fundraisers/${id}/record-token-purchase`;
+};
+
+export const recordTokenPurchase = async (
+  id: number,
+  recordCryptoPurchaseRequest: RecordCryptoPurchaseRequest,
+  options?: RequestInit,
+): Promise<FundraiserPurchase> => {
+  return customFetch<FundraiserPurchase>(getRecordTokenPurchaseUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(recordCryptoPurchaseRequest),
+  });
+};
+
+export const getRecordTokenPurchaseMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordTokenPurchase>>,
+    TError,
+    { id: number; data: BodyType<RecordCryptoPurchaseRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordTokenPurchase>>,
+  TError,
+  { id: number; data: BodyType<RecordCryptoPurchaseRequest> },
+  TContext
+> => {
+  const mutationKey = ["recordTokenPurchase"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordTokenPurchase>>,
+    { id: number; data: BodyType<RecordCryptoPurchaseRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return recordTokenPurchase(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordTokenPurchaseMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordTokenPurchase>>
+>;
+export type RecordTokenPurchaseMutationBody =
+  BodyType<RecordCryptoPurchaseRequest>;
+export type RecordTokenPurchaseMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Record an on-chain token (MUSE) purchase after transaction is confirmed
+ */
+export const useRecordTokenPurchase = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordTokenPurchase>>,
+    TError,
+    { id: number; data: BodyType<RecordCryptoPurchaseRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof recordTokenPurchase>>,
+  TError,
+  { id: number; data: BodyType<RecordCryptoPurchaseRequest> },
+  TContext
+> => {
+  return useMutation(getRecordTokenPurchaseMutationOptions(options));
+};
+
+/**
  * @summary Create a Stripe Checkout session for a campaign
  */
 export const getCreateStripeCheckoutUrl = (id: number) => {
