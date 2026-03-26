@@ -277,6 +277,18 @@ The following environment variables must be configured for full platform functio
 
 After deploying the contracts, update both backend and frontend env vars with the deployed addresses. For Polygon Amoy testnet (development), use addresses from your local deployment. For Polygon mainnet (production), use addresses from the audited production deployment.
 
+### 12.4 Deploying the Contracts
+
+Always use the combined deploy script, which deploys `MuseumToken` first and then `FundraiserEdition` with the token address wired in the constructor:
+
+```bash
+cd contracts && npx hardhat run scripts/deploy-token.js --network amoy
+```
+
+The script outputs the four required env var values (`MUSEUM_TOKEN_ADDRESS`, `FUNDRAISER_CONTRACT_ADDRESS`, `VITE_MUSEUM_TOKEN_ADDRESS`, `VITE_FUNDRAISER_CONTRACT_ADDRESS`). Copy these into the API server and frontend `.env` files respectively. Do not use any single-contract deploy scripts — they will deploy `FundraiserEdition` without the token address.
+
+> **Mainnet note:** The `MuseumToken` contract includes a public rate-limited `faucet()` function for testnet use only. Before any mainnet deployment, ensure the contract owner calls `setFaucetEnabled(false)` immediately after deploy, or deploy a production build with the faucet removed entirely.
+
 ---
 
 **Document Version: 1.1 | Last Updated: March 2026**
