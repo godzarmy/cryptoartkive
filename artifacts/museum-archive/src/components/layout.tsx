@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
-import logoImage from "@assets/IMG_1185_1774363725334.png";
+import logoImage from "@assets/Crypto_ARTKIVELOGO2_1774499936151.png";
 import { useAuth } from "../contexts/auth-context";
 
 const PUBLIC_NAV = [
@@ -24,48 +24,12 @@ const EXPLORER_URL = `https://amoy.polygonscan.com/address/${CONTRACT_ADDRESS}`;
 const SHORT_ADDRESS = `${CONTRACT_ADDRESS.slice(0, 6)}…${CONTRACT_ADDRESS.slice(-4)}`;
 
 function LogoCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const data = imageData.data;
-
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i];
-        const g = data[i + 1];
-        const b = data[i + 2];
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        const saturation = max === 0 ? 0 : (max - min) / max;
-        const brightness = (r + g + b) / 3;
-        if (saturation < 0.2 && brightness > 80) {
-          const fade = Math.min(1, (brightness - 80) / 60);
-          data[i + 3] = Math.round(data[i + 3] * (1 - fade));
-        }
-      }
-
-      ctx.putImageData(imageData, 0, 0);
-    };
-    img.src = logoImage;
-  }, []);
-
   return (
-    <canvas
-      ref={canvasRef}
+    <img
+      src={logoImage}
+      alt="Crypto Artkive"
       className="w-full h-full object-contain"
-      style={{ filter: "drop-shadow(0 0 14px rgba(212,175,55,0.7))" }}
+      style={{ filter: "drop-shadow(0 0 14px rgba(212,175,55,0.5))" }}
     />
   );
 }

@@ -1,48 +1,15 @@
 import { useRoute } from "wouter";
 import { useGetArtifact, useGetArtifactProvenance } from "@workspace/api-client-react";
 import { format } from "date-fns";
-import logoImage from "@assets/IMG_1185_1774363725334.png";
-import { useEffect, useRef } from "react";
+import logoImage from "@assets/Crypto_ARTKIVELOGO2_1774499936151.png";
 
 const CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56";
 
 function LogoForCertificate() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const data = imageData.data;
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i];
-        const g = data[i + 1];
-        const b = data[i + 2];
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        const saturation = max === 0 ? 0 : (max - min) / max;
-        const brightness = (r + g + b) / 3;
-        if (saturation < 0.2 && brightness > 80) {
-          const fade = Math.min(1, (brightness - 80) / 60);
-          data[i + 3] = Math.round(data[i + 3] * (1 - fade));
-        }
-      }
-      ctx.putImageData(imageData, 0, 0);
-    };
-    img.src = logoImage;
-  }, []);
-
   return (
-    <canvas
-      ref={canvasRef}
+    <img
+      src={logoImage}
+      alt="Crypto Artkive"
       style={{ width: 56, height: 56, objectFit: "contain" }}
     />
   );
