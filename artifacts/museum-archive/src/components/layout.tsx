@@ -139,12 +139,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       >
         {/* Logo */}
         <div className="p-8 flex flex-col items-center border-b border-border/50">
-          <div className="w-36 h-36 flex items-center justify-center mb-4">
+          <div className="w-44 h-44 flex items-center justify-center">
             <LogoCanvas />
           </div>
-          <h1 className="font-display text-xl tracking-widest text-center uppercase text-foreground/90">
-            Crypto<span className="text-primary font-semibold">Artkive</span>
-          </h1>
         </div>
 
         {/* Nav */}
