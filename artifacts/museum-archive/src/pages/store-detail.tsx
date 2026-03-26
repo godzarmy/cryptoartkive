@@ -49,6 +49,12 @@ function PriceDisplay({ campaign }: { campaign: FundraiserCampaign }) {
           <div className="text-xs text-muted-foreground mt-0.5">MATIC / edition</div>
         </div>
       )}
+      {campaign.priceToken && (
+        <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl px-5 py-3 text-center">
+          <div className="text-2xl font-bold text-amber-400">{campaign.priceToken}</div>
+          <div className="text-xs text-muted-foreground mt-0.5">MUSE / edition</div>
+        </div>
+      )}
     </div>
   );
 }

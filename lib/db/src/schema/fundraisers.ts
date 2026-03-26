@@ -13,6 +13,7 @@ export const fundraiserCampaignsTable = pgTable("fundraiser_campaigns", {
   soldCount: integer("sold_count").notNull().default(0),
   priceUsd: numeric("price_usd", { precision: 10, scale: 2 }),
   priceMatic: numeric("price_matic", { precision: 20, scale: 8 }),
+  priceToken: numeric("price_token", { precision: 30, scale: 8 }),
   recipientWallet: text("recipient_wallet"),
   contractCampaignId: integer("contract_campaign_id"),
   contractAddress: text("contract_address"),

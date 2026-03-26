@@ -236,6 +236,7 @@ Click "Re-Ingest" to upload a new image version. A new IPFS CID and SHA-256 hash
 | **SHA-256** | Cryptographic fingerprint of a file; proves the file has not been altered |
 | **NFT** | Non-Fungible Token — unique blockchain-based digital asset used for fundraising editions |
 | **MATIC** | Native cryptocurrency of Polygon network, used for on-chain transactions |
+| **MUSE** | ERC-20 Museum Token — native utility token accepted as payment for NFT edition purchases |
 | **Gasless Transaction** | Blockchain transaction where the museum's backend pays the network fee, not the curator |
 | **ERC-721** | Blockchain standard for unique artwork tokens in Crypto-Artkive |
 | **ERC-1155** | Blockchain standard for fundraising edition tokens (supports multiple copies) |
@@ -244,4 +245,38 @@ Click "Re-Ingest" to upload a new image version. A new IPFS CID and SHA-256 hash
 
 ---
 
-**Document Version: 1.0 | Last Updated: March 2026**
+## Section 12 — Environment Variables Reference
+
+The following environment variables must be configured for full platform functionality.
+
+### 12.1 Backend (API Server)
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `CURATOR_KEY` | Yes | Secret password for curator authentication |
+| `PINATA_JWT` | Yes | Pinata API JWT for IPFS uploads |
+| `POLYGON_RPC_URL` | Yes | Polygon (or Amoy testnet) JSON-RPC endpoint |
+| `SIGNER_PRIVATE_KEY` | Yes | Private key of the backend minter/signer wallet |
+| `FUNDRAISER_CONTRACT_ADDRESS` | Yes | Deployed `FundraiserEdition` contract address on Polygon |
+| `MUSEUM_TOKEN_ADDRESS` | Yes | Deployed `MuseumToken` (MUSE ERC-20) contract address on Polygon |
+| `STRIPE_SECRET_KEY` | No | Stripe secret key for card payment processing |
+| `STRIPE_WEBHOOK_SECRET` | No | Stripe webhook signing secret for payment confirmation |
+
+### 12.2 Frontend (Web App)
+
+| Variable | Required | Description |
+|---|---|---|
+| `VITE_API_BASE_URL` | No | Base URL of the API server (defaults to `/api`) |
+| `VITE_FUNDRAISER_CONTRACT_ADDRESS` | Yes | Same `FundraiserEdition` contract address as backend |
+| `VITE_MUSEUM_TOKEN_ADDRESS` | Yes | Same `MuseumToken` (MUSE ERC-20) contract address as backend |
+
+> **Important:** `MUSEUM_TOKEN_ADDRESS` and `VITE_MUSEUM_TOKEN_ADDRESS` must be set to the same contract address. The backend uses it to verify on-chain MUSE token purchase transactions; the frontend uses it to read wallet MUSE balances and to submit ERC-20 approve + mintWithToken calls.
+
+### 12.3 Smart Contract Addresses
+
+After deploying the contracts, update both backend and frontend env vars with the deployed addresses. For Polygon Amoy testnet (development), use addresses from your local deployment. For Polygon mainnet (production), use addresses from the audited production deployment.
+
+---
+
+**Document Version: 1.1 | Last Updated: March 2026**

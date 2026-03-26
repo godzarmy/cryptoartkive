@@ -67,6 +67,9 @@ function CampaignCard({ campaign }: { campaign: FundraiserCampaign }) {
             {campaign.priceMatic && (
               <div className="text-xs text-muted-foreground">{campaign.priceMatic} MATIC</div>
             )}
+            {campaign.priceToken && (
+              <div className="text-xs text-amber-400">{campaign.priceToken} MUSE</div>
+            )}
           </div>
           <div className="flex items-center gap-1.5 text-sm text-primary font-medium">
             <span>View</span>

@@ -83,7 +83,14 @@ museum-archive/
   - `/store` — Public NFT Store: active campaign grid with edition progress
   - `/store/:id` — Campaign detail: dual purchase flow (crypto wallet via wagmi + Stripe credit card)
 - **OpenAPI spec**: `BulkCreateArtifactsBody`, `ValidateCsvBody`, and related schemas added to `lib/api-spec/openapi.yaml` with `/artifacts/validate-csv` + `/artifacts/bulk` endpoints so they are properly code-generated
-- **Environment variables needed for full on-chain support**: `FUNDRAISER_CONTRACT_ADDRESS`, `BACKEND_SIGNER_PRIVATE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `VITE_FUNDRAISER_CONTRACT_ADDRESS` (frontend)
+- **MUSE Token Payment (Task #7 — Complete)**:
+  - New `priceToken` field in DB (`price_token NUMERIC(30,8)`) — stores MUSE token price per edition
+  - `TokenPurchase.tsx`: real on-chain MUSE balance via `useReadContract` (balanceOf), real allowance check before approve step (skips approve if allowance already sufficient), uses `campaign.priceToken` (not `priceUsd`)
+  - `record-token-purchase` route hardened: checks `receipt.status === "success"`, validates `receipt.to` matches fundraiser contract, filters log events by contract address before decoding
+  - `register-onchain` ABI updated to 6-arg signature (adds `tokenPrice` as `parseUnits(priceToken, 18)`)
+  - Create campaign form adds "Price (MUSE)" input; fundraising/store/store-detail pages display MUSE price in amber
+  - SOP Section 12 added: full environment variable reference table for backend + frontend
+- **Environment variables needed for full on-chain support**: `FUNDRAISER_CONTRACT_ADDRESS`, `BACKEND_SIGNER_PRIVATE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `VITE_FUNDRAISER_CONTRACT_ADDRESS` (frontend), `MUSEUM_TOKEN_ADDRESS` (backend MUSE token), `VITE_MUSEUM_TOKEN_ADDRESS` (frontend MUSE token)
 
 ## API Routes (`/api`)
 

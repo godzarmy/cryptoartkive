@@ -30,6 +30,7 @@ export default function FundraisingNew() {
   const [editionSize, setEditionSize] = useState("50");
   const [priceUsd, setPriceUsd] = useState("");
   const [priceMatic, setPriceMatic] = useState("");
+  const [priceToken, setPriceToken] = useState("");
   const [recipientWallet, setRecipientWallet] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -109,7 +110,7 @@ export default function FundraisingNew() {
     if (!title.trim()) { setError("Title is required."); return; }
     const size = parseInt(editionSize, 10);
     if (!size || size < 1) { setError("Edition size must be a positive number."); return; }
-    if (!priceUsd && !priceMatic) { setError("Set at least one price (USD or MATIC)."); return; }
+    if (!priceUsd && !priceMatic && !priceToken) { setError("Set at least one price (USD, MATIC, or MUSE token)."); return; }
 
     setSubmitting(true);
     try {
@@ -129,6 +130,7 @@ export default function FundraisingNew() {
           editionSize: size,
           priceUsd: priceUsd || null,
           priceMatic: priceMatic || null,
+          priceToken: priceToken || null,
           recipientWallet: recipientWallet.trim() || null,
         }),
       });
@@ -241,7 +243,7 @@ export default function FundraisingNew() {
         </Field>
 
         {/* Pricing */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <Field label="Price (USD)" hint="Buyers pay by card.">
             <div className="relative">
               <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -256,7 +258,7 @@ export default function FundraisingNew() {
               />
             </div>
           </Field>
-          <Field label="Price (MATIC)" hint="Buyers pay with crypto wallet.">
+          <Field label="Price (MATIC)" hint="Buyers pay with MATIC wallet.">
             <div className="relative">
               <Coins className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
@@ -267,6 +269,20 @@ export default function FundraisingNew() {
                 onChange={e => setPriceMatic(e.target.value)}
                 className={`${inputCls} pl-10`}
                 placeholder="10.0"
+              />
+            </div>
+          </Field>
+          <Field label="Price (MUSE)" hint="Buyers pay with MUSE tokens.">
+            <div className="relative">
+              <Coins className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-400" />
+              <input
+                type="number"
+                min={0}
+                step="0.0001"
+                value={priceToken}
+                onChange={e => setPriceToken(e.target.value)}
+                className={`${inputCls} pl-10`}
+                placeholder="100.0"
               />
             </div>
           </Field>

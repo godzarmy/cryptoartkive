@@ -1,6 +1,13 @@
 import { useState, useEffect } from "react";
 import { Loader2, Wallet, AlertCircle, CheckCircle2, ExternalLink, Minus, Plus } from "lucide-react";
-import { useAccount, useConnect, useDisconnect, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import {
+  useAccount,
+  useConnect,
+  useDisconnect,
+  useWriteContract,
+  useWaitForTransactionReceipt,
+  useReadContract,
+} from "wagmi";
 import { injected } from "wagmi/connectors";
 import { formatUnits, parseUnits } from "viem";
 import { useToast } from "@/hooks/use-toast";
@@ -12,6 +19,16 @@ const MUSEUM_TOKEN_ABI = [
     type: "function",
     stateMutability: "view",
     inputs: [{ name: "account", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    name: "allowance",
+    type: "function",
+    stateMutability: "view",
+    inputs: [
+      { name: "owner", type: "address" },
+      { name: "spender", type: "address" },
+    ],
     outputs: [{ name: "", type: "uint256" }],
   },
   {
@@ -46,7 +63,6 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
   const { disconnect } = useDisconnect();
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
-  const [tokenBalance, setTokenBalance] = useState<string>("0");
   const [approveStatus, setApproveStatus] = useState<"idle" | "pending" | "done" | "error">("idle");
   const [mintStatus, setMintStatus] = useState<"idle" | "pending" | "done" | "error">("idle");
   const [recorded, setRecorded] = useState(false);
@@ -55,9 +71,38 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
   const museumTokenAddress = import.meta.env["VITE_MUSEUM_TOKEN_ADDRESS"] as string | undefined;
   const fundraiserAddress = import.meta.env["VITE_FUNDRAISER_CONTRACT_ADDRESS"] as string | undefined;
 
-  // Note: In a real implementation, you'd use the useBalance hook from wagmi
-  // For ERC-20, we'd need a custom hook or contract interaction
-  // This is simplified for demonstration
+  // Use priceToken (MUSE per edition) from the campaign — stored as a decimal string
+  const tokenPrice = campaign.priceToken ? parseFloat(campaign.priceToken) : 0;
+  const totalTokenCost = tokenPrice * quantity;
+  const totalTokenCostWei = parseUnits(String(totalTokenCost), 18);
+
+  // Read actual on-chain MUSE balance for the connected wallet
+  const { data: rawBalance, isLoading: balanceLoading } = useReadContract({
+    address: museumTokenAddress as `0x${string}` | undefined,
+    abi: MUSEUM_TOKEN_ABI,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    query: { enabled: isConnected && !!address && !!museumTokenAddress },
+  });
+
+  // Read actual on-chain allowance: how much the fundraiser contract is already approved to spend
+  const { data: rawAllowance, refetch: refetchAllowance } = useReadContract({
+    address: museumTokenAddress as `0x${string}` | undefined,
+    abi: MUSEUM_TOKEN_ABI,
+    functionName: "allowance",
+    args: address && fundraiserAddress ? [address, fundraiserAddress as `0x${string}`] : undefined,
+    query: { enabled: isConnected && !!address && !!museumTokenAddress && !!fundraiserAddress },
+  });
+
+  const tokenBalance = rawBalance !== undefined
+    ? parseFloat(formatUnits(rawBalance as bigint, 18)).toFixed(2)
+    : balanceLoading
+      ? "…"
+      : "0.00";
+
+  // Allowance is sufficient if it already covers the total cost
+  const currentAllowance = (rawAllowance as bigint | undefined) ?? BigInt(0);
+  const allowanceSufficient = currentAllowance >= totalTokenCostWei;
 
   const { data: approveTxHash, isPending: isApprovePending, writeContract: writeApprove } = useWriteContract();
   const { isSuccess: approveSuccess } = useWaitForTransactionReceipt({ hash: approveTxHash });
@@ -65,13 +110,14 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
   const { data: mintTxHash, isPending: isMintPending, writeContract: writeMint, error: mintError, reset } = useWriteContract();
   const { isSuccess: mintSuccess } = useWaitForTransactionReceipt({ hash: mintTxHash });
 
-  // Handle approve confirmation
+  // Handle approve confirmation — refetch allowance and mark done
   useEffect(() => {
     if (approveSuccess && approveStatus === "pending") {
+      refetchAllowance();
       setApproveStatus("done");
       toast({ title: "Approval confirmed", description: "You can now purchase with MUSE tokens." });
     }
-  }, [approveSuccess, approveStatus, toast]);
+  }, [approveSuccess, approveStatus, refetchAllowance, toast]);
 
   // Handle mint confirmation and recording
   useEffect(() => {
@@ -80,7 +126,6 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
       setRecording(true);
       setMintStatus("done");
 
-      // Record the purchase
       fetch(`/api/fundraisers/${campaign.id}/record-token-purchase`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -162,9 +207,6 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
     );
   }
 
-  const tokenPrice = campaign.priceUsd ? parseFloat(campaign.priceUsd) : 0;
-  const totalTokenCost = tokenPrice * quantity;
-
   return (
     <div className="space-y-4">
       <div className="space-y-3">
@@ -216,7 +258,8 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
           </div>
         )}
 
-        {approveStatus === "idle" ? (
+        {/* Step 1: Approve — only shown when allowance is insufficient and approve not yet done */}
+        {!allowanceSufficient && approveStatus !== "done" ? (
           <button
             onClick={() => {
               if (!museumTokenAddress || !fundraiserAddress) {
@@ -234,7 +277,7 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
                 functionName: "approve",
                 args: [
                   fundraiserAddress as `0x${string}`,
-                  parseUnits(String(totalTokenCost), 18),
+                  totalTokenCostWei,
                 ],
               });
             }}
@@ -253,7 +296,8 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
               </>
             )}
           </button>
-        ) : approveStatus === "done" ? (
+        ) : (
+          /* Step 2: Mint — shown when allowance is sufficient or approve is done */
           <button
             onClick={() => {
               if (!fundraiserAddress) return;
@@ -280,7 +324,7 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
               </>
             )}
           </button>
-        ) : null}
+        )}
       </div>
     </div>
   );

@@ -252,6 +252,7 @@ export interface FundraiserCampaign {
   remainingCount: number;
   priceUsd?: string | null;
   priceMatic?: string | null;
+  priceToken?: string | null;
   recipientWallet?: string | null;
   contractCampaignId?: number | null;
   contractAddress?: string | null;
@@ -274,6 +275,7 @@ export interface CreateFundraiserCampaignRequest {
   editionSize: number;
   priceUsd?: string | null;
   priceMatic?: string | null;
+  priceToken?: string | null;
   recipientWallet?: string | null;
 }
 

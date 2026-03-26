@@ -21,6 +21,7 @@ function mapCampaign(r: typeof fundraiserCampaignsTable.$inferSelect) {
     remainingCount: Math.max(0, r.editionSize - sold),
     priceUsd: r.priceUsd ?? null,
     priceMatic: r.priceMatic ?? null,
+    priceToken: r.priceToken ?? null,
     recipientWallet: r.recipientWallet ?? null,
     contractCampaignId: r.contractCampaignId ?? null,
     contractAddress: r.contractAddress ?? null,
@@ -56,6 +57,7 @@ interface CreateCampaignBody {
   editionSize: number;
   priceUsd?: string | null;
   priceMatic?: string | null;
+  priceToken?: string | null;
   recipientWallet?: string | null;
 }
 
@@ -138,6 +140,7 @@ router.post("/fundraisers", async (req: Request, res: Response) => {
         editionSize: body.editionSize,
         priceUsd: body.priceUsd ?? undefined,
         priceMatic: body.priceMatic ?? undefined,
+        priceToken: body.priceToken ?? undefined,
         recipientWallet: body.recipientWallet ?? undefined,
         status: "active",
       })
@@ -184,6 +187,7 @@ router.patch("/fundraisers/:id", async (req: Request, res: Response) => {
     if ("metadataCid" in body) updates.metadataCid = body["metadataCid"] as string | null;
     if ("priceUsd" in body) updates.priceUsd = body["priceUsd"] as string | null;
     if ("priceMatic" in body) updates.priceMatic = body["priceMatic"] as string | null;
+    if ("priceToken" in body) updates.priceToken = body["priceToken"] as string | null;
     if ("recipientWallet" in body) updates.recipientWallet = body["recipientWallet"] as string | null;
     if ("contractCampaignId" in body) {
       const val = body["contractCampaignId"];
@@ -270,9 +274,9 @@ router.post("/fundraisers/:id/register-onchain", async (req: Request, res: Respo
     const walletClient = createWalletClient({ account, chain, transport: http() });
 
     // ABI matches FundraiserEdition.sol:
-    //   createCampaign(string title, string metadataUri, uint256 maxSupply, uint256 priceWei, address recipient)
+    //   createCampaign(string title, string metadataUri, uint256 maxSupply, uint256 priceWei, uint256 tokenPrice, address recipient)
     const abi = parseAbi([
-      "function createCampaign(string title, string metadataUri, uint256 maxSupply, uint256 priceWei, address recipient) external returns (uint256)",
+      "function createCampaign(string title, string metadataUri, uint256 maxSupply, uint256 priceWei, uint256 tokenPrice, address recipient) external returns (uint256)",
       "event CampaignCreated(uint256 indexed campaignId, string title, string metadataUri, uint256 maxSupply, uint256 priceWei, address recipient)",
     ]);
 
@@ -287,16 +291,21 @@ router.post("/fundraisers/:id/register-onchain", async (req: Request, res: Respo
 
     // Convert MATIC price to wei using viem's parseEther for exact precision
     // (avoids floating-point rounding errors with fractional MATIC values)
-    const { parseEther } = await import("viem");
+    const { parseEther, parseUnits } = await import("viem");
     const priceWei = campaign.priceMatic
       ? parseEther(campaign.priceMatic)
+      : BigInt(0);
+
+    // Convert MUSE token price to 18-decimal integer (MUSE has 18 decimals)
+    const tokenPriceWei = campaign.priceToken
+      ? parseUnits(campaign.priceToken, 18)
       : BigInt(0);
 
     const hash = await walletClient.writeContract({
       address: contractAddress as `0x${string}`,
       abi,
       functionName: "createCampaign",
-      args: [campaign.title, metadataUri, BigInt(campaign.editionSize), priceWei, recipientAddress],
+      args: [campaign.title, metadataUri, BigInt(campaign.editionSize), priceWei, tokenPriceWei, recipientAddress],
     });
 
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
@@ -574,9 +583,19 @@ router.post("/fundraisers/:id/record-token-purchase", async (req: Request, res: 
           return res.status(400).json({ error: "Transaction not found on-chain" });
         }
 
+        // Require successful transaction
+        if (receipt.status !== "success") {
+          return res.status(400).json({ error: "Transaction failed on-chain (reverted)" });
+        }
+
+        // Verify the transaction was sent to the expected fundraiser contract
+        if (receipt.to && receipt.to.toLowerCase() !== contractAddress.toLowerCase()) {
+          return res.status(400).json({ error: "Transaction target does not match the fundraiser contract address" });
+        }
+
         const expectedTokenId = campaign.contractCampaignId;
 
-        // Decode EditionMinted events to verify the purchase
+        // Decode EditionMinted events — only from the fundraiser contract address
         let verifiedAmount = 0;
         let verifiedBuyer: string | null = null;
 
@@ -586,14 +605,17 @@ router.post("/fundraisers/:id/record-token-purchase", async (req: Request, res: 
               "event EditionMinted(uint256 indexed campaignId, address indexed to, uint256 amount, bool paidOnChain, string paymentMethod)",
             ]);
 
-            const values = receipt.logs.map((log) => {
-              try {
-                const decoded = decodeEventLog({ abi, data: log.data, topics: log.topics });
-                return decoded;
-              } catch {
-                return null;
-              }
-            }).filter((v) => v !== null);
+            const values = receipt.logs
+              .filter((log) => log.address.toLowerCase() === contractAddress.toLowerCase())
+              .map((log) => {
+                try {
+                  const decoded = decodeEventLog({ abi, data: log.data, topics: log.topics });
+                  return decoded;
+                } catch {
+                  return null;
+                }
+              })
+              .filter((v) => v !== null);
 
             values.forEach((decoded) => {
               if (
