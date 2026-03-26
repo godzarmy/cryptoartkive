@@ -532,7 +532,7 @@ export default function StoreDetail() {
               )}
 
               {/* Buy with MUSE Token */}
-              {campaign.priceUsd && (
+              {campaign.priceToken && (
                 <div className="border border-border rounded-xl p-4 space-y-3 bg-amber-500/5">
                   <div className="flex items-center gap-2">
                     <Coins className="w-4 h-4 text-amber-400" />

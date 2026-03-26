@@ -71,10 +71,15 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
   const museumTokenAddress = import.meta.env["VITE_MUSEUM_TOKEN_ADDRESS"] as string | undefined;
   const fundraiserAddress = import.meta.env["VITE_FUNDRAISER_CONTRACT_ADDRESS"] as string | undefined;
 
-  // Use priceToken (MUSE per edition) from the campaign — stored as a decimal string
-  const tokenPrice = campaign.priceToken ? parseFloat(campaign.priceToken) : 0;
-  const totalTokenCost = tokenPrice * quantity;
-  const totalTokenCostWei = parseUnits(String(totalTokenCost), 18);
+  // Use bigint-safe arithmetic throughout to avoid float precision issues.
+  // parseUnits converts the decimal string to 18-decimal integer without floating point.
+  // The total cost for the approve + mint calls uses bigint multiplication only.
+  const priceWeiPerEdition = campaign.priceToken
+    ? parseUnits(campaign.priceToken, 18)
+    : BigInt(0);
+  const totalTokenCostWei = priceWeiPerEdition * BigInt(quantity);
+  // Display-only string (formatUnits is exact for display; only the wei value is used on-chain)
+  const totalTokenCostDisplay = formatUnits(totalTokenCostWei, 18);
 
   // Read actual on-chain MUSE balance for the connected wallet
   const { data: rawBalance, isLoading: balanceLoading } = useReadContract({
@@ -226,7 +231,7 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
           <div className="text-amber-400 font-semibold">MUSE Balance</div>
           <div className="text-amber-300 mt-1">{tokenBalance} MUSE</div>
           <div className="text-amber-300/60 text-xs mt-1">
-            Need {totalTokenCost} MUSE for this purchase
+            Need {totalTokenCostDisplay} MUSE for this purchase
           </div>
         </div>
 
@@ -248,7 +253,7 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
               <Plus className="w-3 h-3" />
             </button>
           </div>
-          <span className="text-xs text-muted-foreground ml-auto">Total: {totalTokenCost} MUSE</span>
+          <span className="text-xs text-muted-foreground ml-auto">Total: {totalTokenCostDisplay} MUSE</span>
         </div>
 
         {mintError && (
@@ -292,7 +297,7 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
             ) : (
               <>
                 <Wallet className="w-4 h-4" />
-                Approve {totalTokenCost} MUSE
+                Approve {totalTokenCostDisplay} MUSE
               </>
             )}
           </button>
@@ -320,7 +325,7 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
             ) : (
               <>
                 <Wallet className="w-4 h-4" />
-                Buy with MUSE — {totalTokenCost} MUSE
+                Buy with MUSE — {totalTokenCostDisplay} MUSE
               </>
             )}
           </button>

@@ -1,8 +1,46 @@
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { Layers, ShoppingBag, Loader2, ArrowRight, Wallet } from "lucide-react";
+import { Layers, ShoppingBag, Loader2, ArrowRight, Wallet, Coins } from "lucide-react";
 import { useListFundraisers } from "@workspace/api-client-react";
 import type { FundraiserCampaign } from "@workspace/api-client-react";
+import { useAccount, useReadContract } from "wagmi";
+import { formatUnits } from "viem";
+
+const MUSEUM_TOKEN_ABI = [
+  {
+    name: "balanceOf",
+    type: "function",
+    stateMutability: "view",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+] as const;
+
+function MuseBalance() {
+  const { address, isConnected } = useAccount();
+  const museumTokenAddress = import.meta.env["VITE_MUSEUM_TOKEN_ADDRESS"] as string | undefined;
+
+  const { data: rawBalance } = useReadContract({
+    address: museumTokenAddress as `0x${string}` | undefined,
+    abi: MUSEUM_TOKEN_ABI,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    query: { enabled: isConnected && !!address && !!museumTokenAddress },
+  });
+
+  if (!isConnected || !museumTokenAddress) return null;
+
+  const balance = rawBalance !== undefined
+    ? parseFloat(formatUnits(rawBalance as bigint, 18)).toFixed(2)
+    : "…";
+
+  return (
+    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400">
+      <Coins className="w-3.5 h-3.5" />
+      <span className="font-mono font-semibold">{balance} MUSE</span>
+    </div>
+  );
+}
 
 function CampaignCard({ campaign }: { campaign: FundraiserCampaign }) {
   const [, setLocation] = useLocation();
@@ -96,9 +134,12 @@ export default function Store() {
         <p className="text-muted-foreground max-w-md mx-auto">
           Purchase limited-edition NFTs to support our institution's collection and preservation mission.
         </p>
-        <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Wallet className="w-4 h-4" />
-          <span>Pay with crypto wallet or credit card</span>
+        <div className="flex items-center justify-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Wallet className="w-4 h-4" />
+            <span>Pay with crypto wallet or credit card</span>
+          </div>
+          <MuseBalance />
         </div>
       </div>
 
