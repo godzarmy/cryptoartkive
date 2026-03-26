@@ -13,6 +13,7 @@ const _dirname = path.dirname(fileURLToPath(import.meta.url));
 const app: Express = express();
 
 app.set("trust proxy", 1);
+app.disable("etag");
 
 app.use(
   pinoHttp({

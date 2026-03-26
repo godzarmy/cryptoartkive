@@ -29,10 +29,12 @@ import {
   FileText,
   Eye,
   EyeOff,
+  Pencil,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { MintButton } from "../components/MintButton";
+import { EditArtifactPanel } from "../components/EditArtifactPanel";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -78,6 +80,7 @@ export default function ArtifactDetail() {
   const [relayPhase, setRelayPhase] = useState<"idle" | "minting" | "done" | "error">("idle");
   const [relayResult, setRelayResult] = useState<RelayResult | null>(null);
   const [relayError, setRelayError] = useState("");
+  const [showEditPanel, setShowEditPanel] = useState(false);
 
   if (loadingArtifact) {
     return <div className="h-96 rounded-2xl bg-card border border-border/50 animate-pulse" />;
@@ -178,6 +181,15 @@ export default function ArtifactDetail() {
           <p className="text-xl text-muted-foreground font-light">{artifact.artist}, {artifact.dateDisplay}</p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
+          {isCurator && (
+            <button
+              onClick={() => setShowEditPanel(true)}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-sm font-medium transition-all"
+            >
+              <Pencil className="w-4 h-4" />
+              Edit Metadata
+            </button>
+          )}
           {isCurator && (
             <button
               onClick={async () => {
@@ -494,6 +506,14 @@ export default function ArtifactDetail() {
           </div>
         </div>
       </div>
+
+      {isCurator && (
+        <EditArtifactPanel
+          artifact={artifact}
+          open={showEditPanel}
+          onClose={() => setShowEditPanel(false)}
+        />
+      )}
     </div>
   );
 }
