@@ -49,6 +49,8 @@ In Railway → your service → **Settings** → **Networking**, add your domain
 
 Set all of these in Railway's **Variables** tab before the first deploy.
 
+> **Note on naming:** Some variable names in earlier planning docs differ from the names the server code actually reads. Where names differ, a note is included. Always use the exact names in the **Variable** column — those are what the running code looks for.
+
 ### Core (Required)
 
 | Variable | Description | How to get it |
@@ -67,24 +69,24 @@ Set all of these in Railway's **Variables** tab before the first deploy.
 
 ### Application URL & CORS (Required)
 
-| Variable | Description | How to get it |
+| Variable | Description | Example |
 |---|---|---|
-| `APP_URL` | Full public URL of the deployed app (no trailing slash) | e.g. `https://your-domain.com` — your Railway domain or custom domain |
-| `ALLOWED_ORIGINS` | Comma-separated list of allowed CORS origins | e.g. `https://your-domain.com` — usually the same as `APP_URL` |
+| `APP_URL` | Full public URL of the deployed app (no trailing slash) | `https://your-domain.com` |
+| `ALLOWED_ORIGINS` | Comma-separated list of allowed CORS origins | `https://your-domain.com` |
 
 ### Blockchain — MUSE Token (Required for NFT features)
 
 | Variable | Description | How to get it |
 |---|---|---|
-| `DEPLOYER_PRIVATE_KEY` | Private key of the wallet used for MUSE token relay signing | Export from the wallet used to deploy the MUSE contract |
-| `POLYGON_AMOY_RPC` | RPC endpoint for Polygon Amoy testnet | Default public endpoint: `https://rpc-amoy.polygon.technology` — or use Alchemy/Infura for reliability |
-| `MUSEUM_CONTRACT_ADDRESS` | Deployed address of the MUSE ERC-20 token contract | Address of the deployed contract on Polygon Amoy |
+| `DEPLOYER_PRIVATE_KEY` | Private key of the wallet used for MUSE token relay signing | Export from the wallet used to deploy the MUSE contract. *(Also referred to as `SIGNER_PRIVATE_KEY` in earlier docs — the code uses `DEPLOYER_PRIVATE_KEY`.)* |
+| `POLYGON_AMOY_RPC` | RPC endpoint for Polygon Amoy testnet | Default: `https://rpc-amoy.polygon.technology` — use Alchemy/Infura for production reliability. *(Also referred to as `POLYGON_RPC_URL` in earlier docs — the code uses `POLYGON_AMOY_RPC`.)* |
+| `MUSEUM_CONTRACT_ADDRESS` | Deployed address of the MUSE ERC-20 token contract | Address of the deployed contract on Polygon Amoy. *(Also referred to as `MUSEUM_TOKEN_ADDRESS` in earlier docs — the code uses `MUSEUM_CONTRACT_ADDRESS`.)* |
 
 ### Blockchain — Fundraiser (Required for fundraiser features)
 
 | Variable | Description | How to get it |
 |---|---|---|
-| `BACKEND_SIGNER_PRIVATE_KEY` | Private key of the backend wallet that signs fundraiser mint transactions | Export from the backend signer wallet |
+| `BACKEND_SIGNER_PRIVATE_KEY` | Private key of the backend wallet that signs fundraiser mint transactions | Export from the backend signer wallet. *(Also referred to as `SIGNER_PRIVATE_KEY` in earlier docs — the code uses `BACKEND_SIGNER_PRIVATE_KEY`.)* |
 | `FUNDRAISER_CONTRACT_ADDRESS` | Deployed address of the ERC-1155 fundraiser contract | Address of the deployed contract on Polygon Amoy |
 
 ### IPFS / Pinata (Required for artwork image & metadata storage)
@@ -93,6 +95,8 @@ Set all of these in Railway's **Variables** tab before the first deploy.
 |---|---|---|
 | `PINATA_API_KEY` | Pinata API key for pinning files to IPFS | [app.pinata.cloud](https://app.pinata.cloud) → API Keys → New Key |
 | `PINATA_SECRET_API_KEY` | Pinata secret API key | Same as above — shown once on creation |
+
+> **Note on Pinata credentials:** Earlier docs referred to a single `PINATA_JWT` variable. The server uses the v1 API key pair (`PINATA_API_KEY` + `PINATA_SECRET_API_KEY`), not a JWT. Set both of these, not a JWT.
 
 ### Stripe (Required for credit card NFT purchases)
 
@@ -140,6 +144,9 @@ The build script:
 3. Compiles the React frontend (Vite production build)
 
 The compiled frontend is output to `artifacts/museum-archive/dist/public` and served automatically by the API server in production.
+
+Railway will automatically trigger a new build and deploy whenever changes are pushed to files under:
+`artifacts/api-server/`, `artifacts/museum-archive/`, `lib/`, `scripts/`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, or `package.json`.
 
 ---
 

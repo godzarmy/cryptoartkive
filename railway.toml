@@ -1,6 +1,15 @@
 [build]
 builder = "nixpacks"
 buildCommand = "bash scripts/build-production.sh"
+watchPatterns = [
+  "artifacts/api-server/**",
+  "artifacts/museum-archive/**",
+  "lib/**",
+  "scripts/**",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "package.json"
+]
 
 [deploy]
 startCommand = "node --enable-source-maps artifacts/api-server/dist/index.mjs"
