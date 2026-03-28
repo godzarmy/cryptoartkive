@@ -105,7 +105,7 @@ Set all of these in Railway's **Variables** tab before the first deploy.
 | `STRIPE_SECRET_KEY` | Stripe secret key | [dashboard.stripe.com](https://dashboard.stripe.com) → Developers → API keys |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret | Stripe Dashboard → Developers → Webhooks → your endpoint → Signing secret |
 
-> **Stripe webhook URL**: Register `https://your-domain.com/api/stripe/webhook` as a webhook endpoint in the Stripe Dashboard. Listen for `checkout.session.completed` and `payment_intent.succeeded`.
+> **Stripe webhook URL**: Register `https://your-domain.com/api/fundraisers/stripe-webhook` as a webhook endpoint in the Stripe Dashboard. Listen for the `checkout.session.completed` event.
 
 ### Email / SMTP (Required for purchase confirmation emails)
 
