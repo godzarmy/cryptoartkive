@@ -674,6 +674,93 @@ components:
         imageUrl:
           type: string
           nullable: true
+        sha256Hash:
+          type: string
+          nullable: true
+        imageCid:
+          type: string
+          nullable: true
+        metadataCid:
+          type: string
+          nullable: true
+        visibility:
+          type: string
+          nullable: true
+        accessionDate:
+          type: string
+          nullable: true
+        acquisitionMethod:
+          type: string
+          nullable: true
+        donorSource:
+          type: string
+          nullable: true
+        creditLine:
+          type: string
+          nullable: true
+        copyrightStatus:
+          type: string
+          nullable: true
+        licensingAgreements:
+          type: string
+          nullable: true
+        masterFileFormat:
+          type: string
+          nullable: true
+        codecBitrate:
+          type: string
+          nullable: true
+        resolutionAspectRatio:
+          type: string
+          nullable: true
+        frameRate:
+          type: string
+          nullable: true
+        audioFormat:
+          type: string
+          nullable: true
+        osRequirements:
+          type: string
+          nullable: true
+        softwareDependencies:
+          type: string
+          nullable: true
+        hardwareSpecs:
+          type: string
+          nullable: true
+        artistIntent:
+          type: string
+          nullable: true
+        installationRequirements:
+          type: string
+          nullable: true
+        equipmentList:
+          type: string
+          nullable: true
+        interactivityDescription:
+          type: string
+          nullable: true
+        spaceRequirements:
+          type: string
+          nullable: true
+        conditionReport:
+          type: string
+          nullable: true
+        obsolescenceRisk:
+          type: string
+          nullable: true
+        migrationHistory:
+          type: string
+          nullable: true
+        emulationStrategy:
+          type: string
+          nullable: true
+        mediaLifeExpectancy:
+          type: string
+          nullable: true
+        backupStorageLocation:
+          type: string
+          nullable: true
       required:
         - inventoryNumber
         - title

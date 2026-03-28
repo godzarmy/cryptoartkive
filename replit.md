@@ -47,6 +47,11 @@ museum-archive/
 - Frontend: Bulk Import mode on Register page. File upload → server-side validation preview table → Import button (disabled if any row has errors). CSV template covers 36 fields (all artifact schema fields). Import uses server-validated rows directly — no client-side re-parse.
 - API client: `useValidateCsv` + `useBulkCreateArtifacts` hooks in `lib/api-client-react`.
 
+## API Schema Fix (Task #10 — Complete)
+
+- `CreateArtifactRequest` OpenAPI spec expanded to include all 29 extended fields (`sha256Hash`, `imageCid`, `metadataCid`, `visibility`, `accessionDate`, and all 24 preservation metadata fields). Regenerated Zod + React Query schemas via Orval.
+- `handleRouteError` now detects PostgreSQL unique constraint violations (code `23505`) and returns a user-friendly `409 Conflict` with message "An artifact with this inventory number already exists." instead of a generic 500.
+
 ## Private Artifact Mode (Task #5 — Complete)
 
 - `artifacts.visibility` column (text, default `"public"`) added to DB schema via Drizzle push

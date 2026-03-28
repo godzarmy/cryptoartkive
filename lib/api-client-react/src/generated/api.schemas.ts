@@ -54,6 +54,35 @@ export interface CreateArtifactRequest {
   dimensions?: string | null;
   description?: string | null;
   imageUrl?: string | null;
+  sha256Hash?: string | null;
+  imageCid?: string | null;
+  metadataCid?: string | null;
+  visibility?: string | null;
+  accessionDate?: string | null;
+  acquisitionMethod?: string | null;
+  donorSource?: string | null;
+  creditLine?: string | null;
+  copyrightStatus?: string | null;
+  licensingAgreements?: string | null;
+  masterFileFormat?: string | null;
+  codecBitrate?: string | null;
+  resolutionAspectRatio?: string | null;
+  frameRate?: string | null;
+  audioFormat?: string | null;
+  osRequirements?: string | null;
+  softwareDependencies?: string | null;
+  hardwareSpecs?: string | null;
+  artistIntent?: string | null;
+  installationRequirements?: string | null;
+  equipmentList?: string | null;
+  interactivityDescription?: string | null;
+  spaceRequirements?: string | null;
+  conditionReport?: string | null;
+  obsolescenceRisk?: string | null;
+  migrationHistory?: string | null;
+  emulationStrategy?: string | null;
+  mediaLifeExpectancy?: string | null;
+  backupStorageLocation?: string | null;
 }
 
 export interface UpdateArtifactRequest {
@@ -252,7 +281,6 @@ export interface FundraiserCampaign {
   remainingCount: number;
   priceUsd?: string | null;
   priceMatic?: string | null;
-  priceToken?: string | null;
   recipientWallet?: string | null;
   contractCampaignId?: number | null;
   contractAddress?: string | null;
@@ -275,7 +303,6 @@ export interface CreateFundraiserCampaignRequest {
   editionSize: number;
   priceUsd?: string | null;
   priceMatic?: string | null;
-  priceToken?: string | null;
   recipientWallet?: string | null;
 }
 

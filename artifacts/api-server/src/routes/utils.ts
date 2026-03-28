@@ -30,6 +30,18 @@ function isZodError(err: unknown): err is { issues: ZodIssue[] } {
   );
 }
 
+function isUniqueConstraintError(err: unknown): boolean {
+  if (err == null || typeof err !== "object") return false;
+  const e = err as Record<string, unknown>;
+  const cause = e["cause"];
+  if (cause != null && typeof cause === "object") {
+    const pgCode = (cause as Record<string, unknown>)["code"];
+    if (pgCode === "23505") return true;
+  }
+  const msg = typeof e["message"] === "string" ? e["message"] : "";
+  return msg.includes("23505") || msg.includes("unique constraint") || msg.includes("unique_violation");
+}
+
 export function handleRouteError(
   err: unknown,
   res: Response,
@@ -41,6 +53,9 @@ export function handleRouteError(
       error: "Validation error",
       issues: err.issues.map((i) => ({ path: i.path, message: i.message })),
     });
+  }
+  if (isUniqueConstraintError(err)) {
+    return res.status(409).json({ error: "An artifact with this inventory number already exists." });
   }
   log.error({ err }, context);
   return res.status(500).json({ error: "Internal server error" });
