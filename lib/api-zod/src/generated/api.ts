@@ -497,6 +497,7 @@ export const CreateFundraiserBody = zod.object({
   editionSize: zod.number(),
   priceUsd: zod.string().nullish(),
   priceMatic: zod.string().nullish(),
+  priceToken: zod.string().nullish(),
   recipientWallet: zod.string().nullish(),
 });
 

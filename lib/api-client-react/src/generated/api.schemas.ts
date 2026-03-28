@@ -303,6 +303,7 @@ export interface CreateFundraiserCampaignRequest {
   editionSize: number;
   priceUsd?: string | null;
   priceMatic?: string | null;
+  priceToken?: string | null;
   recipientWallet?: string | null;
 }
 

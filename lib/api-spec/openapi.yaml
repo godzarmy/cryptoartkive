@@ -1287,6 +1287,9 @@ components:
         priceMatic:
           type: string
           nullable: true
+        priceToken:
+          type: string
+          nullable: true
         recipientWallet:
           type: string
           nullable: true

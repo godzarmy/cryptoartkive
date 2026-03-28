@@ -55,7 +55,7 @@ export function handleRouteError(
     });
   }
   if (isUniqueConstraintError(err)) {
-    return res.status(409).json({ error: "An artifact with this inventory number already exists." });
+    return res.status(409).json({ error: "A record with this identifier already exists." });
   }
   log.error({ err }, context);
   return res.status(500).json({ error: "Internal server error" });
