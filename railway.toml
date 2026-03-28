@@ -1,0 +1,10 @@
+[build]
+builder = "nixpacks"
+buildCommand = "bash scripts/build-production.sh"
+
+[deploy]
+startCommand = "node --enable-source-maps artifacts/api-server/dist/index.mjs"
+healthcheckPath = "/api/healthz"
+healthcheckTimeout = 60
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 5
