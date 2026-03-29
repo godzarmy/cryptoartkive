@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
-import logoImage from "@assets/Crypto_ARTKIVELOGO2_1774499936151.png";
+import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
 import { useAuth } from "../contexts/auth-context";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
 
@@ -29,7 +29,7 @@ function LogoCanvas() {
       src={logoImage}
       alt="Crypto Artkive"
       className="w-full h-full object-contain"
-      style={{ filter: "brightness(1.3) contrast(1.2) drop-shadow(0 0 14px rgba(212,175,55,0.6))" }}
+      style={{ filter: "drop-shadow(0 0 14px rgba(212,175,55,0.5))" }}
     />
   );
 }
