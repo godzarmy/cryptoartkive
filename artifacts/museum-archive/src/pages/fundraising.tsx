@@ -21,9 +21,9 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function CampaignCard({ campaign, curatorKey, onRefresh }: {
+function CampaignCard({ campaign, curatorToken, onRefresh }: {
   campaign: FundraiserCampaign;
-  curatorKey: string;
+  curatorToken: string | null;
   onRefresh: () => void;
 }) {
   const [registerState, setRegisterState] = useState<"idle" | "loading" | "done" | "error">("idle");
@@ -45,7 +45,7 @@ function CampaignCard({ campaign, curatorKey, onRefresh }: {
     try {
       const res = await fetch(`/api/fundraisers/${campaign.id}/register-onchain`, {
         method: "POST",
-        headers: { "x-curator-key": curatorKey },
+        headers: curatorToken ? { Authorization: `Bearer ${curatorToken}` } : {},
       });
       if (!res.ok) {
         const data = await res.json();
@@ -170,13 +170,9 @@ function CampaignCard({ campaign, curatorKey, onRefresh }: {
 }
 
 export default function Fundraising() {
-  const { isCurator } = useAuth();
+  const { isCurator, curatorToken } = useAuth();
   const [, setLocation] = useLocation();
   const { data, isLoading, refetch } = useListFundraisers({ status: "all" });
-
-  const curatorKey = typeof window !== "undefined"
-    ? localStorage.getItem("curator_key") ?? ""
-    : "";
 
   if (!isCurator) {
     return (
@@ -253,7 +249,7 @@ export default function Fundraising() {
             <CampaignCard
               key={campaign.id}
               campaign={campaign}
-              curatorKey={curatorKey}
+              curatorToken={curatorToken}
               onRefresh={() => refetch()}
             />
           ))}

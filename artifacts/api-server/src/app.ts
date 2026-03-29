@@ -47,8 +47,8 @@ app.use(
       if (allowedOrigins.length === 0) return cb(null, true);
       const isAllowed =
         allowedOrigins.some((o) => origin.startsWith(o)) ||
-        origin.includes("replit.dev") ||
-        origin.includes("replit.app") ||
+        /\.replit\.dev(:\d+)?$/.test(origin) ||
+        /\.replit\.app(:\d+)?$/.test(origin) ||
         origin === "http://localhost:23671" ||
         origin === "http://localhost:8081";
       cb(isAllowed ? null : new Error("CORS: origin not allowed"), isAllowed);
@@ -93,7 +93,9 @@ app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 const CURATOR_API_KEY = process.env["CURATOR_API_KEY"];
 
 function requireApiKey(req: Request, res: Response, next: NextFunction) {
-  if (!CURATOR_API_KEY) return next();
+  if (!CURATOR_API_KEY) {
+    return res.status(503).json({ error: "Authentication not configured" });
+  }
   const provided =
     req.headers["x-curator-key"] ??
     req.headers["authorization"]?.replace(/^Bearer\s+/i, "");
@@ -142,6 +144,7 @@ app.use("/api/fundraisers", (req: Request, res: Response, next: NextFunction) =>
   if (req.method === "POST") {
     if (req.path === "/stripe-webhook") return next();
     if (req.path.endsWith("/record-crypto-purchase")) return next();
+    if (req.path.endsWith("/record-token-purchase")) return next();
     if (req.path.endsWith("/stripe-checkout")) return next();
   }
 

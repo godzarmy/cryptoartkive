@@ -64,6 +64,11 @@ museum-archive/
 
 ## API Routes (`/api`) — Security Notes
 
+- **Authentication**: `requireApiKey` middleware fails closed (503) when `CURATOR_API_KEY` env var is missing. Accepts key via `Authorization: Bearer <key>` or `x-curator-key` header.
+- **Auth flow**: Frontend prompts user for curator key, verifies via `POST /api/auth/verify`, stores locally. No server-side token endpoint (removed for security).
+- **CORS**: Origins validated via strict subdomain regex for `*.replit.dev` and `*.replit.app` (not loose `includes()` matching).
+- **Purchase atomicity**: All purchase routes (`record-crypto-purchase`, `record-token-purchase`, Stripe fulfillment) use `db.transaction()` with SQL-level atomic increment (`COALESCE(sold_count, 0) + quantity`) and conditional WHERE clause to prevent overselling under concurrent requests.
+- **Stripe idempotency**: Webhook fulfillment marks purchase as `minting` before on-chain mint to prevent duplicate processing from concurrent webhook deliveries.
 - `POST /api/artifacts/:id/provenance` — Validated: `eventType` must be from the allowed enum; `txHash` must match `0x[0-9a-fA-F]{64}`; `description` max 1000 chars
 - `GET /api/artifacts` — SQL-level WHERE clause (no full-table JS scan)
 - `GET /api/loans` — SQL-level WHERE clause (no full-table JS scan)

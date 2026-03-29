@@ -35,13 +35,9 @@ router.get("/config", (_req, res) => {
   });
 });
 
-router.post("/auth/curator-token", (_req, res) => {
-  return res.json({ token: CURATOR_API_KEY ?? "curator" });
-});
-
 router.post("/auth/verify", (req, res) => {
   const { key } = req.body as { key?: string };
-  if (!CURATOR_API_KEY) return res.json({ valid: true });
+  if (!CURATOR_API_KEY) return res.json({ valid: false });
   return res.json({ valid: key === CURATOR_API_KEY });
 });
 

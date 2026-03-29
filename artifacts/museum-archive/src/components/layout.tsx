@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO2_1774499936151.png";
 import { useAuth } from "../contexts/auth-context";
+import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
 
 const PUBLIC_NAV = [
   { href: "/", label: "Collection", icon: Library },
@@ -19,8 +20,7 @@ const CURATOR_NAV = [
   { href: "/store", label: "NFT Store", icon: ShoppingBag },
 ];
 
-const CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56";
-const EXPLORER_URL = `https://amoy.polygonscan.com/address/${CONTRACT_ADDRESS}`;
+const EXPLORER_URL = `${POLYGONSCAN_BASE}/address/${CONTRACT_ADDRESS}`;
 const SHORT_ADDRESS = `${CONTRACT_ADDRESS.slice(0, 6)}…${CONTRACT_ADDRESS.slice(-4)}`;
 
 function LogoCanvas() {
@@ -131,7 +131,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground selection:bg-primary/30" style={{ minWidth: 900 }}>
+    <div className="flex min-h-screen bg-background text-foreground selection:bg-primary/30">
       <motion.aside
         initial={{ x: -20, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}

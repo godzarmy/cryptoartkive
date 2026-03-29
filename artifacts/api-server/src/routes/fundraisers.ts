@@ -1,7 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import { fundraiserCampaignsTable, fundraiserPurchasesTable } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql, and } from "drizzle-orm";
 import { logger } from "../lib/logger";
 import { parseIntParam, handleRouteError } from "./utils";
 
@@ -490,37 +490,47 @@ router.post("/fundraisers/:id/record-crypto-purchase", async (req: Request, res:
     }
     // ── End on-chain verification ────────────────────────────────────────────
 
-    const newSold = (campaign.soldCount ?? 0) + body.quantity;
-    if (newSold > campaign.editionSize) {
+    const purchase = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(fundraiserCampaignsTable)
+        .set({
+          soldCount: sql`LEAST(${fundraiserCampaignsTable.editionSize}, COALESCE(${fundraiserCampaignsTable.soldCount}, 0) + ${body.quantity})`,
+          status: sql`CASE WHEN COALESCE(${fundraiserCampaignsTable.soldCount}, 0) + ${body.quantity} >= ${fundraiserCampaignsTable.editionSize} THEN 'sold_out' ELSE 'active' END`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(fundraiserCampaignsTable.id, id),
+            sql`COALESCE(${fundraiserCampaignsTable.soldCount}, 0) + ${body.quantity} <= ${fundraiserCampaignsTable.editionSize}`
+          )
+        )
+        .returning();
+
+      if (!updated) {
+        throw new Error("EDITION_EXCEEDED");
+      }
+
+      const [p] = await tx
+        .insert(fundraiserPurchasesTable)
+        .values({
+          campaignId: id,
+          buyerWallet: body.buyerWallet,
+          quantity: body.quantity,
+          paymentMethod: "crypto",
+          txHash: body.txHash,
+          mintStatus: "minted",
+          amountMatic: body.amountMatic ?? undefined,
+        })
+        .returning();
+
+      return p!;
+    });
+
+    return res.status(201).json(mapPurchase(purchase));
+  } catch (err) {
+    if (err instanceof Error && err.message === "EDITION_EXCEEDED") {
       return res.status(400).json({ error: "Exceeds campaign edition size" });
     }
-
-    const newStatus = newSold >= campaign.editionSize ? "sold_out" : "active";
-
-    await db
-      .update(fundraiserCampaignsTable)
-      .set({
-        soldCount: newSold,
-        status: newStatus,
-        updatedAt: new Date(),
-      })
-      .where(eq(fundraiserCampaignsTable.id, id));
-
-    const [purchase] = await db
-      .insert(fundraiserPurchasesTable)
-      .values({
-        campaignId: id,
-        buyerWallet: body.buyerWallet,
-        quantity: body.quantity,
-        paymentMethod: "crypto",
-        txHash: body.txHash,
-        mintStatus: "minted",
-        amountMatic: body.amountMatic ?? undefined,
-      })
-      .returning();
-
-    return res.status(201).json(mapPurchase(purchase!));
-  } catch (err) {
     return handleRouteError(err, res, req.log, "Error recording crypto purchase");
   }
 });
@@ -659,36 +669,46 @@ router.post("/fundraisers/:id/record-token-purchase", async (req: Request, res: 
     }
     // ── End on-chain verification ────────────────────────────────────────────
 
-    const newSold = (campaign.soldCount ?? 0) + body.quantity;
-    if (newSold > campaign.editionSize) {
+    const purchase = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(fundraiserCampaignsTable)
+        .set({
+          soldCount: sql`LEAST(${fundraiserCampaignsTable.editionSize}, COALESCE(${fundraiserCampaignsTable.soldCount}, 0) + ${body.quantity})`,
+          status: sql`CASE WHEN COALESCE(${fundraiserCampaignsTable.soldCount}, 0) + ${body.quantity} >= ${fundraiserCampaignsTable.editionSize} THEN 'sold_out' ELSE 'active' END`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(fundraiserCampaignsTable.id, id),
+            sql`COALESCE(${fundraiserCampaignsTable.soldCount}, 0) + ${body.quantity} <= ${fundraiserCampaignsTable.editionSize}`
+          )
+        )
+        .returning();
+
+      if (!updated) {
+        throw new Error("EDITION_EXCEEDED");
+      }
+
+      const [p] = await tx
+        .insert(fundraiserPurchasesTable)
+        .values({
+          campaignId: id,
+          buyerWallet: body.buyerWallet,
+          quantity: body.quantity,
+          paymentMethod: "token",
+          txHash: body.txHash,
+          mintStatus: "minted",
+        })
+        .returning();
+
+      return p!;
+    });
+
+    return res.status(201).json(mapPurchase(purchase));
+  } catch (err) {
+    if (err instanceof Error && err.message === "EDITION_EXCEEDED") {
       return res.status(400).json({ error: "Exceeds campaign edition size" });
     }
-
-    const newStatus = newSold >= campaign.editionSize ? "sold_out" : "active";
-
-    await db
-      .update(fundraiserCampaignsTable)
-      .set({
-        soldCount: newSold,
-        status: newStatus,
-        updatedAt: new Date(),
-      })
-      .where(eq(fundraiserCampaignsTable.id, id));
-
-    const [purchase] = await db
-      .insert(fundraiserPurchasesTable)
-      .values({
-        campaignId: id,
-        buyerWallet: body.buyerWallet,
-        quantity: body.quantity,
-        paymentMethod: "token",
-        txHash: body.txHash,
-        mintStatus: "minted",
-      })
-      .returning();
-
-    return res.status(201).json(mapPurchase(purchase!));
-  } catch (err) {
     return handleRouteError(err, res, req.log, "Error recording token purchase");
   }
 });
@@ -857,22 +877,23 @@ async function fulfillStripePurchase(
     return;
   }
 
-  // ── Idempotency: bail out if this Stripe session is already fulfilled ─────
   const [existingFulfilled] = await db
     .select({ id: fundraiserPurchasesTable.id, mintStatus: fundraiserPurchasesTable.mintStatus })
     .from(fundraiserPurchasesTable)
     .where(eq(fundraiserPurchasesTable.stripeSessionId, sessionId));
 
-  if (existingFulfilled?.mintStatus === "minted") {
-    logger.info({ sessionId, campaignId }, "Stripe webhook: session already fulfilled, skipping");
+  if (existingFulfilled?.mintStatus === "minted" || existingFulfilled?.mintStatus === "minting") {
+    logger.info({ sessionId, campaignId, mintStatus: existingFulfilled.mintStatus }, "Stripe webhook: session already fulfilled or in progress, skipping");
     return;
   }
-  // If record exists but is still pending, fall through to retry the mint
-  // ── End idempotency guard ─────────────────────────────────────────────────
 
-  // ── On-chain mint first, before crediting sold count ─────────────────────
-  // The campaign MUST be registered on-chain (contractCampaignId set) to mint.
-  // If not registered, record purchase as pending_mint but do NOT increment soldCount.
+  if (existingFulfilled) {
+    await db
+      .update(fundraiserPurchasesTable)
+      .set({ mintStatus: "minting", updatedAt: new Date() })
+      .where(eq(fundraiserPurchasesTable.stripeSessionId, sessionId));
+  }
+
   let txHash: string | null = null;
   const contractAddress = campaign.contractAddress ?? process.env["FUNDRAISER_CONTRACT_ADDRESS"];
   const signerKey = process.env["BACKEND_SIGNER_PRIVATE_KEY"];
@@ -910,25 +931,27 @@ async function fulfillStripePurchase(
     }
   }
 
-  // Only increment soldCount after a confirmed on-chain mint
-  if (txHash) {
-    const newSold = Math.min(campaign.editionSize, (campaign.soldCount ?? 0) + quantity);
-    const newStatus = newSold >= campaign.editionSize ? "sold_out" : "active";
-    await db
-      .update(fundraiserCampaignsTable)
-      .set({ soldCount: newSold, status: newStatus, updatedAt: new Date() })
-      .where(eq(fundraiserCampaignsTable.id, campaignId));
-  }
+  await db.transaction(async (tx) => {
+    if (txHash) {
+      await tx
+        .update(fundraiserCampaignsTable)
+        .set({
+          soldCount: sql`LEAST(${fundraiserCampaignsTable.editionSize}, COALESCE(${fundraiserCampaignsTable.soldCount}, 0) + ${quantity})`,
+          status: sql`CASE WHEN COALESCE(${fundraiserCampaignsTable.soldCount}, 0) + ${quantity} >= ${fundraiserCampaignsTable.editionSize} THEN 'sold_out' ELSE 'active' END`,
+          updatedAt: new Date(),
+        })
+        .where(eq(fundraiserCampaignsTable.id, campaignId));
+    }
 
-  // Update purchase record
-  await db
-    .update(fundraiserPurchasesTable)
-    .set({
-      mintStatus: txHash ? "minted" : "pending_mint",
-      txHash: txHash ?? undefined,
-      updatedAt: new Date(),
-    })
-    .where(eq(fundraiserPurchasesTable.stripeSessionId, sessionId));
+    await tx
+      .update(fundraiserPurchasesTable)
+      .set({
+        mintStatus: txHash ? "minted" : "pending_mint",
+        txHash: txHash ?? undefined,
+        updatedAt: new Date(),
+      })
+      .where(eq(fundraiserPurchasesTable.stripeSessionId, sessionId));
+  });
 
   logger.info({ campaignId, sessionId, buyerWallet, txHash }, "Stripe purchase fulfilled");
 }
