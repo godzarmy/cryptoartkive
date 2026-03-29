@@ -65,7 +65,7 @@ export default function ArtifactDetail() {
   const id = parseInt(params?.id || "0");
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { isCurator } = useAuth();
+  const { isCurator, curatorToken } = useAuth();
 
   const { data: artifact, isLoading: loadingArtifact } = useGetArtifact(id);
   const { data: provenance, isLoading: loadingProv } = useGetArtifactProvenance(id);
@@ -134,13 +134,12 @@ export default function ArtifactDetail() {
   async function handleGaslessMint() {
     setRelayPhase("minting");
     setRelayError("");
-    const curatorKey = localStorage.getItem("curator_key") ?? "";
     try {
       const res = await fetch(`${BASE}/api/artifacts/${id}/relay-mint`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(curatorKey ? { Authorization: `Bearer ${curatorKey}` } : {}),
+          ...(curatorToken ? { Authorization: `Bearer ${curatorToken}` } : {}),
         },
       });
       if (!res.ok) {

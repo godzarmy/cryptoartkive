@@ -11,20 +11,9 @@ import { injected } from "wagmi/connectors";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Wallet, Zap, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { CONTRACT_ADDRESS, CONTRACT_ABI, POLYGON_AMOY_CHAIN_ID, POLYGONSCAN_BASE } from "../lib/contract";
+import { useAuth } from "../contexts/auth-context";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
-
-function authFetch(url: string, options: RequestInit = {}) {
-  const curatorKey = localStorage.getItem("curator_key") ?? "";
-  return fetch(url, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(curatorKey ? { Authorization: `Bearer ${curatorKey}` } : {}),
-      ...(options.headers ?? {}),
-    },
-  });
-}
 
 interface ArtifactMintProps {
   artifactId: number;
@@ -46,6 +35,7 @@ export function MintButton({
   onMinted,
 }: ArtifactMintProps) {
   const queryClient = useQueryClient();
+  const { curatorToken } = useAuth();
   const { address, isConnected, chainId } = useAccount();
   const { connect, isPending: isConnecting } = useConnect();
   const { disconnect } = useDisconnect();
@@ -98,8 +88,12 @@ export function MintButton({
         }
 
         const base = `${BASE}/api/artifacts/${artifactId}/provenance`;
-        await authFetch(base, {
+        await fetch(base, {
           method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(curatorToken ? { Authorization: `Bearer ${curatorToken}` } : {}),
+          },
           body: JSON.stringify({
             eventType: "MINTED",
             description: `ERC-721 token minted on Polygon Amoy. Inventory: ${inventoryNumber}${extractedTokenId ? ` → Token #${extractedTokenId}` : ""}.`,
@@ -123,7 +117,7 @@ export function MintButton({
       }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [txConfirmed, receipt, phase, artifactId, inventoryNumber, address, queryClient, onMinted]);
+  }, [txConfirmed, receipt, phase, artifactId, inventoryNumber, address, queryClient, onMinted, curatorToken]);
 
   useEffect(() => {
     if (txHash && phase === "signing") {
