@@ -6,9 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "./components/layout";
 import { wagmiConfig } from "./lib/wagmi";
 import { AuthProvider } from "./contexts/auth-context";
-import Landing from "./pages/landing";
 import Collection from "./pages/collection";
-import Gallery from "./pages/gallery";
 import RegisterArtwork from "./pages/register";
 import ArtifactDetail from "./pages/artifact-detail";
 import CertificatePrint from "./pages/certificate";
@@ -26,9 +24,7 @@ function LayoutedRoutes() {
   return (
     <Layout>
       <Switch>
-        <Route path="/" component={Landing} />
-        <Route path="/collection" component={Collection} />
-        <Route path="/gallery" component={Gallery} />
+        <Route path="/" component={Collection} />
         <Route path="/register" component={RegisterArtwork} />
         <Route path="/artifact/:id" component={ArtifactDetail} />
         <Route path="/loans" component={Loans} />
