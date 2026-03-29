@@ -109,6 +109,12 @@ async function uploadToIPFS(
 
   if (!jwt && (!apiKey || !secretKey)) return null;
 
+  const authMethod = jwt ? "jwt" : "apikey";
+  logger.info(
+    { authMethod, hasJwt: !!jwt, hasKey: !!apiKey, hasSecret: !!secretKey, file: filename },
+    "Pinata upload attempt"
+  );
+
   const { default: fetch } = await import("node-fetch");
   const FormData = (await import("form-data")).default;
 
@@ -122,7 +128,8 @@ async function uploadToIPFS(
       body: typeof data === "string" ? data : data.toString(),
     });
     if (!res.ok) {
-      logger.warn({ status: res.status, file: filename }, "Pinata JSON pin failed");
+      const body = await res.text().catch(() => "");
+      logger.warn({ status: res.status, file: filename, body: body.substring(0, 200) }, "Pinata JSON pin failed");
       return null;
     }
     const json = (await res.json()) as { IpfsHash: string };
@@ -390,10 +397,20 @@ router.post("/artifacts/ingest", async (req, res) => {
         "metadata.json",
         true
       );
+      req.log.info(
+        { uploaded: uploaded?.substring(0, 20) ?? null, ipfsEnabled },
+        "IPFS upload result"
+      );
       if (uploaded) metadataCid = uploaded;
     }
 
     const tokenUri = `ipfs://${metadataCid}`;
+    const isDemo = metadataCid.startsWith("bafkreidemo");
+
+    req.log.info(
+      { metadataCid: metadataCid.substring(0, 30), isDemo },
+      "Ingest complete"
+    );
 
     res.json({
       sha256Hash,
