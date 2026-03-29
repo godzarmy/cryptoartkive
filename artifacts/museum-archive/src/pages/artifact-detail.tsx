@@ -117,7 +117,7 @@ export default function ArtifactDetail() {
 
       await updateMutation.mutateAsync({
         id,
-        updateArtifactRequest: {
+        data: {
           metadataCid: result.metadataCid,
         },
       });
