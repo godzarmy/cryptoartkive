@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "./components/layout";
 import { wagmiConfig } from "./lib/wagmi";
 import { AuthProvider } from "./contexts/auth-context";
+import Landing from "./pages/landing";
 import Collection from "./pages/collection";
 import RegisterArtwork from "./pages/register";
 import ArtifactDetail from "./pages/artifact-detail";
@@ -41,7 +42,9 @@ function LayoutedRoutes() {
 
 function Router() {
   const [isCertificate] = useRoute("/artifact/:id/certificate");
+  const [isLanding] = useRoute("/landing");
   if (isCertificate) return <CertificatePrint />;
+  if (isLanding) return <Landing />;
   return <LayoutedRoutes />;
 }
 
