@@ -14,7 +14,7 @@ export default function Landing() {
             Crypto-Artkive
           </div>
           <button
-            onClick={() => setLocation("/")}
+            onClick={() => setLocation("/collection")}
             className="px-6 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 transition-all"
           >
             Enter App
@@ -55,7 +55,7 @@ export default function Landing() {
             transition={{ duration: 0.8, delay: 0.4 }}
           >
             <button
-              onClick={() => setLocation("/")}
+              onClick={() => setLocation("/collection")}
               className="group inline-flex items-center gap-3 px-8 py-4 rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 text-black font-semibold text-lg hover:shadow-2xl hover:shadow-amber-500/50 transition-all"
             >
               Get Started

@@ -25,7 +25,8 @@ function LayoutedRoutes() {
   return (
     <Layout>
       <Switch>
-        <Route path="/" component={Collection} />
+        <Route path="/" component={Landing} />
+        <Route path="/collection" component={Collection} />
         <Route path="/register" component={RegisterArtwork} />
         <Route path="/artifact/:id" component={ArtifactDetail} />
         <Route path="/loans" component={Loans} />
@@ -42,9 +43,7 @@ function LayoutedRoutes() {
 
 function Router() {
   const [isCertificate] = useRoute("/artifact/:id/certificate");
-  const [isLanding] = useRoute("/landing");
   if (isCertificate) return <CertificatePrint />;
-  if (isLanding) return <Landing />;
   return <LayoutedRoutes />;
 }
 
