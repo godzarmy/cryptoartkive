@@ -29,7 +29,7 @@ function LogoCanvas() {
       src={logoImage}
       alt="Crypto Artkive"
       className="w-full h-full object-contain"
-      style={{ filter: "drop-shadow(0 0 14px rgba(212,175,55,0.5))" }}
+      style={{ filter: "brightness(1.3) contrast(1.2) drop-shadow(0 0 14px rgba(212,175,55,0.6))" }}
     />
   );
 }
