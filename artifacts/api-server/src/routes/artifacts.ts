@@ -93,9 +93,9 @@ async function uploadToIPFS(
   filename: string,
   isJson: boolean = false
 ): Promise<string | null> {
-  const jwt = process.env["PINATA_JWT"];
-  const apiKey = process.env["PINATA_API_KEY"];
-  const secretKey = process.env["PINATA_SECRET_API_KEY"];
+  const jwt = process.env["PINATA_JWT"]?.trim();
+  const apiKey = process.env["PINATA_API_KEY"]?.trim();
+  const secretKey = process.env["PINATA_SECRET_API_KEY"]?.trim();
 
   const authHeaders: Record<string, string> = jwt
     ? { Authorization: `Bearer ${jwt}` }
