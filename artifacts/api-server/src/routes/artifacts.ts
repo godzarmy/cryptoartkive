@@ -93,9 +93,13 @@ async function uploadToIPFS(
   filename: string,
   isJson: boolean = false
 ): Promise<string | null> {
-  const jwt = process.env["PINATA_JWT"]?.trim();
-  const apiKey = process.env["PINATA_API_KEY"]?.trim();
-  const secretKey = process.env["PINATA_SECRET_API_KEY"]?.trim();
+  const isValidAsciiToken = (s: string) => /^[\x21-\x7E]+$/.test(s);
+
+  const rawJwt = process.env["PINATA_JWT"]?.replace(/\s+/g, "");
+  const jwt = rawJwt && isValidAsciiToken(rawJwt) ? rawJwt : null;
+
+  const apiKey = process.env["PINATA_API_KEY"]?.replace(/\s+/g, "");
+  const secretKey = process.env["PINATA_SECRET_API_KEY"]?.replace(/\s+/g, "");
 
   const authHeaders: Record<string, string> = jwt
     ? { Authorization: `Bearer ${jwt}` }
@@ -338,7 +342,8 @@ router.post("/artifacts/ingest", async (req, res) => {
     if (!validateImageBase64(req.body?.imageBase64, res)) return;
     const body = IngestArtifactBody.parse(req.body);
     const ipfsEnabled = !!(
-      process.env["PINATA_API_KEY"] && process.env["PINATA_SECRET_API_KEY"]
+      process.env["PINATA_JWT"] ||
+      (process.env["PINATA_API_KEY"] && process.env["PINATA_SECRET_API_KEY"])
     );
 
     let sha256Hash: string;
