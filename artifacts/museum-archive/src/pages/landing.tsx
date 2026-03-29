@@ -1,6 +1,7 @@
 import { useLocation } from "wouter";
 import { ArrowRight, Shield, Zap, Lock } from "lucide-react";
 import { motion } from "framer-motion";
+import bgImage from "@assets/image_1774808725057.png";
 
 export default function Landing() {
   const [, setLocation] = useLocation();
@@ -23,8 +24,17 @@ export default function Landing() {
       </nav>
 
       {/* Hero Section */}
-      <div className="min-h-screen flex items-center justify-center pt-20 px-6">
-        <div className="max-w-4xl mx-auto text-center space-y-8">
+      <div className="min-h-screen flex items-center justify-center pt-20 px-6 relative overflow-hidden">
+        {/* Background Image with 50% Opacity */}
+        <div
+          className="absolute inset-0 opacity-50 pointer-events-none"
+          style={{
+            backgroundImage: `url(${bgImage})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        />
+        <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
