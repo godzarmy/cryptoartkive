@@ -93,9 +93,17 @@ async function uploadToIPFS(
   filename: string,
   isJson: boolean = false
 ): Promise<string | null> {
+  const jwt = process.env["PINATA_JWT"];
   const apiKey = process.env["PINATA_API_KEY"];
   const secretKey = process.env["PINATA_SECRET_API_KEY"];
-  if (!apiKey || !secretKey) return null;
+
+  const authHeaders: Record<string, string> = jwt
+    ? { Authorization: `Bearer ${jwt}` }
+    : apiKey && secretKey
+    ? { pinata_api_key: apiKey, pinata_secret_api_key: secretKey }
+    : {};
+
+  if (!jwt && (!apiKey || !secretKey)) return null;
 
   const { default: fetch } = await import("node-fetch");
   const FormData = (await import("form-data")).default;
@@ -104,8 +112,7 @@ async function uploadToIPFS(
     const res = await fetch("https://api.pinata.cloud/pinning/pinJSONToIPFS", {
       method: "POST",
       headers: {
-        pinata_api_key: apiKey,
-        pinata_secret_api_key: secretKey,
+        ...authHeaders,
         "Content-Type": "application/json",
       },
       body: typeof data === "string" ? data : data.toString(),
@@ -124,8 +131,7 @@ async function uploadToIPFS(
       {
         method: "POST",
         headers: {
-          pinata_api_key: apiKey,
-          pinata_secret_api_key: secretKey,
+          ...authHeaders,
           ...form.getHeaders(),
         },
         body: form,
