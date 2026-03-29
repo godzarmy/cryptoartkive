@@ -276,7 +276,7 @@ export default function ArtifactDetail() {
                 <div>
                   <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1 block">Token ID</label>
                   <div className="font-mono text-sm text-foreground bg-black/40 p-3 rounded-lg border border-border">
-                    {artifact.tokenId ? `#${artifact.tokenId}` : "Unminted"}
+                    {artifact.tokenId ? `#${artifact.tokenId}` : "—"}
                   </div>
                 </div>
               </div>
