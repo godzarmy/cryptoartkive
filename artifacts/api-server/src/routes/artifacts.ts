@@ -967,10 +967,24 @@ router.post("/artifacts/:id/relay-mint", async (req, res) => {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
 
-    const privateKey = process.env["DEPLOYER_PRIVATE_KEY"];
+    const rawKey = process.env["DEPLOYER_PRIVATE_KEY"] ?? "";
     const rpcUrl = process.env["POLYGON_AMOY_RPC"] ?? "https://rpc-amoy.polygon.technology";
-    if (!privateKey) {
+
+    // Normalize: strip all whitespace, strip leading 0x if present, lowercase
+    const normalizedKey = rawKey.replace(/\s+/g, "").replace(/^0x/i, "").toLowerCase();
+    const isValidPrivateKey = /^[0-9a-f]{64}$/.test(normalizedKey);
+
+    req.log.info(
+      { hasKey: !!rawKey, rawLen: rawKey.length, normalizedLen: normalizedKey.length, isValid: isValidPrivateKey },
+      "relay-mint private key check"
+    );
+
+    if (!rawKey) {
       return res.status(503).json({ error: "Server relay not configured (missing DEPLOYER_PRIVATE_KEY)" });
+    }
+    if (!isValidPrivateKey) {
+      req.log.warn({ normalizedKey: normalizedKey.substring(0, 8) + "…" }, "DEPLOYER_PRIVATE_KEY is not valid hex-64");
+      return res.status(503).json({ error: "Server relay not configured (DEPLOYER_PRIVATE_KEY must be 64 hex characters, without 0x prefix)" });
     }
 
     const [artifact] = await db
@@ -992,7 +1006,7 @@ router.post("/artifacts/:id/relay-mint", async (req, res) => {
     const { privateKeyToAccount } = await import("viem/accounts");
     const { polygonAmoy } = await import("viem/chains");
 
-    const account = privateKeyToAccount(`0x${privateKey}`);
+    const account = privateKeyToAccount(`0x${normalizedKey}` as `0x${string}`);
     const publicClient = createPublicClient({ chain: polygonAmoy, transport: viemHttp(rpcUrl) });
     const walletClient = createWalletClient({ account, chain: polygonAmoy, transport: viemHttp(rpcUrl) });
 
