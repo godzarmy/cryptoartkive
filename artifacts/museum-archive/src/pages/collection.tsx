@@ -47,6 +47,7 @@ export default function Collection() {
 
   const artifacts = data?.artifacts ?? [];
   const total = data?.total ?? 0;
+  const totalPages = Math.ceil(total / PAGE_LIMIT);
   const hasActiveFilter = debouncedSearch || classification !== "All";
 
   return (
