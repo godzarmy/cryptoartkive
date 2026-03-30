@@ -275,8 +275,8 @@ export default function ArtifactDetail() {
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1 block">Token ID</label>
-                  <div className="font-mono text-sm text-foreground bg-black/40 p-3 rounded-lg border border-border">
-                    {artifact.tokenId ? `#${artifact.tokenId}` : "—"}
+                  <div className="font-mono text-sm bg-black/40 p-3 rounded-lg border border-border">
+                    {artifact.tokenId ? <span className="text-foreground">{`#${artifact.tokenId}`}</span> : <span className="text-muted-foreground italic">Not yet minted</span>}
                   </div>
                 </div>
               </div>
