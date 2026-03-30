@@ -47,7 +47,6 @@ export default function Collection() {
 
   const artifacts = data?.artifacts ?? [];
   const total = data?.total ?? 0;
-  const totalPages = data?.totalPages ?? 1;
   const hasActiveFilter = debouncedSearch || classification !== "All";
 
   return (
@@ -179,7 +178,7 @@ export default function Collection() {
                             Vault
                           </div>
                         )}
-                        {isCurator && artifact.visibility === "private" && (
+                        {isCurator && (artifact.visibility as any) === "private" && (
                           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-500/20 border border-slate-500/30 text-slate-300 text-xs font-semibold backdrop-blur-md">
                             <EyeOff className="w-3 h-3" />
                             Private
