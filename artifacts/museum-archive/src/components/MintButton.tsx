@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Wallet, Zap, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { CONTRACT_ADDRESS, CONTRACT_ABI, POLYGON_AMOY_CHAIN_ID, POLYGONSCAN_BASE } from "../lib/contract";
 import { useAuth } from "../contexts/auth-context";
+import { useToast } from "../contexts/toast-context";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
@@ -40,6 +41,7 @@ export function MintButton({
   const { connect, isPending: isConnecting } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
+  const { showToast } = useToast();
 
   const [phase, setPhase] = useState<MintPhase>("idle");
   const [errorMsg, setErrorMsg] = useState<string>("");
@@ -63,15 +65,18 @@ export function MintButton({
   useEffect(() => {
     if (writeError && phase === "signing") {
       const msg = writeError.message?.split("\n")[0] ?? "Transaction rejected";
-      setErrorMsg(msg.length > 120 ? msg.substring(0, 120) + "…" : msg);
+      const displayMsg = msg.length > 120 ? msg.substring(0, 120) + "…" : msg;
+      setErrorMsg(displayMsg);
       setPhase("error");
+      showToast(`Mint failed: ${displayMsg}`, "error");
     }
-  }, [writeError, phase]);
+  }, [writeError, phase, showToast]);
 
   useEffect(() => {
     if (!txConfirmed || !receipt || phase !== "confirming") return;
 
     setPhase("saving");
+    showToast("Extracting token ID from blockchain…", "info");
 
     (async () => {
       try {
@@ -87,8 +92,14 @@ export function MintButton({
           }
         }
 
+        if (!extractedTokenId) {
+          throw new Error("Could not extract token ID from transaction logs");
+        }
+
+        showToast(`Token #${extractedTokenId} minted! Saving to records…`, "info");
+
         const base = `${BASE}/api/artifacts/${artifactId}/provenance`;
-        await fetch(base, {
+        const response = await fetch(base, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -104,37 +115,48 @@ export function MintButton({
           }),
         });
 
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({ error: "Unknown error" }));
+          throw new Error(body.error || "Failed to save provenance record");
+        }
+
         setMintedTokenId(extractedTokenId);
         setTxHashState(receipt.transactionHash);
         setPhase("done");
+        showToast(`Successfully minted token #${extractedTokenId}!`, "success");
 
         await queryClient.invalidateQueries({ queryKey: [`/api/artifacts/${artifactId}`] });
         await queryClient.invalidateQueries({ queryKey: ["/api/artifacts"] });
         onMinted?.();
       } catch (err) {
-        setErrorMsg("Mint confirmed on-chain but failed to save token ID. Refresh to verify.");
+        const msg = err instanceof Error ? err.message : "Unknown error";
+        setErrorMsg("Mint confirmed on-chain but failed to save. The token is in the blockchain. Refresh to verify.");
         setPhase("error");
+        showToast(`Blockchain saved but records failed: ${msg}`, "error", 0);
       }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [txConfirmed, receipt, phase, artifactId, inventoryNumber, address, queryClient, onMinted, curatorToken]);
+  }, [txConfirmed, receipt, phase, artifactId, inventoryNumber, address, queryClient, onMinted, curatorToken, showToast]);
 
   useEffect(() => {
     if (txHash && phase === "signing") {
       setPhase("confirming");
+      showToast(`Transaction sent: ${txHash.slice(0, 10)}…`, "info");
     }
-  }, [txHash, phase]);
+  }, [txHash, phase, showToast]);
 
   async function handleMint() {
     if (!isConnected) return;
     if (isWrongChain) {
       setPhase("switching");
+      showToast("Switching to Polygon Amoy…", "info");
       switchChain({ chainId: POLYGON_AMOY_CHAIN_ID });
       return;
     }
 
     setPhase("signing");
     setErrorMsg("");
+    showToast("Please sign the transaction in your wallet…", "info");
 
     const tokenUri = `ipfs://${metadataCid}`;
 

@@ -13,7 +13,7 @@ import { injected } from "wagmi/connectors";
 import { parseEther } from "viem";
 import { useGetFundraiser } from "@workspace/api-client-react";
 import type { FundraiserCampaign } from "@workspace/api-client-react";
-import { useToast } from "@/hooks/use-toast";
+import { useToast as useCustomToast } from "../contexts/toast-context";
 import { TokenPurchase } from "@/components/TokenPurchase";
 
 const FUNDRAISER_ABI = [
@@ -57,11 +57,12 @@ function WalletPurchase({ campaign }: { campaign: FundraiserCampaign }) {
   const { address, isConnected } = useAccount();
   const { connect } = useConnect();
   const { disconnect } = useDisconnect();
-  const { toast } = useToast();
+  const { showToast } = useCustomToast();
   const [quantity, setQuantity] = useState(1);
   const [buyerWallet, setBuyerWallet] = useState("");
   const [recording, setRecording] = useState(false);
   const [recorded, setRecorded] = useState(false);
+  const [txPhase, setTxPhase] = useState<"idle" | "pending" | "confirming" | "recorded" | "failed">("idle");
 
   const contractAddress = import.meta.env["VITE_FUNDRAISER_CONTRACT_ADDRESS"] as string | undefined;
 
@@ -79,9 +80,34 @@ function WalletPurchase({ campaign }: { campaign: FundraiserCampaign }) {
   }, [address]);
 
   useEffect(() => {
+    if (writeError) {
+      setTxPhase("failed");
+      const msg = writeError.message?.split("\n")[0] ?? "Transaction failed";
+      showToast(`Purchase failed: ${msg}`, "error");
+    }
+  }, [writeError, showToast]);
+
+  useEffect(() => {
+    if (isPending) {
+      setTxPhase("pending");
+      showToast("Waiting for transaction confirmation…", "info");
+    }
+  }, [isPending, showToast]);
+
+  useEffect(() => {
+    if (isConfirming && txHash && txPhase !== "confirming") {
+      setTxPhase("confirming");
+      showToast(`Transaction confirmed! ${txHash.slice(0, 10)}…`, "info");
+    }
+  }, [isConfirming, txHash, txPhase, showToast]);
+
+  useEffect(() => {
     if (isSuccess && txHash && !recorded) {
       setRecorded(true);
       setRecording(true);
+      setTxPhase("recorded");
+      showToast("NFT minted on-chain! Recording purchase…", "info");
+      
       fetch(`/api/fundraisers/${campaign.id}/record-crypto-purchase`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -96,26 +122,29 @@ function WalletPurchase({ campaign }: { campaign: FundraiserCampaign }) {
       })
         .then(async (res) => {
           if (res.ok) {
-            toast({
-              title: "Purchase confirmed!",
-              description: `${quantity} edition${quantity > 1 ? "s" : ""} minted to your wallet.`,
-            });
+            showToast(
+              `Successfully purchased ${quantity} edition${quantity > 1 ? "s" : ""}! NFT sent to your wallet.`,
+              "success"
+            );
           } else {
             const body = await res.json().catch(() => ({}));
-            toast({
-              title: "Minted on-chain",
-              description: body?.error ?? "Could not update records — the NFT is in your wallet.",
-              variant: "destructive",
-            });
+            showToast(
+              `NFT minted but records failed: ${body?.error ?? "Unknown error"}. The NFT is in your wallet.`,
+              "error",
+              0
+            );
           }
         })
-        .catch(() => toast({
-          title: "Minted on-chain",
-          description: "The NFT was minted. We'll update our records shortly.",
-        }))
+        .catch((err) => {
+          showToast(
+            `NFT minted on-chain but records sync failed. Transaction: ${txHash.slice(0, 10)}…`,
+            "error",
+            0
+          );
+        })
         .finally(() => setRecording(false));
     }
-  }, [isSuccess, txHash, recorded, address, buyerWallet, quantity, campaign]);
+  }, [isSuccess, txHash, recorded, address, buyerWallet, quantity, campaign, showToast]);
 
   if (!campaign.priceMatic) {
     return (
