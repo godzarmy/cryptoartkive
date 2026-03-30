@@ -460,7 +460,7 @@ export default function RegisterArtwork() {
       };
       await createMutation.mutateAsync({ data: payload });
       toast({ title: "Registration Successful", description: "Artwork added to the immutable archive." });
-      setLocation("/");
+      setLocation("/collection");
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : "An error occurred";
       toast({ title: "Registration Failed", description: msg, variant: "destructive" });
@@ -658,7 +658,7 @@ export default function RegisterArtwork() {
               )}
               <div className="flex gap-3">
                 <button
-                  onClick={() => setLocation("/")}
+                  onClick={() => setLocation("/collection")}
                   className="flex-1 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all"
                 >
                   View Collection

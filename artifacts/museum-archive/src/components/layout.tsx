@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown } from "lucide-react";
+import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, Home } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
@@ -7,13 +7,13 @@ import { useAuth } from "../contexts/auth-context";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
 
 const PUBLIC_NAV = [
-  { href: "/", label: "Collection", icon: Library },
+  { href: "/collection", label: "Collection", icon: Library },
   { href: "/loans", label: "Active Loans", icon: History },
   { href: "/store", label: "NFT Store", icon: ShoppingBag },
 ];
 
 const CURATOR_NAV = [
-  { href: "/", label: "Collection", icon: Library },
+  { href: "/collection", label: "Collection", icon: Library },
   { href: "/register", label: "Register Artifact", icon: PlusCircle },
   { href: "/loans", label: "Active Loans", icon: History },
   { href: "/fundraising", label: "Fundraising", icon: Megaphone },
@@ -138,11 +138,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
         className="flex w-72 flex-shrink-0 fixed inset-y-0 left-0 z-50 flex-col border-r border-border bg-background/50 backdrop-blur-xl"
       >
         {/* Logo */}
-        <div className="p-8 flex flex-col items-center border-b border-border/50">
-          <div className="w-44 h-44 flex items-center justify-center">
-            <LogoCanvas />
+        <Link href="/" className="block">
+          <div className="p-8 flex flex-col items-center border-b border-border/50 hover:bg-white/[0.02] transition-colors cursor-pointer">
+            <div className="w-44 h-44 flex items-center justify-center">
+              <LogoCanvas />
+            </div>
           </div>
-        </div>
+        </Link>
 
         {/* Nav */}
         <nav className="flex-1 py-8 px-4 space-y-2 overflow-y-auto">

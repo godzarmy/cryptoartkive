@@ -52,6 +52,13 @@ museum-archive/
 - `CreateArtifactRequest` OpenAPI spec expanded to include all 29 extended fields (`sha256Hash`, `imageCid`, `metadataCid`, `visibility`, `accessionDate`, and all 24 preservation metadata fields). Regenerated Zod + React Query schemas via Orval.
 - `handleRouteError` now detects PostgreSQL unique constraint violations (code `23505`) and returns a user-friendly `409 Conflict` with message "An artifact with this inventory number already exists." instead of a generic 500.
 
+## Landing Page & Navigation
+
+- **Landing page** at `/` — Full-screen marketing page (no sidebar) with hero section, feature cards, "How It Works" steps, and CTA. Uses framer-motion scroll animations.
+- **Collection** moved from `/` to `/collection` — All internal links updated (sidebar nav, register redirect, reset-password redirect).
+- **Sidebar logo** links back to landing page (`/`).
+- **Routes**: `/` (Landing), `/collection` (Collection), `/register`, `/artifact/:id`, `/artifact/:id/certificate`, `/loans`, `/loans/new`, `/fundraising`, `/fundraising/new`, `/store`, `/store/:id`, `/reset-password`.
+
 ## Private Artifact Mode (Task #5 — Complete)
 
 - `artifacts.visibility` column (text, default `"public"`) added to DB schema via Drizzle push

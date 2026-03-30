@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter, useRoute } from "wouter";
+import { Switch, Route, Router as WouterRouter, useRoute, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import { Toaster } from "@/components/ui/toaster";
@@ -7,6 +7,7 @@ import { Layout } from "./components/layout";
 import { wagmiConfig } from "./lib/wagmi";
 import { AuthProvider } from "./contexts/auth-context";
 import { ToastProvider } from "./contexts/toast-context";
+import Landing from "./pages/landing";
 import Collection from "./pages/collection";
 import RegisterArtwork from "./pages/register";
 import ArtifactDetail from "./pages/artifact-detail";
@@ -17,6 +18,7 @@ import Fundraising from "./pages/fundraising";
 import FundraisingNew from "./pages/fundraising-new";
 import Store from "./pages/store";
 import StoreDetail from "./pages/store-detail";
+import ResetPassword from "./pages/reset-password";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient();
@@ -25,7 +27,7 @@ function LayoutedRoutes() {
   return (
     <Layout>
       <Switch>
-        <Route path="/" component={Collection} />
+        <Route path="/collection" component={Collection} />
         <Route path="/register" component={RegisterArtwork} />
         <Route path="/artifact/:id" component={ArtifactDetail} />
         <Route path="/loans" component={Loans} />
@@ -34,6 +36,7 @@ function LayoutedRoutes() {
         <Route path="/fundraising/new" component={FundraisingNew} />
         <Route path="/store" component={Store} />
         <Route path="/store/:id" component={StoreDetail} />
+        <Route path="/reset-password" component={ResetPassword} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
@@ -42,7 +45,9 @@ function LayoutedRoutes() {
 
 function Router() {
   const [isCertificate] = useRoute("/artifact/:id/certificate");
+  const [isLanding] = useRoute("/");
   if (isCertificate) return <CertificatePrint />;
+  if (isLanding) return <Landing />;
   return <LayoutedRoutes />;
 }
 

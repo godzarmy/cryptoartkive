@@ -41,7 +41,7 @@ export default function ResetPassword() {
       const data = (await res.json()) as { success: boolean; error?: string };
       if (data.success) {
         setDone(true);
-        setTimeout(() => navigate("/"), 3000);
+        setTimeout(() => navigate("/collection"), 3000);
       } else {
         setError(data.error ?? "Something went wrong. Please try again.");
       }
