@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { artifactsTable, provenanceTable } from "@workspace/db/schema";
-import { eq, and, or, ilike, sql, inArray } from "drizzle-orm";
+import { loansTable } from "@workspace/db/schema";
+import { fundraiserCampaignsTable, fundraiserPurchasesTable } from "@workspace/db/schema";
+import { eq, and, or, ilike, sql, inArray, count, sum, isNotNull, desc } from "drizzle-orm";
 import {
   CreateArtifactBody,
   UpdateArtifactBody,
@@ -293,6 +295,99 @@ function buildLinkedArtMetadata(
 
   return base;
 }
+
+router.get("/stats/dashboard", async (req, res) => {
+  try {
+    const [artifactStats] = await db
+      .select({
+        totalArtifacts: sql<number>`count(*)::int`,
+        minted: sql<number>`count(*) filter (where ${artifactsTable.tokenId} is not null)::int`,
+        onLoan: sql<number>`count(*) filter (where ${artifactsTable.onLoan} = true)::int`,
+        publicCount: sql<number>`count(*) filter (where ${artifactsTable.visibility} = 'public')::int`,
+      })
+      .from(artifactsTable);
+
+    const [provenanceStats] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(provenanceTable);
+
+    const [loanStats] = await db
+      .select({
+        totalLoans: sql<number>`count(*)::int`,
+        activeLoans: sql<number>`count(*) filter (where ${loansTable.status} = 'active')::int`,
+      })
+      .from(loansTable);
+
+    const [campaignStats] = await db
+      .select({
+        totalCampaigns: sql<number>`count(*)::int`,
+        totalEditionsSold: sql<number>`coalesce(sum(${fundraiserCampaignsTable.soldCount}), 0)::int`,
+      })
+      .from(fundraiserCampaignsTable);
+
+    const [purchaseStats] = await db
+      .select({ totalPurchases: sql<number>`count(*)::int` })
+      .from(fundraiserPurchasesTable);
+
+    const classificationBreakdown = await db
+      .select({
+        classification: artifactsTable.classification,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(artifactsTable)
+      .where(eq(artifactsTable.visibility, "public"))
+      .groupBy(artifactsTable.classification)
+      .orderBy(desc(sql`count(*)`));
+
+    const recentProvenance = await db
+      .select({
+        id: provenanceTable.id,
+        eventType: provenanceTable.eventType,
+        description: provenanceTable.description,
+        createdAt: provenanceTable.createdAt,
+        artifactId: provenanceTable.artifactId,
+        artifactTitle: artifactsTable.title,
+      })
+      .from(provenanceTable)
+      .leftJoin(artifactsTable, eq(provenanceTable.artifactId, artifactsTable.id))
+      .orderBy(desc(provenanceTable.createdAt))
+      .limit(10);
+
+    res.json({
+      artifacts: {
+        total: artifactStats.totalArtifacts,
+        public: artifactStats.publicCount,
+        minted: artifactStats.minted,
+        onLoan: artifactStats.onLoan,
+        unminted: artifactStats.publicCount - artifactStats.minted,
+      },
+      provenance: {
+        totalEvents: provenanceStats.total,
+      },
+      loans: {
+        total: loanStats.totalLoans,
+        active: loanStats.activeLoans,
+        concluded: loanStats.totalLoans - loanStats.activeLoans,
+      },
+      fundraising: {
+        campaigns: campaignStats.totalCampaigns,
+        editionsSold: campaignStats.totalEditionsSold,
+        purchases: purchaseStats.totalPurchases,
+      },
+      classificationBreakdown,
+      recentProvenance: recentProvenance.map((e) => ({
+        id: e.id,
+        eventType: e.eventType,
+        description: e.description,
+        createdAt: e.createdAt,
+        artifactId: e.artifactId,
+        artifactTitle: e.artifactTitle,
+      })),
+    });
+  } catch (err) {
+    return handleRouteError(err, res, req.log, "Error fetching dashboard stats");
+  }
+});
 
 router.get("/artifacts", async (req, res) => {
   try {
