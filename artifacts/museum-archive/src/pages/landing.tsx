@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Shield, Link2, Landmark, ArrowRight, Fingerprint, Globe, Scale, ExternalLink } from "lucide-react";
+import { Shield, Link2, Landmark, ArrowRight, Fingerprint, Globe, Scale, ExternalLink, Film } from "lucide-react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
 import heroBgImage from "@assets/Screenshot_2026-03-30_at_2.41.24_PM_1774896302263.png";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
@@ -289,15 +289,22 @@ export default function Landing() {
             <span className="text-border">|</span>
             <span>Blockchain Provenance for Cultural Heritage</span>
           </div>
-          <a
-            href={`${POLYGONSCAN_BASE}/address/${CONTRACT_ADDRESS}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 hover:text-primary transition-colors"
-          >
-            <ExternalLink className="w-3 h-3" />
-            View Smart Contract
-          </a>
+          <div className="flex items-center gap-4">
+            <Link href="/video" className="flex items-center gap-1.5 hover:text-primary transition-colors">
+              <Film className="w-3 h-3" />
+              Pitch Video
+            </Link>
+            <span className="text-border">|</span>
+            <a
+              href={`${POLYGONSCAN_BASE}/address/${CONTRACT_ADDRESS}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 hover:text-primary transition-colors"
+            >
+              <ExternalLink className="w-3 h-3" />
+              View Smart Contract
+            </a>
+          </div>
         </div>
       </footer>
     </div>

@@ -21,6 +21,7 @@ import Store from "./pages/store";
 import StoreDetail from "./pages/store-detail";
 import ResetPassword from "./pages/reset-password";
 import NotFound from "./pages/not-found";
+import Video from "./pages/video";
 
 const queryClient = new QueryClient();
 
@@ -48,8 +49,10 @@ function LayoutedRoutes() {
 function Router() {
   const [isCertificate] = useRoute("/artifact/:id/certificate");
   const [isLanding] = useRoute("/");
+  const [isVideo] = useRoute("/video");
   if (isCertificate) return <CertificatePrint />;
   if (isLanding) return <Landing />;
+  if (isVideo) return <Video />;
   return <LayoutedRoutes />;
 }
 
