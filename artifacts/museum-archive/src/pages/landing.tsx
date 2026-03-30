@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Shield, Link2, Landmark, ArrowRight, Fingerprint, Globe, Scale, ExternalLink } from "lucide-react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
+import heroBgImage from "@assets/Screenshot_2026-03-30_at_2.41.24_PM_1774896302263.png";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
 
 const FEATURES = [
@@ -51,6 +52,19 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div
+            className="w-full h-full max-w-[1400px] max-h-[900px]"
+            style={{
+              backgroundImage: `url(${heroBgImage})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              opacity: 0.65,
+              maskImage: "radial-gradient(ellipse 70% 65% at center, black 30%, transparent 75%)",
+              WebkitMaskImage: "radial-gradient(ellipse 70% 65% at center, black 30%, transparent 75%)",
+            }}
+          />
+        </div>
         <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full bg-primary/[0.03] blur-[120px]" />
         <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-primary/[0.02] blur-[100px]" />
       </div>
