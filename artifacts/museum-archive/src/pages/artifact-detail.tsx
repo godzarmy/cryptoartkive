@@ -232,6 +232,7 @@ export default function ArtifactDetail() {
               src={artifact.imageUrl || "https://images.unsplash.com/photo-1572949645841-094f3a9c4c94?w=1200&q=80"}
               alt={artifact.title}
               className="w-full aspect-[4/3] object-cover opacity-90"
+              onError={(e) => { (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1572949645841-094f3a9c4c94?w=1200&q=80"; }}
             />
             <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
           </motion.div>
