@@ -147,12 +147,6 @@ function CampaignCard({ campaign, curatorToken, onRefresh }: {
               <span className="font-semibold text-foreground">{campaign.priceMatic}</span>
             </div>
           )}
-          {campaign.priceToken && (
-            <div>
-              <span className="text-muted-foreground">MUSE </span>
-              <span className="font-semibold text-amber-400">{campaign.priceToken}</span>
-            </div>
-          )}
         </div>
 
         {/* Proceeds estimate */}

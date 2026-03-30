@@ -49,12 +49,6 @@ function PriceDisplay({ campaign }: { campaign: FundraiserCampaign }) {
           <div className="text-xs text-muted-foreground mt-0.5">MATIC / edition</div>
         </div>
       )}
-      {campaign.priceToken && (
-        <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl px-5 py-3 text-center">
-          <div className="text-2xl font-bold text-amber-400">{campaign.priceToken}</div>
-          <div className="text-xs text-muted-foreground mt-0.5">MUSE / edition</div>
-        </div>
-      )}
     </div>
   );
 }
@@ -531,16 +525,6 @@ export default function StoreDetail() {
                 </div>
               )}
 
-              {/* Buy with MUSE Token */}
-              {campaign.priceToken && (
-                <div className="border border-border rounded-xl p-4 space-y-3 bg-amber-500/5">
-                  <div className="flex items-center gap-2">
-                    <Coins className="w-4 h-4 text-amber-400" />
-                    <h3 className="text-sm font-semibold">Buy with MUSE Token</h3>
-                  </div>
-                  <TokenPurchase campaign={campaign} />
-                </div>
-              )}
             </div>
           )}
         </div>

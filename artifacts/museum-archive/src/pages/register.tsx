@@ -261,7 +261,7 @@ export default function RegisterArtwork() {
       toast({ title: "Validation errors", description: "Resolve all errors before importing.", variant: "destructive" });
       return;
     }
-    const nv = (v: string | null) => v || undefined;
+    const nv = (v: string | null | undefined): string | null | undefined => v || undefined;
     const apiRows: CreateArtifactRequest[] = serverValidation.rows.map(r => ({
       inventoryNumber: r.inventoryNumber,
       title: r.title,
@@ -402,33 +402,15 @@ export default function RegisterArtwork() {
     try {
       const result = await ingestMutation.mutateAsync({
         data: {
-          ...formData,
+          inventoryNumber: formData.inventoryNumber,
+          title: formData.title,
+          artist: formData.artist,
+          dateDisplay: formData.dateDisplay,
+          classification: formData.classification,
+          medium: formData.medium || undefined,
+          dimensions: formData.dimensions || undefined,
+          imageUrl: formData.imageUrl || undefined,
           imageBase64: imageBase64 || undefined,
-          accessionDate: formData.accessionDate || undefined,
-          acquisitionMethod: formData.acquisitionMethod || undefined,
-          donorSource: formData.donorSource || undefined,
-          creditLine: formData.creditLine || undefined,
-          copyrightStatus: formData.copyrightStatus || undefined,
-          licensingAgreements: formData.licensingAgreements || undefined,
-          masterFileFormat: formData.masterFileFormat || undefined,
-          codecBitrate: formData.codecBitrate || undefined,
-          resolutionAspectRatio: formData.resolutionAspectRatio || undefined,
-          frameRate: formData.frameRate || undefined,
-          audioFormat: formData.audioFormat || undefined,
-          osRequirements: formData.osRequirements || undefined,
-          softwareDependencies: formData.softwareDependencies || undefined,
-          hardwareSpecs: formData.hardwareSpecs || undefined,
-          artistIntent: formData.artistIntent || undefined,
-          installationRequirements: formData.installationRequirements || undefined,
-          equipmentList: formData.equipmentList || undefined,
-          interactivityDescription: formData.interactivityDescription || undefined,
-          spaceRequirements: formData.spaceRequirements || undefined,
-          conditionReport: formData.conditionReport || undefined,
-          obsolescenceRisk: formData.obsolescenceRisk || undefined,
-          migrationHistory: formData.migrationHistory || undefined,
-          emulationStrategy: formData.emulationStrategy || undefined,
-          mediaLifeExpectancy: formData.mediaLifeExpectancy || undefined,
-          backupStorageLocation: formData.backupStorageLocation || undefined,
         }
       });
       setIngestResult(result as IngestResult);
