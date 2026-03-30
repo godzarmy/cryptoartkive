@@ -109,6 +109,19 @@ museum-archive/
   - SOP Section 12 added: full environment variable reference table for backend + frontend
 - **Environment variables needed for full on-chain support**: `FUNDRAISER_CONTRACT_ADDRESS`, `BACKEND_SIGNER_PRIVATE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `VITE_FUNDRAISER_CONTRACT_ADDRESS` (frontend), `MUSEUM_TOKEN_ADDRESS` (backend MUSE token), `VITE_MUSEUM_TOKEN_ADDRESS` (frontend MUSE token)
 
+## Analytics Dashboard
+
+- **Route**: `/dashboard` — Real-time overview of the registry
+- **API endpoint**: `GET /api/stats/dashboard` — Aggregated stats (public-only, no auth required)
+  - Artifact counts (total, public, minted, on-loan, unminted)
+  - Provenance event totals (scoped to public artifacts)
+  - Loan stats (total, active, concluded)
+  - Fundraising stats (campaigns, editions sold, purchases)
+  - Classification breakdown (group-by with counts)
+  - Recent provenance activity (last 10 events, public artifacts only)
+- All 7 DB queries run in parallel via `Promise.all` for performance
+- Sidebar nav updated: Dashboard link added for both public and curator views
+
 ## API Routes (`/api`)
 
 - `GET /api/healthz` — Health check

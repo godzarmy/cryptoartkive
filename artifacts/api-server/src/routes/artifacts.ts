@@ -298,60 +298,65 @@ function buildLinkedArtMetadata(
 
 router.get("/stats/dashboard", async (req, res) => {
   try {
-    const [artifactStats] = await db
-      .select({
-        totalArtifacts: sql<number>`count(*)::int`,
-        minted: sql<number>`count(*) filter (where ${artifactsTable.tokenId} is not null)::int`,
-        onLoan: sql<number>`count(*) filter (where ${artifactsTable.onLoan} = true)::int`,
-        publicCount: sql<number>`count(*) filter (where ${artifactsTable.visibility} = 'public')::int`,
-      })
-      .from(artifactsTable);
-
-    const [provenanceStats] = await db
-      .select({ total: sql<number>`count(*)::int` })
-      .from(provenanceTable);
-
-    const [loanStats] = await db
-      .select({
-        totalLoans: sql<number>`count(*)::int`,
-        activeLoans: sql<number>`count(*) filter (where ${loansTable.status} = 'active')::int`,
-      })
-      .from(loansTable);
-
-    const [campaignStats] = await db
-      .select({
-        totalCampaigns: sql<number>`count(*)::int`,
-        totalEditionsSold: sql<number>`coalesce(sum(${fundraiserCampaignsTable.soldCount}), 0)::int`,
-      })
-      .from(fundraiserCampaignsTable);
-
-    const [purchaseStats] = await db
-      .select({ totalPurchases: sql<number>`count(*)::int` })
-      .from(fundraiserPurchasesTable);
-
-    const classificationBreakdown = await db
-      .select({
-        classification: artifactsTable.classification,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(artifactsTable)
-      .where(eq(artifactsTable.visibility, "public"))
-      .groupBy(artifactsTable.classification)
-      .orderBy(desc(sql`count(*)`));
-
-    const recentProvenance = await db
-      .select({
-        id: provenanceTable.id,
-        eventType: provenanceTable.eventType,
-        description: provenanceTable.description,
-        createdAt: provenanceTable.createdAt,
-        artifactId: provenanceTable.artifactId,
-        artifactTitle: artifactsTable.title,
-      })
-      .from(provenanceTable)
-      .leftJoin(artifactsTable, eq(provenanceTable.artifactId, artifactsTable.id))
-      .orderBy(desc(provenanceTable.createdAt))
-      .limit(10);
+    const [
+      [artifactStats],
+      [provenanceStats],
+      [loanStats],
+      [campaignStats],
+      [purchaseStats],
+      classificationBreakdown,
+      recentProvenance,
+    ] = await Promise.all([
+      db
+        .select({
+          totalArtifacts: sql<number>`count(*)::int`,
+          minted: sql<number>`count(*) filter (where ${artifactsTable.tokenId} is not null and ${artifactsTable.visibility} = 'public')::int`,
+          onLoan: sql<number>`count(*) filter (where ${artifactsTable.onLoan} = true and ${artifactsTable.visibility} = 'public')::int`,
+          publicCount: sql<number>`count(*) filter (where ${artifactsTable.visibility} = 'public')::int`,
+        })
+        .from(artifactsTable),
+      db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(provenanceTable)
+        .innerJoin(artifactsTable, and(eq(provenanceTable.artifactId, artifactsTable.id), eq(artifactsTable.visibility, sql`'public'`))),
+      db
+        .select({
+          totalLoans: sql<number>`count(*)::int`,
+          activeLoans: sql<number>`count(*) filter (where ${loansTable.status} = 'active')::int`,
+        })
+        .from(loansTable),
+      db
+        .select({
+          totalCampaigns: sql<number>`count(*)::int`,
+          totalEditionsSold: sql<number>`coalesce(sum(${fundraiserCampaignsTable.soldCount}), 0)::int`,
+        })
+        .from(fundraiserCampaignsTable),
+      db
+        .select({ totalPurchases: sql<number>`count(*)::int` })
+        .from(fundraiserPurchasesTable),
+      db
+        .select({
+          classification: artifactsTable.classification,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(artifactsTable)
+        .where(eq(artifactsTable.visibility, "public"))
+        .groupBy(artifactsTable.classification)
+        .orderBy(desc(sql`count(*)`)),
+      db
+        .select({
+          id: provenanceTable.id,
+          eventType: provenanceTable.eventType,
+          description: provenanceTable.description,
+          createdAt: provenanceTable.createdAt,
+          artifactId: provenanceTable.artifactId,
+          artifactTitle: artifactsTable.title,
+        })
+        .from(provenanceTable)
+        .innerJoin(artifactsTable, and(eq(provenanceTable.artifactId, artifactsTable.id), eq(artifactsTable.visibility, sql`'public'`)))
+        .orderBy(desc(provenanceTable.createdAt))
+        .limit(10),
+    ]);
 
     res.json({
       artifacts: {

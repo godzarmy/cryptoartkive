@@ -8,6 +8,7 @@ import { wagmiConfig } from "./lib/wagmi";
 import { AuthProvider } from "./contexts/auth-context";
 import { ToastProvider } from "./contexts/toast-context";
 import Landing from "./pages/landing";
+import Dashboard from "./pages/dashboard";
 import Collection from "./pages/collection";
 import RegisterArtwork from "./pages/register";
 import ArtifactDetail from "./pages/artifact-detail";
@@ -27,6 +28,7 @@ function LayoutedRoutes() {
   return (
     <Layout>
       <Switch>
+        <Route path="/dashboard" component={Dashboard} />
         <Route path="/collection" component={Collection} />
         <Route path="/register" component={RegisterArtwork} />
         <Route path="/artifact/:id" component={ArtifactDetail} />
