@@ -160,7 +160,7 @@ export default function CryptoArtkiveVideo() {
               ].map((item, idx) => (
                 <motion.div 
                   key={idx}
-                  className="flex items-center gap-6 p-6 border border-white/10 rounded-lg bg-black/40 backdrop-blur-sm"
+                  className="flex items-center gap-6 p-6 border border-white/10 rounded-lg bg-black/85 backdrop-blur-sm"
                   initial={{ opacity: 0, x: -30 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 1 + (idx * 0.2), duration: 0.6 }}
@@ -266,7 +266,7 @@ export default function CryptoArtkiveVideo() {
             <div className="flex flex-row items-center justify-center gap-8 w-full">
               {/* Institution A */}
               <motion.div 
-                className="flex-1 bg-black/60 border border-white/10 p-8 rounded-xl backdrop-blur-md text-center"
+                className="flex-1 bg-black/90 border border-white/10 p-8 rounded-xl backdrop-blur-md text-center"
                 initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.8 }}
               >
                 <div className="w-16 h-16 mx-auto mb-4 bg-white/5 rounded-full flex items-center justify-center text-2xl font-['Playfair_Display'] italic">L</div>
@@ -287,7 +287,7 @@ export default function CryptoArtkiveVideo() {
 
               {/* Institution B */}
               <motion.div 
-                className="flex-1 bg-black/60 border border-[#D4AF37]/40 p-8 rounded-xl backdrop-blur-md text-center relative overflow-hidden"
+                className="flex-1 bg-black/90 border border-[#D4AF37]/40 p-8 rounded-xl backdrop-blur-md text-center relative overflow-hidden"
                 initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.0 }}
               >
                 <motion.div 
