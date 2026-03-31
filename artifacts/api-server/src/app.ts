@@ -55,7 +55,7 @@ app.use(
       }
       if (allowedOrigins.length === 0) return cb(null, true);
       const isAllowed =
-        allowedOrigins.some((o) => origin.startsWith(o)) ||
+        allowedOrigins.some((o) => origin === o) ||
         /\.replit\.dev(:\d+)?$/.test(origin) ||
         /\.replit\.app(:\d+)?$/.test(origin) ||
         origin === "http://localhost:23671" ||
