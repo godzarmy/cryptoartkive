@@ -1157,4 +1157,21 @@ router.post("/artifacts/:id/relay-mint", async (req, res) => {
   }
 });
 
+router.delete("/artifacts/:id", async (req, res) => {
+  try {
+    const id = parseIntParam(req.params.id, "id");
+    if (id === null) return res.status(400).json({ error: "Invalid id" });
+    await db.delete(provenanceTable).where(eq(provenanceTable.artifactId, id));
+    await db.delete(loansTable).where(eq(loansTable.artifactId, id));
+    const deleted = await db
+      .delete(artifactsTable)
+      .where(eq(artifactsTable.id, id))
+      .returning({ id: artifactsTable.id });
+    if (deleted.length === 0) return res.status(404).json({ error: "Artifact not found" });
+    res.status(204).end();
+  } catch (err) {
+    return handleRouteError(err, res, req.log, "Error deleting artifact");
+  }
+});
+
 export default router;
