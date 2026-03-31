@@ -133,7 +133,7 @@ export default function Landing() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.6 }}
-          className="mt-10 flex flex-col sm:flex-row gap-4"
+          className="mt-10 flex flex-col sm:flex-row gap-4 flex-wrap"
         >
           <Link href="/collection">
             <button className="group px-8 py-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:brightness-110 transition-all duration-200 flex items-center gap-2">
@@ -144,6 +144,12 @@ export default function Landing() {
           <Link href="/store">
             <button className="px-8 py-3.5 rounded-lg border border-border text-foreground font-semibold text-base hover:bg-white/5 transition-all duration-200">
               NFT Store
+            </button>
+          </Link>
+          <Link href="/about">
+            <button className="flex items-center gap-2 px-8 py-3.5 rounded-lg border border-primary/40 text-primary font-semibold text-base hover:bg-primary/10 transition-all duration-200">
+              <Building2 className="w-4 h-4" />
+              Partner With Us
             </button>
           </Link>
         </motion.div>
@@ -272,12 +278,20 @@ export default function Landing() {
             Join the next generation of cultural institutions using blockchain
             technology to protect and share their heritage.
           </p>
-          <Link href="/dashboard">
-            <button className="group px-8 py-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:brightness-110 transition-all duration-200 flex items-center gap-2 mx-auto">
-              Enter the Archive
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </Link>
+          <div className="flex items-center gap-4 justify-center flex-wrap">
+            <Link href="/dashboard">
+              <button className="group px-8 py-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:brightness-110 transition-all duration-200 flex items-center gap-2">
+                Enter the Archive
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+            </Link>
+            <Link href="/about">
+              <button className="group px-8 py-3.5 rounded-lg border border-primary/40 text-primary font-semibold text-base hover:bg-primary/10 transition-all duration-200 flex items-center gap-2">
+                <Building2 className="w-4 h-4" />
+                Partner With Us
+              </button>
+            </Link>
+          </div>
         </motion.div>
       </section>
 

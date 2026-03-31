@@ -42,9 +42,11 @@ const WHY_ITEMS = [
 
 const TECH_ITEMS = [
   { icon: Link2, label: "Polygon Amoy", sublabel: "ERC-721 smart contracts" },
-  { icon: Globe, sublabel: "Decentralized metadata", label: "IPFS / Pinata" },
-  { icon: Fingerprint, sublabel: "Cryptographic fingerprinting", label: "SHA-256" },
-  { icon: Coins, sublabel: "Institutional utility token", label: "MUSE ERC-20" },
+  { icon: Globe, label: "IPFS / Pinata", sublabel: "Decentralized metadata" },
+  { icon: Fingerprint, label: "SHA-256", sublabel: "Cryptographic fingerprinting" },
+  { icon: Coins, label: "MUSE ERC-20", sublabel: "Institutional utility token" },
+  { icon: Shield, label: "Stripe", sublabel: "Payment & subscription processing" },
+  { icon: Building2, label: "PostgreSQL / Drizzle ORM", sublabel: "Institutional data layer" },
 ];
 
 export default function About() {
