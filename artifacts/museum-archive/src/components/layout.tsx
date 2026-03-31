@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, LayoutDashboard, BookOpen, Coins } from "lucide-react";
+import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, LayoutDashboard, BookOpen, Coins, Scale } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
@@ -13,6 +13,7 @@ const PUBLIC_NAV = [
   { href: "/store", label: "NFT Store", icon: ShoppingBag },
   { href: "/muse", label: "MUSE Token", icon: Coins },
   { href: "/guide", label: "User Guide", icon: BookOpen },
+  { href: "/terms", label: "Terms of Service", icon: Scale },
 ];
 
 const CURATOR_NAV = [
@@ -24,6 +25,7 @@ const CURATOR_NAV = [
   { href: "/store", label: "NFT Store", icon: ShoppingBag },
   { href: "/muse", label: "MUSE Token", icon: Coins },
   { href: "/guide", label: "User Guide", icon: BookOpen },
+  { href: "/terms", label: "Terms of Service", icon: Scale },
 ];
 
 const EXPLORER_URL = `${POLYGONSCAN_BASE}/address/${CONTRACT_ADDRESS}`;

@@ -298,6 +298,11 @@ export default function Landing() {
               User Guide
             </Link>
             <span className="text-border">|</span>
+            <Link href="/terms" className="flex items-center gap-1.5 hover:text-primary transition-colors">
+              <Scale className="w-3 h-3" />
+              Terms of Service
+            </Link>
+            <span className="text-border">|</span>
             <Link href="/video" className="flex items-center gap-1.5 hover:text-primary transition-colors">
               <Film className="w-3 h-3" />
               Pitch Video
