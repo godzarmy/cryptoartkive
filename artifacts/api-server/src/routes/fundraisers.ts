@@ -2,10 +2,61 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import { fundraiserCampaignsTable, fundraiserPurchasesTable } from "@workspace/db/schema";
 import { eq, sql, and } from "drizzle-orm";
+import { z } from "zod";
 import { logger } from "../lib/logger";
 import { parseIntParam, handleRouteError } from "./utils";
+import { verifyOnChainMint } from "./verify-onchain";
 
 const router: IRouter = Router();
+
+const CreateFundraiserBody = z.object({
+  title: z.string().min(1),
+  description: z.string().nullish(),
+  imageCid: z.string().nullish(),
+  imageUrl: z.string().nullish(),
+  metadataCid: z.string().nullish(),
+  editionSize: z.number().int().min(1),
+  priceUsd: z.string().nullish(),
+  priceMatic: z.string().nullish(),
+  priceToken: z.string().nullish(),
+  recipientWallet: z.string().nullish(),
+});
+
+const RecordCryptoPurchaseBody = z.object({
+  buyerWallet: z.string().min(1),
+  txHash: z.string().min(1),
+  quantity: z.number().int().min(1),
+  amountMatic: z.string().optional(),
+});
+
+const RecordTokenPurchaseBody = z.object({
+  buyerWallet: z.string().min(1),
+  txHash: z.string().min(1),
+  quantity: z.number().int().min(1),
+  amountMatic: z.string().optional(),
+});
+
+const CreateStripeCheckoutBody = z.object({
+  buyerWallet: z.string().nullish(),
+  buyerEmail: z.string().nullish(),
+  quantity: z.number().int().min(1),
+});
+
+const PatchFundraiserBody = z.object({
+  title: z.string().min(1).optional(),
+  description: z.string().nullish(),
+  imageCid: z.string().nullish(),
+  imageUrl: z.string().nullish(),
+  metadataCid: z.string().nullish(),
+  priceUsd: z.string().nullish(),
+  priceMatic: z.string().nullish(),
+  priceToken: z.string().nullish(),
+  recipientWallet: z.string().nullish(),
+  contractCampaignId: z.number().int().min(0).nullish(),
+  contractAddress: z.string().nullish(),
+  editionSize: z.number().int().min(1).optional(),
+  status: z.enum(["active", "paused", "sold_out", "cancelled"]).optional(),
+}).strict();
 
 function mapCampaign(r: typeof fundraiserCampaignsTable.$inferSelect) {
   const sold = r.soldCount ?? 0;
@@ -48,62 +99,6 @@ function mapPurchase(r: typeof fundraiserPurchasesTable.$inferSelect) {
   };
 }
 
-interface CreateCampaignBody {
-  title: string;
-  description?: string | null;
-  imageCid?: string | null;
-  imageUrl?: string | null;
-  metadataCid?: string | null;
-  editionSize: number;
-  priceUsd?: string | null;
-  priceMatic?: string | null;
-  priceToken?: string | null;
-  recipientWallet?: string | null;
-}
-
-interface RecordCryptoPurchaseBody {
-  buyerWallet: string;
-  txHash: string;
-  quantity: number;
-  amountMatic?: string;
-}
-
-interface StripeCheckoutBody {
-  buyerWallet?: string | null;
-  buyerEmail?: string | null;
-  quantity: number;
-}
-
-function validateCreateCampaign(body: unknown): CreateCampaignBody {
-  if (!body || typeof body !== "object") throw new Error("Invalid request body");
-  const b = body as Record<string, unknown>;
-  if (!b["title"] || typeof b["title"] !== "string") throw new Error("title is required");
-  if (!b["editionSize"] || typeof b["editionSize"] !== "number" || b["editionSize"] < 1) {
-    throw new Error("editionSize must be a positive number");
-  }
-  return b as unknown as CreateCampaignBody;
-}
-
-function validateRecordCryptoPurchase(body: unknown): RecordCryptoPurchaseBody {
-  if (!body || typeof body !== "object") throw new Error("Invalid request body");
-  const b = body as Record<string, unknown>;
-  if (!b["buyerWallet"] || typeof b["buyerWallet"] !== "string") throw new Error("buyerWallet is required");
-  if (!b["txHash"] || typeof b["txHash"] !== "string") throw new Error("txHash is required");
-  if (!b["quantity"] || typeof b["quantity"] !== "number" || b["quantity"] < 1) {
-    throw new Error("quantity must be a positive number");
-  }
-  return b as unknown as RecordCryptoPurchaseBody;
-}
-
-function validateStripeCheckout(body: unknown): StripeCheckoutBody {
-  if (!body || typeof body !== "object") throw new Error("Invalid request body");
-  const b = body as Record<string, unknown>;
-  if (!b["quantity"] || typeof b["quantity"] !== "number" || b["quantity"] < 1) {
-    throw new Error("quantity must be a positive number");
-  }
-  return b as unknown as StripeCheckoutBody;
-}
-
 // ─── GET /fundraisers ─────────────────────────────────────────────────────────
 router.get("/fundraisers", async (req: Request, res: Response) => {
   try {
@@ -128,7 +123,7 @@ router.get("/fundraisers", async (req: Request, res: Response) => {
 // ─── POST /fundraisers (curator auth required via app.ts middleware) ───────────
 router.post("/fundraisers", async (req: Request, res: Response) => {
   try {
-    const body = validateCreateCampaign(req.body);
+    const body = CreateFundraiserBody.parse(req.body);
     const [campaign] = await db
       .insert(fundraiserCampaignsTable)
       .values({
@@ -177,32 +172,31 @@ router.patch("/fundraisers/:id", async (req: Request, res: Response) => {
   if (id === null) return;
 
   try {
-    const body = req.body as Record<string, unknown>;
+    const body = PatchFundraiserBody.parse(req.body);
     const updates: Partial<typeof fundraiserCampaignsTable.$inferInsert> = {};
 
-    if ("title" in body && typeof body["title"] === "string") updates.title = body["title"];
-    if ("description" in body) updates.description = body["description"] as string | null;
-    if ("imageCid" in body) updates.imageCid = body["imageCid"] as string | null;
-    if ("imageUrl" in body) updates.imageUrl = body["imageUrl"] as string | null;
-    if ("metadataCid" in body) updates.metadataCid = body["metadataCid"] as string | null;
-    if ("priceUsd" in body) updates.priceUsd = body["priceUsd"] as string | null;
-    if ("priceMatic" in body) updates.priceMatic = body["priceMatic"] as string | null;
-    if ("priceToken" in body) updates.priceToken = body["priceToken"] as string | null;
-    if ("recipientWallet" in body) updates.recipientWallet = body["recipientWallet"] as string | null;
-    if ("contractCampaignId" in body) {
-      const val = body["contractCampaignId"];
-      updates.contractCampaignId = val != null ? parseInt(String(val), 10) : null;
-    }
-    if ("contractAddress" in body) updates.contractAddress = body["contractAddress"] as string | null;
-    // Status values aligned with OpenAPI spec and generated client:
-    // active | paused | sold_out | cancelled
-    const VALID_STATUSES = ["active", "paused", "sold_out", "cancelled"];
-    if ("status" in body) {
-      if (!VALID_STATUSES.includes(body["status"] as string)) {
-        return res.status(400).json({ error: `Invalid status. Must be one of: ${VALID_STATUSES.join(", ")}` });
+    if (body.title !== undefined) updates.title = body.title;
+    if ("description" in body) updates.description = body.description ?? null;
+    if ("imageCid" in body) updates.imageCid = body.imageCid ?? null;
+    if ("imageUrl" in body) updates.imageUrl = body.imageUrl ?? null;
+    if ("metadataCid" in body) updates.metadataCid = body.metadataCid ?? null;
+    if ("priceUsd" in body) updates.priceUsd = body.priceUsd ?? null;
+    if ("priceMatic" in body) updates.priceMatic = body.priceMatic ?? null;
+    if ("priceToken" in body) updates.priceToken = body.priceToken ?? null;
+    if ("recipientWallet" in body) updates.recipientWallet = body.recipientWallet ?? null;
+    if ("contractCampaignId" in body) updates.contractCampaignId = body.contractCampaignId ?? null;
+    if ("contractAddress" in body) updates.contractAddress = body.contractAddress ?? null;
+    if (body.editionSize !== undefined) {
+      const [current] = await db
+        .select({ soldCount: fundraiserCampaignsTable.soldCount })
+        .from(fundraiserCampaignsTable)
+        .where(eq(fundraiserCampaignsTable.id, id));
+      if (current && body.editionSize < (current.soldCount ?? 0)) {
+        return res.status(400).json({ error: `editionSize cannot be less than current soldCount (${current.soldCount ?? 0})` });
       }
-      updates.status = body["status"] as string;
+      updates.editionSize = body.editionSize;
     }
+    if (body.status !== undefined) updates.status = body.status;
 
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ error: "No valid fields to update" });
@@ -356,7 +350,7 @@ router.post("/fundraisers/:id/record-crypto-purchase", async (req: Request, res:
   if (id === null) return;
 
   try {
-    const body = validateRecordCryptoPurchase(req.body);
+    const body = RecordCryptoPurchaseBody.parse(req.body);
 
     const [campaign] = await db
       .select()
@@ -378,10 +372,6 @@ router.post("/fundraisers/:id/record-crypto-purchase", async (req: Request, res:
     }
     // ── End idempotency check ────────────────────────────────────────────────
 
-    // ── On-chain verification (mandatory) ────────────────────────────────────
-    // record-crypto-purchase is only valid for on-chain purchases.
-    // Both contractAddress AND contractCampaignId must be set so we can verify
-    // the correct token ID was minted. Without them we cannot trust the txHash.
     const contractAddress = campaign.contractAddress ?? process.env["FUNDRAISER_CONTRACT_ADDRESS"];
 
     if (!contractAddress) {
@@ -396,99 +386,22 @@ router.post("/fundraisers/:id/record-crypto-purchase", async (req: Request, res:
       });
     }
 
-    {
-      try {
-        const { createPublicClient, http, parseAbi, decodeEventLog } = await import("viem");
-        const { polygon, polygonAmoy } = await import("viem/chains");
-        const chain = process.env["NODE_ENV"] === "production" ? polygon : polygonAmoy;
-        const publicClient = createPublicClient({ chain, transport: http() });
-
-        const receipt = await publicClient.getTransactionReceipt({
-          hash: body.txHash as `0x${string}`,
-        });
-
-        if (!receipt || receipt.status !== "success") {
-          return res.status(400).json({ error: "Transaction not found or failed on-chain" });
-        }
-
-        if (receipt.to?.toLowerCase() !== contractAddress.toLowerCase()) {
-          return res.status(400).json({ error: "Transaction does not target the fundraiser contract" });
-        }
-
-        // ERC-1155 uses TransferSingle and TransferBatch events for minting
-        // TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value)
-        // A mint has `from` == address(0)
-        const transferSingleAbi = parseAbi([
-          "event TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value)",
-        ]);
-        const transferBatchAbi = parseAbi([
-          "event TransferBatch(address indexed operator, address indexed from, address indexed to, uint256[] ids, uint256[] values)",
-        ]);
-
-        let verifiedAmount = 0;
-        let verifiedBuyer = "";
-        const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
-
-        // The on-chain campaign/token ID — only enforce if we know it
-        const expectedTokenId = campaign.contractCampaignId !== null && campaign.contractCampaignId !== undefined
-          ? BigInt(campaign.contractCampaignId)
-          : null;
-
-        for (const log of receipt.logs) {
-          if (log.address.toLowerCase() !== contractAddress.toLowerCase()) continue;
-          try {
-            const decoded = decodeEventLog({ abi: transferSingleAbi, data: log.data, topics: log.topics });
-            if (
-              decoded.eventName === "TransferSingle" &&
-              (decoded.args.from as string).toLowerCase() === ZERO_ADDRESS &&
-              (expectedTokenId === null || BigInt(decoded.args.id as bigint) === expectedTokenId)
-            ) {
-              verifiedAmount += Number(decoded.args.value);
-              verifiedBuyer = (decoded.args.to as string).toLowerCase();
-            }
-          } catch { /* try TransferBatch */ }
-          try {
-            const decoded = decodeEventLog({ abi: transferBatchAbi, data: log.data, topics: log.topics });
-            if (
-              decoded.eventName === "TransferBatch" &&
-              (decoded.args.from as string).toLowerCase() === ZERO_ADDRESS
-            ) {
-              const ids = decoded.args.ids as bigint[];
-              const values = decoded.args.values as bigint[];
-              ids.forEach((tokenId: bigint, i: number) => {
-                if (expectedTokenId === null || tokenId === expectedTokenId) {
-                  verifiedAmount += Number(values[i]);
-                  verifiedBuyer = (decoded.args.to as string).toLowerCase();
-                }
-              });
-            }
-          } catch { /* not this event */ }
-        }
-
-        // If contractCampaignId is set, the transaction MUST have verified events
-        if (expectedTokenId !== null && verifiedAmount === 0) {
-          return res.status(400).json({
-            error: "Transaction does not contain a mint event for this campaign's token ID",
-          });
-        }
-
-        if (verifiedAmount < body.quantity) {
-          return res.status(400).json({
-            error: `Transaction minted ${verifiedAmount} editions, but ${body.quantity} were claimed`,
-          });
-        }
-
-        if (verifiedBuyer && body.buyerWallet.toLowerCase() !== verifiedBuyer) {
-          return res.status(400).json({
-            error: "Transaction buyer address does not match claimed buyer wallet",
-          });
-        }
-      } catch (verifyErr) {
-        logger.warn({ verifyErr, txHash: body.txHash }, "On-chain verification failed");
-        return res.status(400).json({ error: "Could not verify transaction on-chain" });
+    try {
+      const result = await verifyOnChainMint({
+        txHash: body.txHash,
+        contractAddress,
+        contractCampaignId: campaign.contractCampaignId,
+        expectedBuyerWallet: body.buyerWallet,
+        expectedQuantity: body.quantity,
+        paymentMethod: "crypto",
+      });
+      if (!result.verified) {
+        return res.status(400).json({ error: result.error });
       }
+    } catch (verifyErr) {
+      logger.warn({ verifyErr, txHash: body.txHash }, "On-chain verification failed");
+      return res.status(400).json({ error: "Could not verify transaction on-chain" });
     }
-    // ── End on-chain verification ────────────────────────────────────────────
 
     const purchase = await db.transaction(async (tx) => {
       const [updated] = await tx
@@ -541,7 +454,7 @@ router.post("/fundraisers/:id/record-token-purchase", async (req: Request, res: 
   if (id === null) return;
 
   try {
-    const body = validateRecordCryptoPurchase(req.body);
+    const body = RecordTokenPurchaseBody.parse(req.body);
 
     const [campaign] = await db
       .select()
@@ -563,7 +476,6 @@ router.post("/fundraisers/:id/record-token-purchase", async (req: Request, res: 
     }
     // ── End idempotency check ────────────────────────────────────────────────
 
-    // ── On-chain verification (same as crypto purchase) ──────────────────────
     const contractAddress = campaign.contractAddress ?? process.env["FUNDRAISER_CONTRACT_ADDRESS"];
 
     if (!contractAddress) {
@@ -578,96 +490,22 @@ router.post("/fundraisers/:id/record-token-purchase", async (req: Request, res: 
       });
     }
 
-    {
-      try {
-        const { createPublicClient, http, parseAbi, decodeEventLog } = await import("viem");
-        const { polygon, polygonAmoy } = await import("viem/chains");
-        const chain = process.env["NODE_ENV"] === "production" ? polygon : polygonAmoy;
-        const publicClient = createPublicClient({ chain, transport: http() });
-
-        const receipt = await publicClient.getTransactionReceipt({
-          hash: body.txHash as `0x${string}`,
-        });
-
-        if (!receipt) {
-          return res.status(400).json({ error: "Transaction not found on-chain" });
-        }
-
-        // Require successful transaction
-        if (receipt.status !== "success") {
-          return res.status(400).json({ error: "Transaction failed on-chain (reverted)" });
-        }
-
-        // Verify the transaction was sent to the expected fundraiser contract
-        if (receipt.to && receipt.to.toLowerCase() !== contractAddress.toLowerCase()) {
-          return res.status(400).json({ error: "Transaction target does not match the fundraiser contract address" });
-        }
-
-        const expectedTokenId = campaign.contractCampaignId;
-
-        // Decode EditionMinted events — only from the fundraiser contract address
-        let verifiedAmount = 0;
-        let verifiedBuyer: string | null = null;
-
-        if (receipt.logs && receipt.logs.length > 0) {
-          try {
-            const abi = parseAbi([
-              "event EditionMinted(uint256 indexed campaignId, address indexed to, uint256 amount, bool paidOnChain, string paymentMethod)",
-            ]);
-
-            const values = receipt.logs
-              .filter((log) => log.address.toLowerCase() === contractAddress.toLowerCase())
-              .map((log) => {
-                try {
-                  const decoded = decodeEventLog({ abi, data: log.data, topics: log.topics });
-                  return decoded;
-                } catch {
-                  return null;
-                }
-              })
-              .filter((v) => v !== null);
-
-            values.forEach((decoded) => {
-              if (
-                decoded &&
-                decoded.eventName === "EditionMinted" &&
-                String(decoded.args.paymentMethod) === "token"
-              ) {
-                const tokenId = Number(decoded.args.campaignId);
-                const amount = Number(decoded.args.amount);
-                if (expectedTokenId === null || tokenId === expectedTokenId) {
-                  verifiedAmount += amount;
-                  verifiedBuyer = (decoded.args.to as string).toLowerCase();
-                }
-              }
-            });
-          } catch { /* not this event */ }
-        }
-
-        // If contractCampaignId is set, the transaction MUST have verified events
-        if (expectedTokenId !== null && verifiedAmount === 0) {
-          return res.status(400).json({
-            error: "Transaction does not contain a token mint event for this campaign's token ID",
-          });
-        }
-
-        if (verifiedAmount < body.quantity) {
-          return res.status(400).json({
-            error: `Transaction minted ${verifiedAmount} editions, but ${body.quantity} were claimed`,
-          });
-        }
-
-        if (verifiedBuyer && body.buyerWallet.toLowerCase() !== verifiedBuyer) {
-          return res.status(400).json({
-            error: "Transaction buyer address does not match claimed buyer wallet",
-          });
-        }
-      } catch (verifyErr) {
-        logger.warn({ verifyErr, txHash: body.txHash }, "On-chain token verification failed");
-        return res.status(400).json({ error: "Could not verify token transaction on-chain" });
+    try {
+      const result = await verifyOnChainMint({
+        txHash: body.txHash,
+        contractAddress,
+        contractCampaignId: campaign.contractCampaignId,
+        expectedBuyerWallet: body.buyerWallet,
+        expectedQuantity: body.quantity,
+        paymentMethod: "token",
+      });
+      if (!result.verified) {
+        return res.status(400).json({ error: result.error });
       }
+    } catch (verifyErr) {
+      logger.warn({ verifyErr, txHash: body.txHash }, "On-chain token verification failed");
+      return res.status(400).json({ error: "Could not verify token transaction on-chain" });
     }
-    // ── End on-chain verification ────────────────────────────────────────────
 
     const purchase = await db.transaction(async (tx) => {
       const [updated] = await tx
@@ -719,7 +557,7 @@ router.post("/fundraisers/:id/stripe-checkout", async (req: Request, res: Respon
   if (id === null) return;
 
   try {
-    const body = validateStripeCheckout(req.body);
+    const body = CreateStripeCheckoutBody.parse(req.body);
 
     const [campaign] = await db
       .select()
@@ -822,25 +660,20 @@ router.post("/fundraisers/stripe-webhook", async (req: Request, res: Response) =
 
     let event: import("stripe").Stripe.Event;
 
-    if (webhookSecret) {
-      const sig = req.headers["stripe-signature"] as string | undefined;
-      if (!sig) return res.status(400).json({ error: "Missing stripe-signature header" });
-      // req.body is a Buffer here because of the express.raw() middleware applied above
-      if (!Buffer.isBuffer(req.body)) {
-        return res.status(400).json({ error: "Webhook body must be raw bytes" });
-      }
-      try {
-        event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
-      } catch (err) {
-        logger.warn({ err }, "Stripe webhook signature verification failed");
-        return res.status(400).json({ error: "Invalid webhook signature" });
-      }
-    } else {
-      // No webhook secret configured (dev/testing): parse JSON from the Buffer
-      const body = Buffer.isBuffer(req.body)
-        ? JSON.parse(req.body.toString("utf8"))
-        : req.body;
-      event = body as import("stripe").Stripe.Event;
+    if (!webhookSecret) {
+      return res.status(503).json({ error: "Stripe webhook secret not configured" });
+    }
+
+    const sig = req.headers["stripe-signature"] as string | undefined;
+    if (!sig) return res.status(400).json({ error: "Missing stripe-signature header" });
+    if (!Buffer.isBuffer(req.body)) {
+      return res.status(400).json({ error: "Webhook body must be raw bytes" });
+    }
+    try {
+      event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+    } catch (err) {
+      logger.warn({ err }, "Stripe webhook signature verification failed");
+      return res.status(400).json({ error: "Invalid webhook signature" });
     }
 
     if (event.type === "checkout.session.completed") {

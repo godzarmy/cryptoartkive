@@ -10,6 +10,9 @@ import "@openzeppelin/contracts/access/Ownable.sol";
  *      - Owner can mint tokens (fundraising, initial distribution)
  *      - Public faucet function (testnet only) for users to acquire tokens
  *      - Rate-limited to prevent spam (0.5 hour per address on testnet)
+ *      - Uses msg.sender intentionally (not _msgSender()) because this is a
+ *        standalone ERC-20 without meta-transaction / EIP-2771 support.
+ *        If gasless interaction is needed, add ERC2771Context (as in MuseumArchive.sol).
  */
 contract MuseumToken is ERC20, Ownable {
     // Faucet: mapping of address => last claim timestamp
@@ -60,14 +63,6 @@ contract MuseumToken is ERC20, Ownable {
     }
 
     /**
-     * @notice Toggle the faucet on/off (owner only).
-     */
-    function toggleFaucet() external onlyOwner {
-        faucetEnabled = !faucetEnabled;
-        emit FaucetToggled(faucetEnabled);
-    }
-
-    /**
      * @notice Get time remaining before next faucet claim (returns 0 if ready to claim).
      */
     function getTimeUntilNextClaim(address user) external view returns (uint256) {
@@ -75,6 +70,16 @@ contract MuseumToken is ERC20, Ownable {
         if (block.timestamp >= nextClaimTime) {
             return 0;
         }
-        return nextClaimTime - block.timestamp;
+        unchecked {
+            return nextClaimTime - block.timestamp;
+        }
+    }
+
+    /**
+     * @notice Toggle the faucet on/off (owner only).
+     */
+    function toggleFaucet() external onlyOwner {
+        faucetEnabled = !faucetEnabled;
+        emit FaucetToggled(faucetEnabled);
     }
 }

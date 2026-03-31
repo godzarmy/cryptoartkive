@@ -114,6 +114,7 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
      * @notice Toggle a campaign's active status.
      */
     function toggleCampaign(uint256 campaignId) external onlyOwner {
+        require(campaigns[campaignId].maxSupply > 0, "Campaign does not exist");
         campaigns[campaignId].active = !campaigns[campaignId].active;
         emit CampaignToggled(campaignId, campaigns[campaignId].active);
     }
@@ -165,7 +166,8 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
         _mint(msg.sender, campaignId, amount, "");
 
         // Forward proceeds directly to the campaign recipient
-        c.recipient.transfer(msg.value);
+        (bool sent, ) = c.recipient.call{value: msg.value}("");
+        require(sent, "MATIC transfer failed");
 
         emit EditionMinted(campaignId, msg.sender, amount, true, "matic");
     }
@@ -213,7 +215,8 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
     function withdraw() external onlyOwner nonReentrant {
         uint256 bal = address(this).balance;
         require(bal > 0, "Nothing to withdraw");
-        payable(owner()).transfer(bal);
+        (bool sent, ) = payable(owner()).call{value: bal}("");
+        require(sent, "Withdrawal transfer failed");
         emit Withdrawal(owner(), bal);
     }
 
@@ -245,5 +248,4 @@ contract FundraiserEdition is ERC1155, Ownable, ReentrancyGuard {
         return c.metadataUri;
     }
 
-    receive() external payable {}
 }

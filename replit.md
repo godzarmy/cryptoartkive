@@ -155,6 +155,18 @@ museum-archive/
 - Batch CSV: `python ingest.py --batch artworks_sample.csv`
 - Requires: `PINATA_API_KEY`, `PINATA_SECRET_API_KEY` env vars
 
+## Security Hardening (Task #14 — Complete)
+
+- **Secrets removed from `.env` files**: Deployer private key, Pinata API key/secret/JWT moved to Replit Secrets. `.env` files now contain only non-sensitive RPC URLs. `.gitignore` updated to exclude `.env` files.
+- **Stripe webhook hardened**: Webhook handler now rejects with 503 when `STRIPE_WEBHOOK_SECRET` is not set, preventing unsigned payloads from triggering fulfillment.
+- **CORS tightened**: In production (`NODE_ENV=production`), requests are rejected if `ALLOWED_ORIGINS` is empty — an explicit allowlist is required.
+- **FundraiserEdition.sol**: `mint()` uses `call` instead of `transfer` (avoids 2300 gas stipend issue); `toggleCampaign` validates campaign exists; `withdraw()` uses `call`; `receive() external payable` removed to prevent accidental deposits.
+- **MuseumArchive.sol**: `updateMetadata` existence check uses counter-based validation (`tokenId <= _tokenIdCounter`) instead of `ownerOf` which reverts with a confusing ERC-721 error.
+- **MuseumToken.sol**: `getTimeUntilNextClaim` uses `unchecked` block for subtraction since underflow is guarded by the preceding `if`.
+- **PATCH /fundraisers/:id**: `editionSize` cannot be reduced below current `soldCount`; `contractCampaignId` validates as non-negative integer via Zod `z.number().int().min(0)`.
+- **Zod schemas added to fundraiser routes**: All fundraiser endpoints (create, record-crypto-purchase, record-token-purchase, stripe-checkout, PATCH) now use Zod schemas for runtime input validation, matching the pattern used in artifact routes.
+- **On-chain verification deduplicated**: `record-crypto-purchase` and `record-token-purchase` now share a single `verifyOnChainMint()` utility in `verify-onchain.ts`.
+
 ## Environment Variables Required
 
 - `DATABASE_URL` — Auto-provided by Replit

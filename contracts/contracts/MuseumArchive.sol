@@ -135,7 +135,7 @@ contract MuseumArchive is ERC721URIStorage, AccessControl, Pausable, ERC2771Cont
         onlyRole(CURATOR_ROLE)
         whenNotPaused
     {
-        require(ownerOf(tokenId) != address(0), "Artifact does not exist");
+        require(tokenId > 0 && tokenId <= _tokenIdCounter, "Artifact does not exist");
         _setTokenURI(tokenId, newURI);
         emit MetadataUpdated(tokenId, newURI, _msgSender());
     }

@@ -40,10 +40,19 @@ const allowedOrigins = (process.env["ALLOWED_ORIGINS"] ?? "")
   .map((o) => o.trim())
   .filter(Boolean);
 
+const isProduction = process.env["NODE_ENV"] === "production";
+
 app.use(
   cors({
     origin: (origin, cb) => {
       if (!origin) return cb(null, true);
+      if (isProduction) {
+        if (allowedOrigins.length === 0) {
+          return cb(new Error("CORS: no allowed origins configured for production"), false);
+        }
+        const isAllowed = allowedOrigins.some((o) => origin === o);
+        return cb(isAllowed ? null : new Error("CORS: origin not allowed"), isAllowed);
+      }
       if (allowedOrigins.length === 0) return cb(null, true);
       const isAllowed =
         allowedOrigins.some((o) => origin.startsWith(o)) ||
