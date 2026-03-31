@@ -23,6 +23,7 @@ import ResetPassword from "./pages/reset-password";
 import NotFound from "./pages/not-found";
 import Video from "./pages/video";
 import Guide from "./pages/guide";
+import MUSE from "./pages/muse";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,7 @@ function LayoutedRoutes() {
         <Route path="/store" component={Store} />
         <Route path="/store/:id" component={StoreDetail} />
         <Route path="/guide" component={Guide} />
+        <Route path="/muse" component={MUSE} />
         <Route path="/reset-password" component={ResetPassword} />
         <Route component={NotFound} />
       </Switch>
