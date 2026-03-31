@@ -49,16 +49,61 @@ const TECH_ITEMS = [
   { icon: Building2, label: "PostgreSQL / Drizzle ORM", sublabel: "Institutional data layer" },
 ];
 
+const INPUT_CLS = "w-full bg-black/40 border border-border/50 rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 transition-colors";
+const LABEL_CLS = "text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block";
+
 export default function About() {
-  const [form, setForm] = useState({ name: "", institution: "", email: "", message: "" });
+  const [form, setForm] = useState({
+    name: "",
+    institution: "",
+    email: "",
+    institutionType: "",
+    role: "",
+    website: "",
+    country: "",
+    collectionSize: "",
+    interests: [] as string[],
+    timeline: "",
+    currentSystem: "",
+    message: "",
+  });
+  const [interestError, setInterestError] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  function toggleInterest(val: string) {
+    setInterestError(false);
+    setForm(f => ({
+      ...f,
+      interests: f.interests.includes(val)
+        ? f.interests.filter(i => i !== val)
+        : [...f.interests, val],
+    }));
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (form.interests.length === 0) {
+      setInterestError(true);
+      return;
+    }
     const subject = encodeURIComponent(`Partnership Inquiry — ${form.institution || form.name}`);
-    const body = encodeURIComponent(
-      `Name: ${form.name}\nInstitution: ${form.institution}\nEmail: ${form.email}\n\nMessage:\n${form.message}`
-    );
+    const lines = [
+      `Name: ${form.name}`,
+      `Institution: ${form.institution}`,
+      `Email: ${form.email}`,
+      `Institution Type: ${form.institutionType}`,
+      `Role / Title: ${form.role}`,
+      `Website: ${form.website || "—"}`,
+      `Country / Region: ${form.country || "—"}`,
+      `Collection Size: ${form.collectionSize}`,
+      `Primary Interests: ${form.interests.join(", ")}`,
+      `Timeline: ${form.timeline}`,
+      `Current System: ${form.currentSystem || "—"}`,
+      "",
+      `Message:`,
+      form.message || "—",
+    ];
+    const body = encodeURIComponent(lines.join("\n"));
     window.open(`mailto:contact@erieartcompany.com?subject=${subject}&body=${body}`, "_self");
     setSubmitted(true);
   }
@@ -243,52 +288,190 @@ export default function About() {
             <p className="text-sm text-muted-foreground">Your email client should have opened with the message. If not, email us directly at <span className="text-primary">contact@erieartcompany.com</span></p>
           </motion.div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
+
+            {/* Row 1 — Name + Institution */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Name *</label>
+                <label className={LABEL_CLS}>Name *</label>
                 <input
                   type="text"
                   required
                   value={form.name}
                   onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                   placeholder="Your name"
-                  className="w-full bg-black/40 border border-border/50 rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 transition-colors"
+                  className={INPUT_CLS}
                 />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Institution</label>
+                <label className={LABEL_CLS}>Institution</label>
                 <input
                   type="text"
                   value={form.institution}
                   onChange={e => setForm(f => ({ ...f, institution: e.target.value }))}
                   placeholder="Museum, gallery, archive…"
-                  className="w-full bg-black/40 border border-border/50 rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 transition-colors"
+                  className={INPUT_CLS}
                 />
               </div>
             </div>
+
+            {/* Row 2 — Institution Type + Role */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={LABEL_CLS}>Institution Type *</label>
+                <select
+                  required
+                  value={form.institutionType}
+                  onChange={e => setForm(f => ({ ...f, institutionType: e.target.value }))}
+                  className={INPUT_CLS + " cursor-pointer"}
+                >
+                  <option value="">Select type…</option>
+                  {["Museum", "Gallery", "Archive", "Library", "University / Educational", "Non-profit", "Other"].map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Your Role / Title *</label>
+                <select
+                  required
+                  value={form.role}
+                  onChange={e => setForm(f => ({ ...f, role: e.target.value }))}
+                  className={INPUT_CLS + " cursor-pointer"}
+                >
+                  <option value="">Select role…</option>
+                  {["Director / Executive", "Curator", "Registrar", "IT / Digital", "Development / Fundraising", "Researcher", "Other"].map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Row 3 — Email + Website */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={LABEL_CLS}>Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                  placeholder="your@institution.org"
+                  className={INPUT_CLS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Institution Website</label>
+                <input
+                  type="url"
+                  value={form.website}
+                  onChange={e => setForm(f => ({ ...f, website: e.target.value }))}
+                  placeholder="https://yourmuseum.org"
+                  className={INPUT_CLS}
+                />
+              </div>
+            </div>
+
+            {/* Row 4 — Country */}
             <div>
-              <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Email *</label>
+              <label className={LABEL_CLS}>Country / Region</label>
               <input
-                type="email"
-                required
-                value={form.email}
-                onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                placeholder="your@institution.org"
-                className="w-full bg-black/40 border border-border/50 rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 transition-colors"
+                type="text"
+                value={form.country}
+                onChange={e => setForm(f => ({ ...f, country: e.target.value }))}
+                placeholder="United States"
+                className={INPUT_CLS}
               />
             </div>
+
+            {/* Row 5 — Collection Size */}
             <div>
-              <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Message *</label>
+              <label className={LABEL_CLS}>Collection Size *</label>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 mt-1">
+                {["Under 1,000", "1K – 10K", "10K – 100K", "100K+", "N/A"].map(opt => (
+                  <label key={opt} className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+                    <input
+                      type="radio"
+                      name="collectionSize"
+                      required
+                      value={opt}
+                      checked={form.collectionSize === opt}
+                      onChange={() => setForm(f => ({ ...f, collectionSize: opt }))}
+                      className="accent-primary w-3.5 h-3.5"
+                    />
+                    {opt}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 6 — Primary Interests */}
+            <div>
+              <label className={LABEL_CLS}>
+                Primary Interests *
+                {interestError && <span className="ml-2 text-red-400 normal-case">— please select at least one</span>}
+              </label>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 mt-1">
+                {["Provenance Tracking", "Loan Management", "NFT Fundraising", "MUSE Token Economy", "White-Label Licensing", "General Inquiry"].map(opt => (
+                  <label key={opt} className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={form.interests.includes(opt)}
+                      onChange={() => toggleInterest(opt)}
+                      className="accent-primary w-3.5 h-3.5"
+                    />
+                    {opt}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 7 — Timeline */}
+            <div>
+              <label className={LABEL_CLS}>Timeline *</label>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 mt-1">
+                {["Ready Now", "3–6 Months", "6–12 Months", "Just Exploring"].map(opt => (
+                  <label key={opt} className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+                    <input
+                      type="radio"
+                      name="timeline"
+                      required
+                      value={opt}
+                      checked={form.timeline === opt}
+                      onChange={() => setForm(f => ({ ...f, timeline: opt }))}
+                      className="accent-primary w-3.5 h-3.5"
+                    />
+                    {opt}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 8 — Current System */}
+            <div>
+              <label className={LABEL_CLS}>Current Collection Management System</label>
+              <input
+                type="text"
+                value={form.currentSystem}
+                onChange={e => setForm(f => ({ ...f, currentSystem: e.target.value }))}
+                placeholder="e.g. TMS, CollectiveAccess, Argus, spreadsheets…"
+                className={INPUT_CLS}
+              />
+              <p className="text-xs text-muted-foreground/60 mt-1">Helps us tailor the onboarding plan for you.</p>
+            </div>
+
+            {/* Row 9 — Message */}
+            <div>
+              <label className={LABEL_CLS}>Anything else?</label>
               <textarea
-                required
                 value={form.message}
                 onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
-                placeholder="Tell us about your institution and what you're looking to achieve…"
-                rows={5}
-                className="w-full bg-black/40 border border-border/50 rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 transition-colors resize-none"
+                placeholder="Anything else you'd like us to know?"
+                rows={4}
+                className={INPUT_CLS + " resize-none"}
               />
             </div>
+
             <button
               type="submit"
               className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-black font-semibold text-sm hover:bg-primary/90 transition-colors"
