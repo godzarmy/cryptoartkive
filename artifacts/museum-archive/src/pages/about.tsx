@@ -347,19 +347,21 @@ export default function About() {
               </div>
             </div>
 
-            {/* Row 3 — Email + Website */}
+            {/* Row 3 — Email (required, full width) */}
+            <div>
+              <label className={LABEL_CLS}>Email *</label>
+              <input
+                type="email"
+                required
+                value={form.email}
+                onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                placeholder="your@institution.org"
+                className={INPUT_CLS}
+              />
+            </div>
+
+            {/* Row 4 — Website + Country */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className={LABEL_CLS}>Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                  placeholder="your@institution.org"
-                  className={INPUT_CLS}
-                />
-              </div>
               <div>
                 <label className={LABEL_CLS}>Institution Website</label>
                 <input
@@ -370,23 +372,21 @@ export default function About() {
                   className={INPUT_CLS}
                 />
               </div>
-            </div>
-
-            {/* Row 4 — Country */}
-            <div>
-              <label className={LABEL_CLS}>Country / Region</label>
-              <input
-                type="text"
-                value={form.country}
-                onChange={e => setForm(f => ({ ...f, country: e.target.value }))}
-                placeholder="United States"
-                className={INPUT_CLS}
-              />
+              <div>
+                <label className={LABEL_CLS}>Country / Region</label>
+                <input
+                  type="text"
+                  value={form.country}
+                  onChange={e => setForm(f => ({ ...f, country: e.target.value }))}
+                  placeholder="United States"
+                  className={INPUT_CLS}
+                />
+              </div>
             </div>
 
             {/* Row 5 — Collection Size */}
-            <div>
-              <label className={LABEL_CLS}>Collection Size *</label>
+            <fieldset>
+              <legend className={LABEL_CLS}>Collection Size *</legend>
               <div className="flex flex-wrap gap-x-5 gap-y-2 mt-1">
                 {["Under 1,000", "1K – 10K", "10K – 100K", "100K+", "N/A"].map(opt => (
                   <label key={opt} className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
@@ -403,14 +403,14 @@ export default function About() {
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
             {/* Row 6 — Primary Interests */}
-            <div>
-              <label className={LABEL_CLS}>
+            <fieldset>
+              <legend className={LABEL_CLS}>
                 Primary Interests *
                 {interestError && <span className="ml-2 text-red-400 normal-case">— please select at least one</span>}
-              </label>
+              </legend>
               <div className="flex flex-wrap gap-x-5 gap-y-2 mt-1">
                 {["Provenance Tracking", "Loan Management", "NFT Fundraising", "MUSE Token Economy", "White-Label Licensing", "General Inquiry"].map(opt => (
                   <label key={opt} className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
@@ -424,11 +424,11 @@ export default function About() {
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
             {/* Row 7 — Timeline */}
-            <div>
-              <label className={LABEL_CLS}>Timeline *</label>
+            <fieldset>
+              <legend className={LABEL_CLS}>Timeline *</legend>
               <div className="flex flex-wrap gap-x-5 gap-y-2 mt-1">
                 {["Ready Now", "3–6 Months", "6–12 Months", "Just Exploring"].map(opt => (
                   <label key={opt} className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
@@ -445,7 +445,7 @@ export default function About() {
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
             {/* Row 8 — Current System */}
             <div>
