@@ -289,8 +289,8 @@ export default function Landing() {
             <span className="text-border">|</span>
             <span>Blockchain Provenance for Cultural Heritage</span>
           </div>
-          <div className="text-xs text-muted-foreground/70">
-            Concept, code &amp; design property of Erie Art Company and Brad Ford &copy; 2026
+          <div className="text-xs text-muted-foreground/70 tracking-wide">
+            Concept, Code &amp; Design — Property of Erie Art Company &amp; Brad Ford &copy; 2026
           </div>
           <div className="flex items-center gap-4">
             <Link href="/guide" className="flex items-center gap-1.5 hover:text-primary transition-colors">
