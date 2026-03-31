@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
+  Landmark,
   LayoutDashboard,
   Library,
   Eye,
@@ -17,6 +18,18 @@ import {
 } from "lucide-react";
 
 const VISITOR_SECTIONS = [
+  {
+    icon: Landmark,
+    title: "Landing Page",
+    path: "/",
+    steps: [
+      "The landing page is the first thing you see when you visit CryptoArtkive.",
+      "Read about the platform's core capabilities: Immutable Provenance, Gasless Minting, Loan Management, and Edition Fundraising.",
+      "See how CryptoArtkive works in four steps: Register, Fingerprint, Mint, and Track.",
+      'Click "Explore the Archive" to enter the Dashboard, or "NFT Store" to jump directly to the store.',
+      "Scroll to the footer for links to the User Guide, Pitch Video, and the on-chain smart contract.",
+    ],
+  },
   {
     icon: LayoutDashboard,
     title: "Dashboard",
@@ -73,6 +86,17 @@ const VISITOR_SECTIONS = [
       "Purchase with credit card (via Stripe) by entering your email and wallet address.",
       "Purchase with MATIC by connecting your wallet and confirming the transaction.",
       "Purchase with MUSE tokens by approving the token spend and then minting.",
+    ],
+  },
+  {
+    icon: FileText,
+    title: "Pitch Video",
+    path: "/video",
+    steps: [
+      'Scroll to the bottom of the landing page and click "Pitch Video" in the footer.',
+      "The video is an animated explainer (~60 seconds) covering what CryptoArtkive does and why it matters.",
+      "Scenes include: The Problem (fraud and disputes in provenance), Market Opportunity ($68B market, 95K+ museums), key features, and a live platform demo.",
+      "The video loops automatically. Click the Back button in the top-left to return to the landing page.",
     ],
   },
   {
