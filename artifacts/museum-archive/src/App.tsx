@@ -27,6 +27,7 @@ import Video from "./pages/video";
 import Guide from "./pages/guide";
 import MUSE from "./pages/muse";
 import Terms from "./pages/terms";
+import About from "./pages/about";
 
 const queryClient = new QueryClient();
 
@@ -47,6 +48,7 @@ function LayoutedRoutes() {
         <Route path="/guide" component={Guide} />
         <Route path="/muse" component={MUSE} />
         <Route path="/terms" component={Terms} />
+        <Route path="/about" component={About} />
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/token" component={TokenPage} />
         <Route path="/token/airdrop" component={TokenAirdrop} />

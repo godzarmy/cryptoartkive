@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Shield, Link2, Landmark, ArrowRight, Fingerprint, Globe, Scale, ExternalLink, Film, BookOpen } from "lucide-react";
+import { Shield, Link2, Landmark, ArrowRight, Fingerprint, Globe, Scale, ExternalLink, Film, BookOpen, Building2 } from "lucide-react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
 import heroBgImage from "@assets/Screenshot_2026-03-30_at_2.41.24_PM_1774896302263.png";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
@@ -293,6 +293,11 @@ export default function Landing() {
             Concept, Code &amp; Design — Property of Erie Art Company &amp; Brad Ford &copy; 2026
           </div>
           <div className="flex items-center gap-4">
+            <Link href="/about" className="flex items-center gap-1.5 hover:text-primary transition-colors">
+              <Building2 className="w-3 h-3" />
+              About & Contact
+            </Link>
+            <span className="text-border">|</span>
             <Link href="/guide" className="flex items-center gap-1.5 hover:text-primary transition-colors">
               <BookOpen className="w-3 h-3" />
               User Guide
