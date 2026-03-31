@@ -103,7 +103,7 @@ export default function About() {
           <p>
             The challenges facing the arts today are both physical and digital. From fragmented records and siloed databases to the loss of cultural property, it has become increasingly difficult for institutions and artists to safeguard their history. By integrating our expertise in arts-and-technology initiatives with cryptographically-verified systems, we provide an immutable ledger for cultural artifacts—ensuring that every piece of art, from a multi-media installation to a literary manuscript, has a permanent home in the digital age.
           </p>
-          <p className="font-semibold text-foreground">Our Mission</p>
+          <p className="font-semibold text-foreground">The Purpose</p>
           <p>
             Cultural heritage deserves a resilient, forward-looking infrastructure. We believe that every project—whether it is a large-scale immersive environment like Noodlefish or a historic first-edition manuscript—deserves an unalterable, publicly auditable record of its journey. We are dedicated to the "New Renaissance" in Erie, fostering a community where technology serves to protect and elevate the arts for future generations.
           </p>
@@ -132,7 +132,7 @@ export default function About() {
       >
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <Target className="w-5 h-5 text-primary" />
-          Our Mission
+          The Purpose
         </h2>
         <p className="text-sm text-muted-foreground leading-relaxed mb-4">
           Cultural heritage deserves institutional-grade digital infrastructure. We believe that every artifact registered on CryptoArtkive — whether it's a 15th-century oil painting or a first-edition manuscript — deserves an unalterable, publicly auditable record of its journey through time.
