@@ -135,7 +135,7 @@ export default function Landing() {
           transition={{ delay: 0.5, duration: 0.6 }}
           className="mt-10 flex flex-col sm:flex-row gap-4"
         >
-          <Link href="/dashboard">
+          <Link href="/collection">
             <button className="group px-8 py-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:brightness-110 transition-all duration-200 flex items-center gap-2">
               Explore the Archive
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
