@@ -1,5 +1,5 @@
 /**
- * Museum Token + FundraiserEdition Deployment Script
+ * Museum Token + FundraiserEdition + TokenSale Deployment Script
  *
  * Usage:
  *   npx hardhat run scripts/deploy-token.js --network polygon_amoy    # Testnet
@@ -10,17 +10,19 @@
  *   2. Fund the deployer wallet with MATIC for gas
  *
  * After deployment:
- *   1. Add MUSEUM_TOKEN_ADDRESS=<token_address> to your .env
- *   2. Add FUNDRAISER_CONTRACT_ADDRESS=<fundraiser_address> to your .env
- *   3. Add VITE_MUSEUM_TOKEN_ADDRESS=<token_address> to your .env (frontend)
- *   4. Fund a BACKEND_SIGNER wallet with MATIC for relaying Stripe purchases
+ *   1. Add the env vars printed below to your .env
+ *   2. Fund TOKEN_SALE_ADDRESS with MUSE from the deployer wallet (treasury seed)
+ *   3. Fund a BACKEND_SIGNER wallet with MATIC for relaying Stripe purchases
  */
 
 const hre = require("hardhat");
 
+/** How many MUSE to seed in the TokenSale contract as the initial treasury */
+const TOKEN_SALE_SEED_MUSE = 1_000_000; // 1 million MUSE
+
 async function main() {
   const network = hre.network.name;
-  console.log(`\nDeploying MuseumToken + FundraiserEdition to: ${network}\n`);
+  console.log(`\nDeploying MuseumToken + FundraiserEdition + TokenSale to: ${network}\n`);
 
   const [deployer] = await hre.ethers.getSigners();
   const balance = await hre.ethers.provider.getBalance(deployer.address);
@@ -48,23 +50,44 @@ async function main() {
   const fundraiserAddress = await fundraiser.getAddress();
   console.log(`✅ FundraiserEdition deployed: ${fundraiserAddress}`);
 
-  // Step 3: Verify deployment
+  // Step 3: Deploy TokenSale with token address
+  console.log("\nStep 3: Deploying TokenSale...");
+  const TokenSale = await hre.ethers.getContractFactory("TokenSale");
+  const tokenSale = await TokenSale.deploy(tokenAddress);
+  await tokenSale.waitForDeployment();
+  const tokenSaleAddress = await tokenSale.getAddress();
+  console.log(`✅ TokenSale deployed: ${tokenSaleAddress}`);
+
+  // Step 4: Seed TokenSale treasury with initial MUSE supply
+  console.log(`\nStep 4: Seeding TokenSale with ${TOKEN_SALE_SEED_MUSE.toLocaleString()} MUSE...`);
+  const seedAmount = hre.ethers.parseUnits(String(TOKEN_SALE_SEED_MUSE), 18);
+  const seedTx = await museumToken.transfer(tokenSaleAddress, seedAmount);
+  await seedTx.wait();
+  console.log(`✅ TokenSale seeded with ${TOKEN_SALE_SEED_MUSE.toLocaleString()} MUSE`);
+
+  // Final output
   console.log("\n✅ Deployment successful!");
   console.log(`\n─── Environment Variables ───────────────────────────────────`);
   console.log(`MUSEUM_TOKEN_ADDRESS=${tokenAddress}`);
   console.log(`FUNDRAISER_CONTRACT_ADDRESS=${fundraiserAddress}`);
-  console.log(`VITE_MUSEUM_TOKEN_ADDRESS=${tokenAddress} (frontend)\n`);
+  console.log(`TOKEN_SALE_ADDRESS=${tokenSaleAddress}`);
+  console.log(`\n# Frontend env vars:`);
+  console.log(`VITE_MUSEUM_TOKEN_ADDRESS=${tokenAddress}`);
+  console.log(`VITE_FUNDRAISER_CONTRACT_ADDRESS=${fundraiserAddress}`);
+  console.log(`VITE_TOKEN_SALE_ADDRESS=${tokenSaleAddress}`);
+  console.log(`VITE_MUSE_RATE_PER_MATIC=100`);
 
-  console.log(`─── Next Steps ───────────────────────────────────────────────`);
+  console.log(`\n─── Next Steps ───────────────────────────────────────────────`);
   console.log(`1. Add the env vars above to your .env file`);
   console.log(`2. Verify contracts on Polygonscan:`);
   console.log(`   npx hardhat verify --network ${network} ${tokenAddress}`);
   console.log(`   npx hardhat verify --network ${network} ${fundraiserAddress} ${tokenAddress}`);
+  console.log(`   npx hardhat verify --network ${network} ${tokenSaleAddress} ${tokenAddress}`);
   console.log(`3. Fund a BACKEND_SIGNER wallet with MATIC for Stripe minting`);
-  console.log(`4. Test the faucet on testnet:`);
-  console.log(`   museumToken.faucet() - claims 100 MUSE tokens per 30 minutes\n`);
+  console.log(`4. (Optional) Seed Uniswap liquidity:`);
+  console.log(`   npx hardhat run scripts/seed-liquidity.js --network ${network}\n`);
 
-  return { tokenAddress, fundraiserAddress };
+  return { tokenAddress, fundraiserAddress, tokenSaleAddress };
 }
 
 main().catch((error) => {

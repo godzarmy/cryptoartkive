@@ -6,6 +6,7 @@ import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, 
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "../contexts/auth-context";
+import { ServiceFeeApproval } from "@/components/ServiceFeeApproval";
 
 interface IngestResult {
   sha256Hash: string;
@@ -1145,13 +1146,20 @@ export default function RegisterArtwork() {
               Finalize Record
             </h2>
 
-            <button
-              onClick={handleRegister}
-              disabled={createMutation.isPending || !ingestResult}
-              className="w-full py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-all shadow-[0_0_30px_rgba(212,175,55,0.25)] flex items-center justify-center gap-2 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-            >
-              Register to Archive <ArrowRight className="w-5 h-5" />
-            </button>
+            {ingestResult ? (
+              <ServiceFeeApproval
+                actionLabel="Register to Archive"
+                onApproved={handleRegister}
+                parentBusy={createMutation.isPending}
+              />
+            ) : (
+              <button
+                disabled
+                className="w-full py-4 rounded-xl bg-primary text-primary-foreground font-semibold flex items-center justify-center gap-2 opacity-50 cursor-not-allowed"
+              >
+                Register to Archive <ArrowRight className="w-5 h-5" />
+              </button>
+            )}
             <p className="text-xs text-center text-muted-foreground mt-4">
               {ingestResult ? "Cryptographic hash and IPFS CIDs ready." : "Complete ingestion first to enable registration."}
             </p>

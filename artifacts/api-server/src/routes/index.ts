@@ -4,6 +4,7 @@ import artifactsRouter from "./artifacts";
 import loansRouter from "./loans";
 import configRouter from "./config";
 import fundraisersRouter from "./fundraisers";
+import museRouter from "./muse";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(configRouter);
 router.use(artifactsRouter);
 router.use(loansRouter);
 router.use(fundraisersRouter);
+router.use(museRouter);
 
 export default router;

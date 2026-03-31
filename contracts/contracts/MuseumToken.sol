@@ -13,6 +13,8 @@ import "@openzeppelin/contracts/access/Ownable.sol";
  *      - Uses msg.sender intentionally (not _msgSender()) because this is a
  *        standalone ERC-20 without meta-transaction / EIP-2771 support.
  *        If gasless interaction is needed, add ERC2771Context (as in MuseumArchive.sol).
+ *      - Configurable service fee for key curator actions (mint artifact, register campaign)
+ *        Curators must approve this contract to spend serviceFee MUSE before each action.
  */
 contract MuseumToken is ERC20, Ownable {
     // Faucet: mapping of address => last claim timestamp
@@ -27,12 +29,24 @@ contract MuseumToken is ERC20, Ownable {
     // Tracks if faucet is enabled (can be disabled for mainnet)
     bool public faucetEnabled = true;
 
+    // ── Service Fees ──────────────────────────────────────────────────────────
+    // MUSE fee (18-decimal wei) deducted from curators per action.
+    // Default: 10 MUSE per action. Set to 0 to disable.
+    uint256 public serviceFee = 10 * 10 ** 18;
+
+    // Address that collects service fees (defaults to owner).
+    address public feeCollector;
+
     event FaucetClaimed(address indexed user, uint256 amount);
     event FaucetToggled(bool enabled);
+    event ServiceFeeUpdated(uint256 newFee);
+    event FeeCollectorUpdated(address indexed newCollector);
+    event ServiceFeeCollected(address indexed payer, uint256 amount, string action);
 
     constructor() ERC20("Museum Token", "MUSE") Ownable(msg.sender) {
         // Initial supply: 10 million tokens (owned by deployer)
         _mint(msg.sender, 10_000_000 * 10 ** 18);
+        feeCollector = msg.sender;
     }
 
     /**
@@ -81,5 +95,44 @@ contract MuseumToken is ERC20, Ownable {
     function toggleFaucet() external onlyOwner {
         faucetEnabled = !faucetEnabled;
         emit FaucetToggled(faucetEnabled);
+    }
+
+    // ==========================================================================
+    //  SERVICE FEES
+    // ==========================================================================
+
+    /**
+     * @notice Update the MUSE service fee for curator actions.
+     * @param newFee  Fee amount in 18-decimal wei. Set to 0 to disable.
+     */
+    function setServiceFee(uint256 newFee) external onlyOwner {
+        serviceFee = newFee;
+        emit ServiceFeeUpdated(newFee);
+    }
+
+    /**
+     * @notice Update the address that collects service fees.
+     * @param newCollector  New fee collector address.
+     */
+    function setFeeCollector(address newCollector) external onlyOwner {
+        require(newCollector != address(0), "Invalid fee collector");
+        feeCollector = newCollector;
+        emit FeeCollectorUpdated(newCollector);
+    }
+
+    /**
+     * @notice Collect a service fee from the caller (curator).
+     *         The caller must have approved this contract to spend at least serviceFee MUSE.
+     *         If serviceFee is 0, this is a no-op.
+     * @param action  Human-readable label for the action (e.g. "mint_artifact").
+     */
+    function collectServiceFee(string calldata action) external {
+        if (serviceFee == 0) return;
+        require(
+            allowance(msg.sender, address(this)) >= serviceFee,
+            "Approve MUSE service fee first"
+        );
+        _transfer(msg.sender, feeCollector, serviceFee);
+        emit ServiceFeeCollected(msg.sender, serviceFee, action);
     }
 }

@@ -92,9 +92,10 @@ const ingestLimiter = rateLimit({
 
 app.use(globalLimiter);
 
-// For the Stripe webhook route, use express.raw() so the body is the raw Buffer
+// For the Stripe webhook routes, use express.raw() so the body is the raw Buffer
 // that Stripe signature verification requires. All other routes use express.json().
 app.use("/api/fundraisers/stripe-webhook", express.raw({ type: "application/json" }));
+app.use("/api/muse/stripe-webhook", express.raw({ type: "application/json" }));
 
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ extended: true, limit: "15mb" }));
@@ -131,6 +132,27 @@ function applyWriteGuards(path: string) {
 
 applyWriteGuards("/artifacts");
 applyWriteGuards("/loans");
+
+// MUSE routes access control:
+//   Public (no auth needed):
+//     GET /muse/config          - exchange rate and token sale address
+//     POST /muse/stripe-checkout - create a Stripe session for buying MUSE
+//     POST /muse/stripe-webhook  - Stripe webhook (verified by signature)
+//   Curator auth required:
+//     POST /muse/airdrop         - airdrop MUSE to multiple wallets
+app.use("/api/muse", (req: Request, res: Response, next: NextFunction) => {
+  if ((req.method === "GET" || req.method === "HEAD") && req.path === "/config") return next();
+  if (req.method === "OPTIONS") return next();
+  if (req.method === "POST") {
+    if (req.path === "/stripe-checkout") return next();
+    if (req.path === "/stripe-webhook") return next();
+  }
+  // Everything else (e.g. airdrop) requires curator auth + write rate limit
+  writeLimiter(req, res, (err?: unknown) => {
+    if (err) { next(err); return; }
+    requireApiKey(req, res, next);
+  });
+});
 
 // Fundraiser access control:
 //   Public (no auth needed):

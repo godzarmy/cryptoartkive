@@ -5,6 +5,7 @@ import { PlusCircle, Layers, TrendingUp, CheckCircle2, Link as LinkIcon, Loader2
 import { useListFundraisers } from "@workspace/api-client-react";
 import type { FundraiserCampaign } from "@workspace/api-client-react";
 import { useAuth } from "../contexts/auth-context";
+import { ServiceFeeApproval } from "@/components/ServiceFeeApproval";
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
@@ -28,6 +29,7 @@ function CampaignCard({ campaign, curatorToken, onRefresh }: {
 }) {
   const [registerState, setRegisterState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [registerError, setRegisterError] = useState<string | null>(null);
+  const [showFeeApproval, setShowFeeApproval] = useState(false);
 
   const pct = campaign.editionSize > 0
     ? Math.round((campaign.soldCount / campaign.editionSize) * 100)
@@ -97,19 +99,33 @@ function CampaignCard({ campaign, curatorToken, onRefresh }: {
               <LinkIcon className="w-3.5 h-3.5" />
               <span>Not yet registered on-chain</span>
             </div>
-            <button
-              onClick={handleRegisterOnchain}
-              disabled={registerState === "loading" || registerState === "done"}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-medium hover:bg-primary/20 transition-all disabled:opacity-50"
-            >
-              {registerState === "loading" ? (
-                <><Loader2 className="w-3 h-3 animate-spin" /> Registering...</>
-              ) : registerState === "done" ? (
-                <><CheckCircle2 className="w-3 h-3" /> Registered!</>
-              ) : (
-                <><LinkIcon className="w-3 h-3" /> Register on-chain</>
-              )}
-            </button>
+
+            {!showFeeApproval ? (
+              <button
+                onClick={() => setShowFeeApproval(true)}
+                disabled={registerState === "loading" || registerState === "done"}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-medium hover:bg-primary/20 transition-all disabled:opacity-50"
+              >
+                {registerState === "loading" ? (
+                  <><Loader2 className="w-3 h-3 animate-spin" /> Registering...</>
+                ) : registerState === "done" ? (
+                  <><CheckCircle2 className="w-3 h-3" /> Registered!</>
+                ) : (
+                  <><LinkIcon className="w-3 h-3" /> Register on-chain</>
+                )}
+              </button>
+            ) : (
+              <ServiceFeeApproval
+                actionLabel="Register Campaign On-Chain"
+                onApproved={() => {
+                  setShowFeeApproval(false);
+                  handleRegisterOnchain();
+                }}
+                onError={(msg) => setRegisterError(msg)}
+                parentBusy={registerState === "loading"}
+              />
+            )}
+
             {registerState === "error" && registerError && (
               <p className="text-xs text-red-400 flex items-center gap-1">
                 <XCircle className="w-3 h-3" /> {registerError}
