@@ -26,7 +26,7 @@ const VISITOR_SECTIONS = [
       "The landing page is the first thing you see when you visit CryptoArtkive.",
       "Read about the platform's core capabilities: Immutable Provenance, Gasless Minting, Loan Management, and Edition Fundraising.",
       "See how CryptoArtkive works in four steps: Register, Fingerprint, Mint, and Track.",
-      'Click "Explore the Archive" to enter the Dashboard, or "NFT Store" to jump directly to the store.',
+      'Click "Explore the Archive" to enter the Dashboard, or click "NFT Store" to jump directly to the store.',
       "Scroll to the footer for links to the User Guide, Pitch Video, and the on-chain smart contract.",
     ],
   },
@@ -35,7 +35,7 @@ const VISITOR_SECTIONS = [
     title: "Dashboard",
     path: "/dashboard",
     steps: [
-      'Click "Enter the Archive" on the landing page or navigate to Dashboard in the sidebar.',
+      'Click "Explore the Archive" on the landing page or navigate to Dashboard in the sidebar.',
       "View real-time statistics: total artifacts in the registry, minted tokens, active loans, and provenance events.",
       "See a classification breakdown showing how many Paintings, Sculptures, Photographs, and other categories are registered.",
       "Scroll down to see the recent provenance activity feed showing the latest events across all public artifacts.",
