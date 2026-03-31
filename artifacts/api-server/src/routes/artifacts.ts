@@ -879,6 +879,8 @@ router.put("/artifacts/:id", async (req, res) => {
     if (body.metadataCid != null) updateData.metadataCid = body.metadataCid;
     if (body.tokenId !== undefined) updateData.tokenId = body.tokenId ?? undefined;
     if (body.contractAddress !== undefined) updateData.contractAddress = body.contractAddress ?? undefined;
+    if (body.onLoan !== undefined) updateData.onLoan = body.onLoan;
+    if (body.imageUrl !== undefined) updateData.imageUrl = body.imageUrl ?? undefined;
     if (body.accessionDate !== undefined) updateData.accessionDate = body.accessionDate ?? undefined;
     if (body.acquisitionMethod !== undefined) updateData.acquisitionMethod = body.acquisitionMethod ?? undefined;
     if (body.donorSource !== undefined) updateData.donorSource = body.donorSource ?? undefined;
