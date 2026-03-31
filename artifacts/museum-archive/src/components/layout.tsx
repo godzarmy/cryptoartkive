@@ -196,6 +196,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <ExternalLink className="w-3 h-3 flex-shrink-0 group-hover:text-primary" />
             <span className="font-mono">{SHORT_ADDRESS}</span>
           </a>
+          <div className="px-4 py-3 text-[10px] text-muted-foreground/50 text-center border-t border-border/30">
+            Concept, code &amp; design property of Erie Art Company and Brad Ford &copy; 2026
+          </div>
         </div>
       </motion.aside>
 

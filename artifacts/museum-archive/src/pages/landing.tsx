@@ -282,12 +282,15 @@ export default function Landing() {
       </section>
 
       <footer className="relative z-10 border-t border-border/50 py-8 px-8">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
+        <div className="max-w-7xl mx-auto flex flex-col items-center gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <img src={logoImage} alt="" className="w-5 h-5 object-contain opacity-60" />
             <span>CryptoArtkive</span>
             <span className="text-border">|</span>
             <span>Blockchain Provenance for Cultural Heritage</span>
+          </div>
+          <div className="text-xs text-muted-foreground/70">
+            Concept, code &amp; design property of Erie Art Company and Brad Ford &copy; 2026
           </div>
           <div className="flex items-center gap-4">
             <Link href="/guide" className="flex items-center gap-1.5 hover:text-primary transition-colors">
