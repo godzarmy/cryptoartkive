@@ -1,13 +1,12 @@
 import { useState, useEffect } from "react";
 import {
   useAccount,
-  useConnect,
   useDisconnect,
   useWriteContract,
   useWaitForTransactionReceipt,
   useSwitchChain,
 } from "wagmi";
-import { injected } from "wagmi/connectors";
+import { useWalletConnect } from "@/hooks/use-wallet-connect";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Wallet, Zap, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { CONTRACT_ADDRESS, CONTRACT_ABI, POLYGON_AMOY_CHAIN_ID, POLYGONSCAN_BASE } from "../lib/contract";
@@ -38,7 +37,7 @@ export function MintButton({
   const queryClient = useQueryClient();
   const { curatorToken } = useAuth();
   const { address, isConnected, chainId } = useAccount();
-  const { connect, isPending: isConnecting } = useConnect();
+  const { connectWallet, isPending: isConnecting, noProvider } = useWalletConnect();
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
   const { showToast } = useToast();
@@ -203,9 +202,17 @@ export function MintButton({
   }
 
   if (!isConnected) {
+    if (noProvider) {
+      return (
+        <div className="flex items-start gap-2 text-amber-400 text-xs bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+          <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+          <span>No wallet detected. Install <a href="https://metamask.io" target="_blank" rel="noreferrer" className="underline hover:text-amber-300">MetaMask</a> or open this page in your wallet's browser.</span>
+        </div>
+      );
+    }
     return (
       <button
-        onClick={() => connect({ connector: injected() })}
+        onClick={connectWallet}
         disabled={isConnecting}
         className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all text-sm font-medium disabled:opacity-50"
       >

@@ -3,10 +3,10 @@ import {
   Coins, Loader2, CheckCircle2, AlertCircle, Wallet
 } from "lucide-react";
 import {
-  useAccount, useConnect,
+  useAccount,
   useWriteContract, useWaitForTransactionReceipt, useReadContract
 } from "wagmi";
-import { injected } from "wagmi/connectors";
+import { useWalletConnect } from "@/hooks/use-wallet-connect";
 import { formatUnits } from "viem";
 import { useToast } from "@/hooks/use-toast";
 
@@ -69,7 +69,7 @@ export function ServiceFeeApproval({
   parentBusy = false,
 }: ServiceFeeApprovalProps) {
   const { address, isConnected } = useAccount();
-  const { connect } = useConnect();
+  const { connectWallet, noProvider } = useWalletConnect();
   const { toast } = useToast();
   const [approving, setApproving] = useState(false);
 
@@ -183,13 +183,20 @@ export function ServiceFeeApproval({
             Connect your wallet to pay the fee.
           </p>
         </div>
-        <button
-          onClick={() => connect({ connector: injected() })}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-600/20 border border-amber-600/30 text-amber-400 font-semibold hover:bg-amber-600/30 transition-all text-sm"
-        >
-          <Wallet className="w-4 h-4" />
-          Connect Wallet to Pay Fee
-        </button>
+        {noProvider ? (
+          <div className="flex items-start gap-2 text-amber-400 text-xs bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+            <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+            <span>No wallet detected. Install <a href="https://metamask.io" target="_blank" rel="noreferrer" className="underline hover:text-amber-300">MetaMask</a> or open in your wallet's browser.</span>
+          </div>
+        ) : (
+          <button
+            onClick={connectWallet}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-600/20 border border-amber-600/30 text-amber-400 font-semibold hover:bg-amber-600/30 transition-all text-sm"
+          >
+            <Wallet className="w-4 h-4" />
+            Connect Wallet to Pay Fee
+          </button>
+        )}
       </div>
     );
   }

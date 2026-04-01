@@ -5,10 +5,10 @@ import {
   Loader2, ExternalLink, ArrowRight, Info
 } from "lucide-react";
 import {
-  useAccount, useConnect, useDisconnect,
+  useAccount, useDisconnect,
   useWriteContract, useWaitForTransactionReceipt, useReadContract
 } from "wagmi";
-import { injected } from "wagmi/connectors";
+import { useWalletConnect } from "@/hooks/use-wallet-connect";
 import { parseEther, formatUnits } from "viem";
 import { useToast } from "@/hooks/use-toast";
 
@@ -55,7 +55,7 @@ function useSearchParam(param: string): string | null {
 
 function CryptoPurchase() {
   const { address, isConnected } = useAccount();
-  const { connect } = useConnect();
+  const { connectWallet, noProvider } = useWalletConnect();
   const { disconnect } = useDisconnect();
   const { toast } = useToast();
 
@@ -209,9 +209,14 @@ function CryptoPurchase() {
             )}
           </button>
         </>
+      ) : noProvider ? (
+        <div className="flex items-start gap-2 text-amber-400 text-xs bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+          <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+          <span>No wallet detected. Install <a href="https://metamask.io" target="_blank" rel="noreferrer" className="underline hover:text-amber-300">MetaMask</a> or open in your wallet's browser.</span>
+        </div>
       ) : (
         <button
-          onClick={() => connect({ connector: injected() })}
+          onClick={connectWallet}
           className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all text-sm"
         >
           <Wallet className="w-4 h-4" />

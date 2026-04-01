@@ -2,13 +2,12 @@ import { useState, useEffect } from "react";
 import { Loader2, Wallet, AlertCircle, CheckCircle2, ExternalLink, Minus, Plus } from "lucide-react";
 import {
   useAccount,
-  useConnect,
   useDisconnect,
   useWriteContract,
   useWaitForTransactionReceipt,
   useReadContract,
 } from "wagmi";
-import { injected } from "wagmi/connectors";
+import { useWalletConnect } from "@/hooks/use-wallet-connect";
 import { formatUnits, parseUnits } from "viem";
 import { useToast } from "@/hooks/use-toast";
 import type { FundraiserCampaign } from "@workspace/api-client-react";
@@ -59,7 +58,7 @@ interface TokenPurchaseProps {
 
 export function TokenPurchase({ campaign }: TokenPurchaseProps) {
   const { address, isConnected } = useAccount();
-  const { connect } = useConnect();
+  const { connectWallet, noProvider } = useWalletConnect();
   const { disconnect } = useDisconnect();
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
@@ -166,9 +165,17 @@ export function TokenPurchase({ campaign }: TokenPurchaseProps) {
   }, [mintSuccess, mintTxHash, recorded, quantity, campaign.id, address, toast]);
 
   if (!isConnected) {
+    if (noProvider) {
+      return (
+        <div className="flex items-start gap-2 text-amber-400 text-xs bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+          <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+          <span>No wallet detected. Install <a href="https://metamask.io" target="_blank" rel="noreferrer" className="underline hover:text-amber-300">MetaMask</a> or open in your wallet's browser.</span>
+        </div>
+      );
+    }
     return (
       <button
-        onClick={() => connect({ connector: injected() })}
+        onClick={connectWallet}
         className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-600/20 border border-amber-600/30 text-amber-400 font-semibold hover:bg-amber-600/30 transition-all text-sm"
       >
         <Wallet className="w-4 h-4" />

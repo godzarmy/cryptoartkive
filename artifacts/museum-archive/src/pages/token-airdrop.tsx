@@ -4,10 +4,10 @@ import {
   Send, AlertCircle, CheckCircle2, Loader2, ExternalLink, Info, ArrowLeft
 } from "lucide-react";
 import {
-  useAccount, useConnect, useDisconnect,
+  useAccount, useDisconnect,
   useWriteContract, useWaitForTransactionReceipt
 } from "wagmi";
-import { injected } from "wagmi/connectors";
+import { useWalletConnect } from "@/hooks/use-wallet-connect";
 import { parseUnits } from "viem";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -47,7 +47,7 @@ export default function TokenAirdrop() {
   const [, setLocation] = useLocation();
   const { isCurator } = useAuth();
   const { address, isConnected } = useAccount();
-  const { connect } = useConnect();
+  const { connectWallet, noProvider } = useWalletConnect();
   const { disconnect } = useDisconnect();
   const { toast } = useToast();
 
@@ -192,12 +192,19 @@ export default function TokenAirdrop() {
 
       <div className="bg-card border border-border rounded-2xl p-6 space-y-5">
         {!isConnected ? (
-          <button
-            onClick={() => connect({ connector: injected() })}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all text-sm"
-          >
-            Connect Wallet (Owner/Curator)
-          </button>
+          noProvider ? (
+            <div className="flex items-start gap-2 text-amber-400 text-xs bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+              <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+              <span>No wallet detected. Install <a href="https://metamask.io" target="_blank" rel="noreferrer" className="underline hover:text-amber-300">MetaMask</a> or open in your wallet's browser.</span>
+            </div>
+          ) : (
+            <button
+              onClick={connectWallet}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all text-sm"
+            >
+              Connect Wallet (Owner/Curator)
+            </button>
+          )
         ) : (
           <>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
