@@ -1,6 +1,10 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
 
+// Module-level counter so each AuthProvider instance can detect whether it
+// is still the "current" provider before clearing the shared getter on unmount.
+let _activeAuthToken = 0;
+
 function storageKeys(orgSlug?: string) {
   const suffix = orgSlug ? `_${orgSlug}` : "";
   return {
@@ -46,23 +50,34 @@ export function AuthProvider({
   const { role: STORAGE_KEY, token: TOKEN_KEY } = storageKeys(orgSlug);
   const [isCurator, setIsCurator] = useState(false);
   const tokenRef = useRef<string | null>(null);
+  const instanceAuthToken = useRef(++_activeAuthToken);
   const [curatorToken, setCuratorToken] = useState<string | null>(null);
 
   useEffect(() => {
+    const myToken = instanceAuthToken.current;
     const storedRole = localStorage.getItem(STORAGE_KEY);
     const storedKey = localStorage.getItem(TOKEN_KEY);
-    if (storedRole !== "curator" || !storedKey) return;
-    verifyCuratorKey(storedKey, orgSlug).then((valid) => {
-      if (valid) {
-        tokenRef.current = storedKey;
-        setCuratorToken(storedKey);
-        setAuthTokenGetter(() => tokenRef.current!);
-        setIsCurator(true);
-      } else {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(TOKEN_KEY);
+    if (storedRole === "curator" && storedKey) {
+      verifyCuratorKey(storedKey, orgSlug).then((valid) => {
+        if (valid) {
+          tokenRef.current = storedKey;
+          setCuratorToken(storedKey);
+          setAuthTokenGetter(() => tokenRef.current!);
+          setIsCurator(true);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(TOKEN_KEY);
+        }
+      });
+    }
+    // On unmount: only clear the shared getter if we are still the active provider.
+    return () => {
+      if (_activeAuthToken === myToken) {
+        tokenRef.current = null;
+        setAuthTokenGetter(null);
+        _activeAuthToken = 0;
       }
-    });
+    };
     // orgSlug is stable for the lifetime of this provider instance
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

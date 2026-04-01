@@ -60,11 +60,18 @@ export function OrgProvider({ slug, children }: { slug: string; children: React.
 
   // ── Clear React Query cache when the org changes ───────────────────────────
   // Prevents org A's cached data from appearing momentarily under org B.
+  // Must live in an effect — calling queryClient.clear() during render
+  // triggers observer notifications and can produce React warnings.
   const prevSlugRef = useRef<string | null>(null);
-  if (prevSlugRef.current !== null && prevSlugRef.current !== slug) {
-    queryClient.clear();
-  }
+  const prevSlug = prevSlugRef.current;
   prevSlugRef.current = slug;
+  useEffect(() => {
+    if (prevSlug !== null && prevSlug !== slug) {
+      queryClient.clear();
+    }
+  // Run only when slug actually changes; prevSlug captured from render closure
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
 
   // ── Fetch org metadata ─────────────────────────────────────────────────────
   useEffect(() => {

@@ -110,6 +110,7 @@ export default function FundraisingNew() {
     e.preventDefault();
     setError("");
 
+    if (!curatorToken) { setError("Your session has expired. Please re-enter your curator key."); return; }
     if (!title.trim()) { setError("Title is required."); return; }
     const size = parseInt(editionSize, 10);
     if (!size || size < 1) { setError("Edition size must be a positive number."); return; }

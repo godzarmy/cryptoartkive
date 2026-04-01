@@ -152,6 +152,9 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoading(true);
+    setError(null);
+    setStats(null);
     fetch(`${BASE}/api/stats/dashboard`, {
       headers: orgSlug ? { "x-org-slug": orgSlug } : {},
     })

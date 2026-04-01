@@ -108,9 +108,12 @@ app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 const CURATOR_API_KEY = process.env["CURATOR_API_KEY"];
 
 function requireApiKey(req: Request, res: Response, next: NextFunction) {
-  const provided =
-    req.headers["x-curator-key"] ??
-    req.headers["authorization"]?.replace(/^Bearer\s+/i, "");
+  // Prefer x-curator-key; fall back to Authorization Bearer.
+  // Explicitly reject empty strings so a blank header doesn't suppress the fallback.
+  const xKey = req.headers["x-curator-key"];
+  const provided = (typeof xKey === "string" && xKey.length > 0)
+    ? xKey
+    : req.headers["authorization"]?.replace(/^Bearer\s+/i, "");
 
   // Per-org auth: if an org is resolved, validate against its curatorKey
   if (req.org) {

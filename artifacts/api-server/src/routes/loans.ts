@@ -200,16 +200,22 @@ router.post("/loans/:id/conclude", async (req, res) => {
     }
 
     const now = new Date();
+    const concludeLoanWhere = req.org
+      ? and(eq(loansTable.id, id), eq(loansTable.orgId, req.org.id))
+      : eq(loansTable.id, id);
     const [updated] = await db
       .update(loansTable)
       .set({ status: "concluded", concludedAt: now })
-      .where(eq(loansTable.id, id))
+      .where(concludeLoanWhere)
       .returning();
 
+    const concludeArtifactWhere = req.org
+      ? and(eq(artifactsTable.id, row.loan.artifactId), eq(artifactsTable.orgId, req.org.id))
+      : eq(artifactsTable.id, row.loan.artifactId);
     await db
       .update(artifactsTable)
       .set({ onLoan: false, updatedAt: now })
-      .where(eq(artifactsTable.id, row.loan.artifactId));
+      .where(concludeArtifactWhere);
 
     await db.insert(provenanceTable).values({
       artifactId: row.loan.artifactId,

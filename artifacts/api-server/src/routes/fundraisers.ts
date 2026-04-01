@@ -192,10 +192,13 @@ router.patch("/fundraisers/:id", async (req: Request, res: Response) => {
     if ("contractCampaignId" in body) updates.contractCampaignId = body.contractCampaignId ?? null;
     if ("contractAddress" in body) updates.contractAddress = body.contractAddress ?? null;
     if (body.editionSize !== undefined) {
+      const sizeCheckWhere = req.org
+        ? and(eq(fundraiserCampaignsTable.id, id), eq(fundraiserCampaignsTable.orgId, req.org.id))
+        : eq(fundraiserCampaignsTable.id, id);
       const [current] = await db
         .select({ soldCount: fundraiserCampaignsTable.soldCount })
         .from(fundraiserCampaignsTable)
-        .where(eq(fundraiserCampaignsTable.id, id));
+        .where(sizeCheckWhere);
       if (current && body.editionSize < (current.soldCount ?? 0)) {
         return res.status(400).json({ error: `editionSize cannot be less than current soldCount (${current.soldCount ?? 0})` });
       }
@@ -256,10 +259,13 @@ router.post("/fundraisers/:id/register-onchain", async (req: Request, res: Respo
   }
 
   try {
+    const onchainWhere = req.org
+      ? and(eq(fundraiserCampaignsTable.id, id), eq(fundraiserCampaignsTable.orgId, req.org.id))
+      : eq(fundraiserCampaignsTable.id, id);
     const [campaign] = await db
       .select()
       .from(fundraiserCampaignsTable)
-      .where(eq(fundraiserCampaignsTable.id, id));
+      .where(onchainWhere);
 
     if (!campaign) return res.status(404).json({ error: "Campaign not found" });
     if (campaign.contractCampaignId != null) {
