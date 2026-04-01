@@ -46,18 +46,19 @@ app.use(
   cors({
     origin: (origin, cb) => {
       if (!origin) return cb(null, true);
+      const isReplitOrigin =
+        /\.replit\.dev(:\d+)?$/.test(origin) ||
+        /\.replit\.app(:\d+)?$/.test(origin);
       if (isProduction) {
-        if (allowedOrigins.length === 0) {
-          return cb(new Error("CORS: no allowed origins configured for production"), false);
-        }
-        const isAllowed = allowedOrigins.some((o) => origin === o);
+        const isAllowed =
+          isReplitOrigin ||
+          (allowedOrigins.length > 0 && allowedOrigins.some((o) => origin === o));
         return cb(isAllowed ? null : new Error("CORS: origin not allowed"), isAllowed);
       }
       if (allowedOrigins.length === 0) return cb(null, true);
       const isAllowed =
         allowedOrigins.some((o) => origin === o) ||
-        /\.replit\.dev(:\d+)?$/.test(origin) ||
-        /\.replit\.app(:\d+)?$/.test(origin) ||
+        isReplitOrigin ||
         origin === "http://localhost:23671" ||
         origin === "http://localhost:8081";
       cb(isAllowed ? null : new Error("CORS: origin not allowed"), isAllowed);
