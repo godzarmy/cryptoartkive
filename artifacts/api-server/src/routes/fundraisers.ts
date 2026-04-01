@@ -104,6 +104,7 @@ router.get("/fundraisers", async (req: Request, res: Response) => {
   try {
     const status = (req.query["status"] as string | undefined) ?? "active";
     const conditions = [];
+    if (req.org) conditions.push(eq(fundraiserCampaignsTable.orgId, req.org.id));
     if (status !== "all") {
       conditions.push(eq(fundraiserCampaignsTable.status, status));
     }
@@ -111,7 +112,7 @@ router.get("/fundraisers", async (req: Request, res: Response) => {
     const rows = await db
       .select()
       .from(fundraiserCampaignsTable)
-      .where(conditions.length ? conditions[0] : undefined)
+      .where(conditions.length > 1 ? and(...conditions) : conditions[0])
       .orderBy(fundraiserCampaignsTable.createdAt);
 
     return res.json({ campaigns: rows.map(mapCampaign), total: rows.length });
@@ -127,6 +128,7 @@ router.post("/fundraisers", async (req: Request, res: Response) => {
     const [campaign] = await db
       .insert(fundraiserCampaignsTable)
       .values({
+        orgId: req.org?.id ?? null,
         title: body.title,
         description: body.description ?? undefined,
         imageCid: body.imageCid ?? undefined,

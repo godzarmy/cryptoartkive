@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import path from "path";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { resolveOrg } from "./middleware/org";
 
 const _dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -93,6 +94,9 @@ const ingestLimiter = rateLimit({
 
 app.use(globalLimiter);
 
+// Resolve org context from X-Org-Slug header on all API routes
+app.use("/api", resolveOrg);
+
 // For the Stripe webhook routes, use express.raw() so the body is the raw Buffer
 // that Stripe signature verification requires. All other routes use express.json().
 app.use("/api/fundraisers/stripe-webhook", express.raw({ type: "application/json" }));
@@ -104,12 +108,25 @@ app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 const CURATOR_API_KEY = process.env["CURATOR_API_KEY"];
 
 function requireApiKey(req: Request, res: Response, next: NextFunction) {
-  if (!CURATOR_API_KEY) {
-    return res.status(503).json({ error: "Authentication not configured" });
-  }
   const provided =
     req.headers["x-curator-key"] ??
     req.headers["authorization"]?.replace(/^Bearer\s+/i, "");
+
+  // Per-org auth: if an org is resolved, validate against its curatorKey
+  if (req.org) {
+    if (!provided) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    if (provided !== req.org.curatorKey) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    return next();
+  }
+
+  // Fallback: global key for requests without X-Org-Slug header
+  if (!CURATOR_API_KEY) {
+    return res.status(503).json({ error: "Authentication not configured" });
+  }
   if (provided !== CURATOR_API_KEY) {
     return res.status(401).json({ error: "Unauthorized" });
   }
@@ -181,7 +198,6 @@ app.use("/api/fundraisers", (req: Request, res: Response, next: NextFunction) =>
   }
 
   // Everything else requires curator auth + write rate limit
-  // (curator create, register-onchain, PATCH, and GET /purchases)
   const isReadOnly = req.method === "GET" || req.method === "HEAD";
   if (isReadOnly) {
     requireApiKey(req, res, next);

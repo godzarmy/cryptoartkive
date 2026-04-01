@@ -1,4 +1,5 @@
-import { Switch, Route, Router as WouterRouter, useRoute, useLocation } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import { Toaster } from "@/components/ui/toaster";
@@ -6,7 +7,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "./components/layout";
 import { wagmiConfig } from "./lib/wagmi";
 import { AuthProvider } from "./contexts/auth-context";
+import { OrgProvider } from "./contexts/org-context";
 import { ToastProvider } from "./contexts/toast-context";
+import OrgSelector from "./pages/org-selector";
+import Admin from "./pages/admin";
 import Landing from "./pages/landing";
 import Dashboard from "./pages/dashboard";
 import Collection from "./pages/collection";
@@ -58,14 +62,42 @@ function LayoutedRoutes() {
   );
 }
 
+function OrgRoot() {
+  const [, setLocation] = useLocation();
+  useEffect(() => { setLocation("/dashboard"); }, [setLocation]);
+  return null;
+}
+
+function OrgApp({ orgSlug }: { orgSlug: string }) {
+  const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${orgSlug}`;
+  return (
+    <OrgProvider slug={orgSlug}>
+      <WouterRouter base={base}>
+        <AuthProvider orgSlug={orgSlug}>
+          <Switch>
+            <Route path="/artifact/:id/certificate" component={CertificatePrint} />
+            <Route path="/" component={OrgRoot} />
+            <Route component={LayoutedRoutes} />
+          </Switch>
+        </AuthProvider>
+      </WouterRouter>
+    </OrgProvider>
+  );
+}
+
 function Router() {
-  const [isCertificate] = useRoute("/artifact/:id/certificate");
-  const [isLanding] = useRoute("/");
-  const [isVideo] = useRoute("/video");
-  if (isCertificate) return <CertificatePrint />;
-  if (isLanding) return <Landing />;
-  if (isVideo) return <Video />;
-  return <LayoutedRoutes />;
+  return (
+    <Switch>
+      <Route path="/" component={OrgSelector} />
+      <Route path="/video" component={Video} />
+      <Route path="/landing" component={Landing} />
+      <Route path="/admin" component={Admin} />
+      <Route path="/:orgSlug/*?">
+        {(params: { orgSlug: string }) => <OrgApp orgSlug={params.orgSlug} />}
+      </Route>
+      <Route component={NotFound} />
+    </Switch>
+  );
 }
 
 function App() {
@@ -75,9 +107,7 @@ function App() {
         <TooltipProvider>
           <ToastProvider>
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-              <AuthProvider>
-                <Router />
-              </AuthProvider>
+              <Router />
             </WouterRouter>
             <Toaster />
           </ToastProvider>

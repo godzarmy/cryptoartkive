@@ -298,6 +298,11 @@ function buildLinkedArtMetadata(
 
 router.get("/stats/dashboard", async (req, res) => {
   try {
+    const orgId = req.org?.id;
+    const orgFilter = orgId ? eq(artifactsTable.orgId, orgId) : undefined;
+    const orgLoanFilter = orgId ? eq(loansTable.orgId, orgId) : undefined;
+    const orgCampaignFilter = orgId ? eq(fundraiserCampaignsTable.orgId, orgId) : undefined;
+
     const [
       [artifactStats],
       [provenanceStats],
@@ -314,23 +319,30 @@ router.get("/stats/dashboard", async (req, res) => {
           onLoan: sql<number>`count(*) filter (where ${artifactsTable.onLoan} = true and ${artifactsTable.visibility} = 'public')::int`,
           publicCount: sql<number>`count(*) filter (where ${artifactsTable.visibility} = 'public')::int`,
         })
-        .from(artifactsTable),
+        .from(artifactsTable)
+        .where(orgFilter),
       db
         .select({ total: sql<number>`count(*)::int` })
         .from(provenanceTable)
-        .innerJoin(artifactsTable, and(eq(provenanceTable.artifactId, artifactsTable.id), eq(artifactsTable.visibility, sql`'public'`))),
+        .innerJoin(artifactsTable, and(
+          eq(provenanceTable.artifactId, artifactsTable.id),
+          eq(artifactsTable.visibility, sql`'public'`),
+          ...(orgFilter ? [orgFilter] : []),
+        )),
       db
         .select({
           totalLoans: sql<number>`count(*)::int`,
           activeLoans: sql<number>`count(*) filter (where ${loansTable.status} = 'active')::int`,
         })
-        .from(loansTable),
+        .from(loansTable)
+        .where(orgLoanFilter),
       db
         .select({
           totalCampaigns: sql<number>`count(*)::int`,
           totalEditionsSold: sql<number>`coalesce(sum(${fundraiserCampaignsTable.soldCount}), 0)::int`,
         })
-        .from(fundraiserCampaignsTable),
+        .from(fundraiserCampaignsTable)
+        .where(orgCampaignFilter),
       db
         .select({ totalPurchases: sql<number>`count(*)::int` })
         .from(fundraiserPurchasesTable),
@@ -340,7 +352,7 @@ router.get("/stats/dashboard", async (req, res) => {
           count: sql<number>`count(*)::int`,
         })
         .from(artifactsTable)
-        .where(eq(artifactsTable.visibility, "public"))
+        .where(orgFilter ? and(eq(artifactsTable.visibility, "public"), orgFilter) : eq(artifactsTable.visibility, "public"))
         .groupBy(artifactsTable.classification)
         .orderBy(desc(sql`count(*)`)),
       db
@@ -353,7 +365,11 @@ router.get("/stats/dashboard", async (req, res) => {
           artifactTitle: artifactsTable.title,
         })
         .from(provenanceTable)
-        .innerJoin(artifactsTable, and(eq(provenanceTable.artifactId, artifactsTable.id), eq(artifactsTable.visibility, sql`'public'`)))
+        .innerJoin(artifactsTable, and(
+          eq(provenanceTable.artifactId, artifactsTable.id),
+          eq(artifactsTable.visibility, sql`'public'`),
+          ...(orgFilter ? [orgFilter] : []),
+        ))
         .orderBy(desc(provenanceTable.createdAt))
         .limit(10),
     ]);
@@ -398,13 +414,20 @@ router.get("/artifacts", async (req, res) => {
   try {
     const query = ListArtifactsQueryParams.parse(req.query);
 
-    const curatorApiKey = process.env["CURATOR_API_KEY"];
+    // Curator check: per-org key takes priority, then global key
     const providedKey =
       (req.headers["x-curator-key"] as string | undefined) ??
       (req.headers["authorization"] as string | undefined)?.replace(/^Bearer\s+/i, "");
-    const isCurator = !curatorApiKey || providedKey === curatorApiKey;
+    let isCurator: boolean;
+    if (req.org) {
+      isCurator = providedKey === req.org.curatorKey;
+    } else {
+      const curatorApiKey = process.env["CURATOR_API_KEY"];
+      isCurator = !curatorApiKey || providedKey === curatorApiKey;
+    }
 
     const filters = [];
+    if (req.org) filters.push(eq(artifactsTable.orgId, req.org.id));
     if (!isCurator) filters.push(eq(artifactsTable.visibility, "public"));
     if (query.status === "on_loan") filters.push(eq(artifactsTable.onLoan, true));
     if (query.status === "available") filters.push(eq(artifactsTable.onLoan, false));
@@ -531,6 +554,7 @@ router.post("/artifacts", async (req, res) => {
     const [artifact] = await db
       .insert(artifactsTable)
       .values({
+        orgId: req.org?.id ?? null,
         inventoryNumber: body.inventoryNumber,
         title: body.title,
         artist: body.artist,
@@ -746,10 +770,13 @@ router.post("/artifacts/bulk", async (req, res) => {
       seen.add(inv);
     }
 
+    const orgFilter = req.org ? eq(artifactsTable.orgId, req.org.id) : undefined;
     const existing = await db
       .select({ inventoryNumber: artifactsTable.inventoryNumber })
       .from(artifactsTable)
-      .where(inArray(artifactsTable.inventoryNumber, batchInventoryNums));
+      .where(orgFilter
+        ? and(orgFilter, inArray(artifactsTable.inventoryNumber, batchInventoryNums))
+        : inArray(artifactsTable.inventoryNumber, batchInventoryNums));
     const existingSet = new Set(existing.map(e => e.inventoryNumber));
 
     for (let i = 0; i < rows.length; i++) {
@@ -776,6 +803,7 @@ router.post("/artifacts/bulk", async (req, res) => {
         const [artifact] = await tx
           .insert(artifactsTable)
           .values({
+            orgId: req.org?.id ?? null,
             inventoryNumber: row.inventoryNumber,
             title: row.title,
             artist: row.artist,

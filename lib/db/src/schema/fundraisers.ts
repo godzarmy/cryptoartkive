@@ -1,9 +1,11 @@
 import { pgTable, serial, text, integer, numeric, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { organizationsTable } from "./organizations";
 
 export const fundraiserCampaignsTable = pgTable("fundraiser_campaigns", {
   id: serial("id").primaryKey(),
+  orgId: integer("org_id").references(() => organizationsTable.id),
   title: text("title").notNull(),
   description: text("description"),
   imageCid: text("image_cid"),

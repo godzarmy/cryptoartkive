@@ -174,6 +174,36 @@ museum-archive/
 - `PINATA_SECRET_API_KEY` — Pinata secret key
 - For contracts deployment: `DEPLOYER_PRIVATE_KEY`, `POLYGON_AMOY_RPC_URL`
 
+## Multi-Tenant SaaS Architecture (Tasks T001–T003 — Complete)
+
+### Overview
+The system now supports fully isolated multi-tenant data using path-based routing (`/:orgSlug/`). Each museum/institution has its own organisation with isolated artifacts, loans, and fundraiser campaigns.
+
+### Database Changes
+- `organisations` table: `id`, `slug`, `name`, `logoUrl`, `curatorKey` (SHA-256 hash), `createdAt`
+- `artifacts.orgId` — nullable FK to `organisations.id` (nullable for backward compat)
+- `loans.orgId` — nullable FK to `organisations.id`
+- `fundraiser_campaigns.orgId` — nullable FK to `organisations.id`
+- Uniqueness constraint changed from `inventoryNumber` → `(orgId, inventoryNumber)` composite
+- Seeded default org: `slug=demo`, `name=CryptoArtkive Demo`, curatorKey = SHA-256 of the global CURATOR_API_KEY
+- All 12 existing artifacts backfilled to `orgId = 1` (demo org)
+
+### API Changes
+- `resolveOrg` middleware: reads `X-Org-Slug` header → attaches `req.org` (id, slug, curatorKey) to all requests
+- `requireApiKey` middleware: checks `req.org.curatorKey` first (per-org), falls back to global `CURATOR_API_KEY`
+- `POST /api/auth/verify` accepts `{ key, orgSlug? }` — validates against org's curatorKey when orgSlug provided
+- All artifact, loan, and fundraiser routes filter/insert with `orgId` from `req.org`
+- New routes: `GET /api/orgs`, `GET /api/orgs/:slug`, `POST /api/orgs` (admin-gated via global curator key)
+
+### Frontend Changes
+- **Routing**: `/` → OrgSelector; `/:orgSlug/*` → org-scoped app (nested wouter router with `base="/${orgSlug}"`)
+- **OrgContext** (`contexts/org-context.tsx`): resolves org from API, sets `X-Org-Slug` header getter synchronously on render for all API client calls
+- **AuthContext** (`contexts/auth-context.tsx`): per-org localStorage keys (`curator_role_${slug}`, `curator_key_${slug}`) and per-org key verification
+- **OrgSelector** (`pages/org-selector.tsx`): lists all orgs at `/`, links to `/:slug/dashboard`
+- **Admin page** (`pages/admin.tsx`): create new orgs at `/admin` (requires global curator key)
+- **Layout**: shows org name below logo; "All Organisations" link navigates back to `/`
+- **API client** (`lib/api-client-react/custom-fetch.ts`): added `setOrgSlugGetter` — injects `X-Org-Slug` header on every request
+
 ## Root Scripts
 
 - `pnpm run build` — typecheck + build all packages

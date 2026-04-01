@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { PlusCircle, Layers, TrendingUp, CheckCircle2, Link as LinkIcon, Loader2, XCircle } from "lucide-react";
+import { PlusCircle, Layers, TrendingUp, CheckCircle2, Link as LinkIcon, Loader2, XCircle, Lock } from "lucide-react";
 import { useListFundraisers } from "@workspace/api-client-react";
 import type { FundraiserCampaign } from "@workspace/api-client-react";
 import { useAuth } from "../contexts/auth-context";
@@ -186,8 +186,20 @@ export default function Fundraising() {
 
   if (!isCurator) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <p className="text-muted-foreground">Curator access required.</p>
+      <div className="space-y-8">
+        <div>
+          <h1 className="text-4xl font-display font-semibold mb-2">Fundraising</h1>
+          <p className="text-muted-foreground text-lg">Manage edition campaigns for your institution.</p>
+        </div>
+        <div className="glass-panel rounded-2xl p-12 flex flex-col items-center gap-5 text-center">
+          <div className="w-14 h-14 rounded-full bg-white/5 border border-border flex items-center justify-center">
+            <Lock className="w-6 h-6 text-muted-foreground" />
+          </div>
+          <div>
+            <h2 className="text-lg font-medium mb-1">Curator Access Required</h2>
+            <p className="text-sm text-muted-foreground">Log in as a curator using the sidebar to manage fundraising campaigns.</p>
+          </div>
+        </div>
       </div>
     );
   }

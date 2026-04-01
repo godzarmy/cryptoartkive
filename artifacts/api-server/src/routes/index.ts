@@ -5,11 +5,13 @@ import loansRouter from "./loans";
 import configRouter from "./config";
 import fundraisersRouter from "./fundraisers";
 import museRouter from "./muse";
+import orgsRouter from "./orgs";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(configRouter);
+router.use(orgsRouter);
 router.use(artifactsRouter);
 router.use(loansRouter);
 router.use(fundraisersRouter);

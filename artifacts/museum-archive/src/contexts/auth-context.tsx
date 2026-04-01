@@ -1,8 +1,13 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
 
-const STORAGE_KEY = "curator_role";
-const TOKEN_KEY = "curator_key";
+function storageKeys(orgSlug?: string) {
+  const suffix = orgSlug ? `_${orgSlug}` : "";
+  return {
+    role: `curator_role${suffix}`,
+    token: `curator_key${suffix}`,
+  };
+}
 
 interface AuthContextValue {
   isCurator: boolean;
@@ -16,12 +21,12 @@ const AuthContext = createContext<AuthContextValue>({
   setRole: async () => {},
 });
 
-async function verifyCuratorKey(key: string): Promise<boolean> {
+async function verifyCuratorKey(key: string, orgSlug?: string): Promise<boolean> {
   try {
     const res = await fetch("/api/auth/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
+      body: JSON.stringify({ key, ...(orgSlug ? { orgSlug } : {}) }),
     });
     if (!res.ok) return false;
     const data = (await res.json()) as { valid?: boolean };
@@ -31,7 +36,14 @@ async function verifyCuratorKey(key: string): Promise<boolean> {
   }
 }
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({
+  children,
+  orgSlug,
+}: {
+  children: React.ReactNode;
+  orgSlug?: string;
+}) {
+  const { role: STORAGE_KEY, token: TOKEN_KEY } = storageKeys(orgSlug);
   const [isCurator, setIsCurator] = useState(false);
   const tokenRef = useRef<string | null>(null);
   const [curatorToken, setCuratorToken] = useState<string | null>(null);
@@ -40,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const storedRole = localStorage.getItem(STORAGE_KEY);
     const storedKey = localStorage.getItem(TOKEN_KEY);
     if (storedRole !== "curator" || !storedKey) return;
-    verifyCuratorKey(storedKey).then((valid) => {
+    verifyCuratorKey(storedKey, orgSlug).then((valid) => {
       if (valid) {
         tokenRef.current = storedKey;
         setCuratorToken(storedKey);
@@ -51,13 +63,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem(TOKEN_KEY);
       }
     });
+    // orgSlug is stable for the lifetime of this provider instance
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setRole = useCallback(async (role: "curator" | "public") => {
     if (role === "curator") {
       const storedKey = localStorage.getItem(TOKEN_KEY);
       if (storedKey) {
-        const valid = await verifyCuratorKey(storedKey);
+        const valid = await verifyCuratorKey(storedKey, orgSlug);
         if (valid) {
           tokenRef.current = storedKey;
           setCuratorToken(storedKey);
@@ -69,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const key = window.prompt("Enter curator API key:");
       if (!key) return;
-      const valid = await verifyCuratorKey(key);
+      const valid = await verifyCuratorKey(key, orgSlug);
       if (valid) {
         tokenRef.current = key;
         setCuratorToken(key);
@@ -88,7 +102,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(TOKEN_KEY);
     }
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [STORAGE_KEY, TOKEN_KEY]);
 
   return (
     <AuthContext.Provider value={{ isCurator, curatorToken, setRole }}>

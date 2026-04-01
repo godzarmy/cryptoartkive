@@ -1,9 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, LayoutDashboard, BookOpen, Coins, Scale, Send, Building2 } from "lucide-react";
+import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, LayoutDashboard, BookOpen, Coins, Scale, Send, Building2, ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
 import { useAuth } from "../contexts/auth-context";
+import { useOrg } from "../contexts/org-context";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
 
 const PUBLIC_NAV = [
@@ -132,6 +133,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [online, setOnline] = useState(false);
   const { isCurator } = useAuth();
+  const { org } = useOrg();
 
   const navItems = isCurator ? CURATOR_NAV : PUBLIC_NAV;
 
@@ -149,13 +151,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
         className="flex w-72 flex-shrink-0 fixed inset-y-0 left-0 z-50 flex-col border-r border-border bg-background/50 backdrop-blur-xl"
       >
         {/* Logo */}
-        <Link href="/" className="block">
+        <Link href="/dashboard" className="block">
           <div className="p-8 flex flex-col items-center border-b border-border/50 hover:bg-white/[0.02] transition-colors cursor-pointer">
             <div className="w-44 h-44 flex items-center justify-center">
               <LogoCanvas />
             </div>
+            {org && (
+              <p className="mt-2 text-xs font-medium text-muted-foreground text-center truncate w-full px-2">
+                {org.name}
+              </p>
+            )}
           </div>
         </Link>
+
+        {/* Switch org link */}
+        <a
+          href="/"
+          className="flex items-center gap-1.5 px-5 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors border-b border-border/30 bg-white/[0.01] hover:bg-white/[0.03]"
+        >
+          <ChevronLeft className="w-3 h-3" />
+          All Organisations
+        </a>
 
         {/* Nav */}
         <nav className="flex-1 py-8 px-4 space-y-2 overflow-y-auto">

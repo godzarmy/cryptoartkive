@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { loansTable, artifactsTable, provenanceTable } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { CreateLoanBody, ListLoansQueryParams } from "@workspace/api-zod";
 import { parseIntParam, handleRouteError } from "./utils";
 
@@ -17,10 +17,10 @@ router.get("/loans", async (req, res) => {
   try {
     const query = ListLoansQueryParams.parse(req.query);
 
-    const statusFilter =
-      query.status === "active" ? eq(loansTable.status, "active")
-      : query.status === "concluded" ? eq(loansTable.status, "concluded")
-      : undefined;
+    const filters = [];
+    if (req.org) filters.push(eq(loansTable.orgId, req.org.id));
+    if (query.status === "active") filters.push(eq(loansTable.status, "active"));
+    if (query.status === "concluded") filters.push(eq(loansTable.status, "concluded"));
 
     const rows = await db
       .select({
@@ -29,7 +29,7 @@ router.get("/loans", async (req, res) => {
       })
       .from(loansTable)
       .leftJoin(artifactsTable, eq(loansTable.artifactId, artifactsTable.id))
-      .where(statusFilter);
+      .where(filters.length ? and(...filters) : undefined);
 
     const mapped = rows.map((r) => ({
       id: r.loan.id,
@@ -78,6 +78,7 @@ router.post("/loans", async (req, res) => {
       const [loan] = await tx
         .insert(loansTable)
         .values({
+          orgId: req.org?.id ?? null,
           artifactId: body.artifactId,
           borrowerName: body.borrowerName,
           borrowerAddress: body.borrowerAddress ?? undefined,
