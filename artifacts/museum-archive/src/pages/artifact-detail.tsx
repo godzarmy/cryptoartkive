@@ -1,4 +1,5 @@
 import { useRoute, Link } from "wouter";
+import { useOrg } from "../contexts/org-context";
 import {
   useGetArtifact,
   useGetArtifactProvenance,
@@ -66,6 +67,7 @@ export default function ArtifactDetail() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { isCurator, curatorToken } = useAuth();
+  const { orgSlug } = useOrg();
 
   const { data: artifact, isLoading: loadingArtifact } = useGetArtifact(id);
   const { data: provenance, isLoading: loadingProv } = useGetArtifactProvenance(id);
@@ -140,6 +142,7 @@ export default function ArtifactDetail() {
         headers: {
           "Content-Type": "application/json",
           ...(curatorToken ? { Authorization: `Bearer ${curatorToken}` } : {}),
+          ...(orgSlug ? { "x-org-slug": orgSlug } : {}),
         },
       });
       if (!res.ok) {

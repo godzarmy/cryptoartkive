@@ -5,6 +5,7 @@ import { PlusCircle, Layers, TrendingUp, CheckCircle2, Link as LinkIcon, Loader2
 import { useListFundraisers } from "@workspace/api-client-react";
 import type { FundraiserCampaign } from "@workspace/api-client-react";
 import { useAuth } from "../contexts/auth-context";
+import { useOrg } from "../contexts/org-context";
 import { ServiceFeeApproval } from "@/components/ServiceFeeApproval";
 
 function StatusBadge({ status }: { status: string }) {
@@ -27,6 +28,7 @@ function CampaignCard({ campaign, curatorToken, onRefresh }: {
   curatorToken: string | null;
   onRefresh: () => void;
 }) {
+  const { orgSlug } = useOrg();
   const [registerState, setRegisterState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [showFeeApproval, setShowFeeApproval] = useState(false);
@@ -47,7 +49,10 @@ function CampaignCard({ campaign, curatorToken, onRefresh }: {
     try {
       const res = await fetch(`/api/fundraisers/${campaign.id}/register-onchain`, {
         method: "POST",
-        headers: curatorToken ? { Authorization: `Bearer ${curatorToken}` } : {},
+        headers: {
+          ...(curatorToken ? { Authorization: `Bearer ${curatorToken}` } : {}),
+          ...(orgSlug ? { "x-org-slug": orgSlug } : {}),
+        },
       });
       if (!res.ok) {
         const data = await res.json();

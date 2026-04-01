@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ImageIcon, Loader2, PlusCircle, Upload, DollarSign, Coins, Layers, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "../contexts/auth-context";
+import { useOrg } from "../contexts/org-context";
 
 const inputCls = "w-full px-4 py-2.5 bg-black/20 border border-border rounded-lg focus:outline-none focus:border-primary text-sm";
 const textareaCls = "w-full px-4 py-2.5 bg-black/20 border border-border rounded-lg focus:outline-none focus:border-primary text-sm resize-none";
@@ -20,8 +21,9 @@ function Field({ label, children, hint }: { label: string; children: React.React
 }
 
 export default function FundraisingNew() {
-  const { isCurator } = useAuth();
-  const curatorKey = localStorage.getItem("curator_key") ?? "";
+  const { isCurator, curatorToken } = useAuth();
+  const { orgSlug } = useOrg();
+  const curatorKey = curatorToken ?? "";
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -77,6 +79,7 @@ export default function FundraisingNew() {
         headers: {
           "Content-Type": "application/json",
           ...(curatorKey ? { "x-curator-key": curatorKey } : {}),
+          ...(orgSlug ? { "x-org-slug": orgSlug } : {}),
         },
         body: JSON.stringify({
           inventoryNumber: `FR-${Date.now()}`,
@@ -121,6 +124,7 @@ export default function FundraisingNew() {
         headers: {
           "Content-Type": "application/json",
           ...(curatorKey ? { "x-curator-key": curatorKey } : {}),
+          ...(orgSlug ? { "x-org-slug": orgSlug } : {}),
         },
         body: JSON.stringify({
           title: title.trim(),

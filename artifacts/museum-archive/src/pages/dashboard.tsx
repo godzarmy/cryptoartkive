@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import { useOrg } from "../contexts/org-context";
 import { motion } from "framer-motion";
 import {
   Archive,
@@ -145,12 +146,15 @@ function formatDate(iso: string): string {
 }
 
 export default function Dashboard() {
+  const { orgSlug } = useOrg();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${BASE}/api/stats/dashboard`)
+    fetch(`${BASE}/api/stats/dashboard`, {
+      headers: orgSlug ? { "x-org-slug": orgSlug } : {},
+    })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -158,7 +162,7 @@ export default function Dashboard() {
       .then((data) => setStats(data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [orgSlug]);
 
   if (loading) {
     return (
