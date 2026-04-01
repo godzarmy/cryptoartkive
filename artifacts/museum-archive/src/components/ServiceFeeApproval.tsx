@@ -131,10 +131,14 @@ export function ServiceFeeApproval({
 
   if (!museumTokenAddress) {
     return (
-      <div className="bg-muted/20 border border-border rounded-lg px-4 py-3 text-xs text-muted-foreground flex items-center gap-2">
-        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-        MUSE token not configured — service fee check skipped.
-      </div>
+      <button
+        onClick={onApproved}
+        disabled={parentBusy}
+        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-black font-semibold hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+      >
+        {parentBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+        {actionLabel}
+      </button>
     );
   }
 
