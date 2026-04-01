@@ -213,6 +213,7 @@ const DEMO_CAMPAIGN = {
 
 export async function seedDemoContent(orgId: number): Promise<void> {
   try {
+    logger.info({ orgId }, "Checking demo content…");
     // Skip if artifacts already exist for this org
     const [existing] = await db
       .select({ count: sql<number>`count(*)::int` })

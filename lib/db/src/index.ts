@@ -10,7 +10,13 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Explicitly set ssl.rejectUnauthorized to silence the pg-connection-string
+// deprecation warning about sslmode='require'/'prefer' semantics changing in v9.
+// Current and future behavior: full certificate validation (verify-full equivalent).
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: true },
+});
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";
