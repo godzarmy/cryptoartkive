@@ -185,8 +185,9 @@ app.use("/api/muse", (req: Request, res: Response, next: NextFunction) => {
 //     POST /fundraisers/:id/register-onchain
 //     PATCH /fundraisers/:id
 app.use("/api/fundraisers", (req: Request, res: Response, next: NextFunction) => {
-  // Public GET routes: list and detail (no purchases)
-  if ((req.method === "GET" || req.method === "HEAD") && !req.path.endsWith("/purchases")) return next();
+  // Public GET routes: list and detail (no purchases). Strip trailing slashes before matching.
+  const normPath = req.path.replace(/\/+$/, "");
+  if ((req.method === "GET" || req.method === "HEAD") && !normPath.endsWith("/purchases")) return next();
   if (req.method === "OPTIONS") return next();
 
   // Public POST routes (buyers, no curator key needed)

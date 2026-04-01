@@ -60,10 +60,14 @@ router.post("/loans", async (req, res) => {
     const endDate = addDays(body.startDate, body.durationDays);
 
     const { loan, artifact } = await db.transaction(async (tx) => {
+      const artifactWhere = req.org
+        ? and(eq(artifactsTable.id, body.artifactId), eq(artifactsTable.orgId, req.org.id))
+        : eq(artifactsTable.id, body.artifactId);
+
       const [artifact] = await tx
         .select()
         .from(artifactsTable)
-        .where(eq(artifactsTable.id, body.artifactId))
+        .where(artifactWhere)
         .for("update");
 
       if (!artifact) {
@@ -134,6 +138,9 @@ router.get("/loans/:id", async (req, res) => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
+    const loanWhere = req.org
+      ? and(eq(loansTable.id, id), eq(loansTable.orgId, req.org.id))
+      : eq(loansTable.id, id);
     const [row] = await db
       .select({
         loan: loansTable,
@@ -141,7 +148,7 @@ router.get("/loans/:id", async (req, res) => {
       })
       .from(loansTable)
       .leftJoin(artifactsTable, eq(loansTable.artifactId, artifactsTable.id))
-      .where(eq(loansTable.id, id));
+      .where(loanWhere);
 
     if (!row) {
       return res.status(404).json({ error: "Loan not found" });
@@ -172,6 +179,9 @@ router.post("/loans/:id/conclude", async (req, res) => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
+    const loanWhere = req.org
+      ? and(eq(loansTable.id, id), eq(loansTable.orgId, req.org.id))
+      : eq(loansTable.id, id);
     const [row] = await db
       .select({
         loan: loansTable,
@@ -179,7 +189,7 @@ router.post("/loans/:id/conclude", async (req, res) => {
       })
       .from(loansTable)
       .leftJoin(artifactsTable, eq(loansTable.artifactId, artifactsTable.id))
-      .where(eq(loansTable.id, id));
+      .where(loanWhere);
 
     if (!row) {
       return res.status(404).json({ error: "Loan not found" });

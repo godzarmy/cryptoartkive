@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { setOrgSlugGetter } from "@workspace/api-client-react";
 
 export interface OrgInfo {
@@ -22,24 +23,50 @@ const OrgContext = createContext<OrgContextValue>({
   error: null,
 });
 
+// Module-level counter so each OrgProvider instance gets a unique token.
+// The active getter is only cleared on unmount if our token is still current.
+let _activeToken = 0;
+
 export function OrgProvider({ slug, children }: { slug: string; children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [org, setOrg] = useState<OrgInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const slugRef = useRef(slug);
+  // Each instance owns a unique token; cleanup only fires if we're still active.
+  const tokenRef = useRef(0);
 
-  // Set the getter synchronously during render so all child API calls include the header
+  // ── Synchronous getter registration ────────────────────────────────────────
+  // Runs during render so every child API call (including initial React Query
+  // fetches) already has the correct X-Org-Slug header.  We use a ref so the
+  // getter always reads the latest slug without needing to re-register.
   slugRef.current = slug;
-  if (!slugRef.current) {
-    setOrgSlugGetter(null);
-  } else {
-    setOrgSlugGetter(() => slugRef.current);
+  if (!tokenRef.current) {
+    // First render of this instance: claim a new token and register getter.
+    tokenRef.current = ++_activeToken;
   }
+  setOrgSlugGetter(() => slugRef.current);
 
+  // ── Cleanup: only clear the getter if we are still the active provider ─────
   useEffect(() => {
-    return () => { setOrgSlugGetter(null); };
+    const myToken = tokenRef.current;
+    return () => {
+      if (_activeToken === myToken) {
+        setOrgSlugGetter(null);
+        _activeToken = 0;
+      }
+    };
   }, []);
 
+  // ── Clear React Query cache when the org changes ───────────────────────────
+  // Prevents org A's cached data from appearing momentarily under org B.
+  const prevSlugRef = useRef<string | null>(null);
+  if (prevSlugRef.current !== null && prevSlugRef.current !== slug) {
+    queryClient.clear();
+  }
+  prevSlugRef.current = slug;
+
+  // ── Fetch org metadata ─────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);

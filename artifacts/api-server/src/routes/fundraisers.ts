@@ -155,10 +155,13 @@ router.get("/fundraisers/:id", async (req: Request, res: Response) => {
   if (id === null) return;
 
   try {
+    const campaignWhere = req.org
+      ? and(eq(fundraiserCampaignsTable.id, id), eq(fundraiserCampaignsTable.orgId, req.org.id))
+      : eq(fundraiserCampaignsTable.id, id);
     const [campaign] = await db
       .select()
       .from(fundraiserCampaignsTable)
-      .where(eq(fundraiserCampaignsTable.id, id));
+      .where(campaignWhere);
 
     if (!campaign) return res.status(404).json({ error: "Campaign not found" });
 
@@ -206,10 +209,13 @@ router.patch("/fundraisers/:id", async (req: Request, res: Response) => {
 
     updates.updatedAt = new Date();
 
+    const patchWhere = req.org
+      ? and(eq(fundraiserCampaignsTable.id, id), eq(fundraiserCampaignsTable.orgId, req.org.id))
+      : eq(fundraiserCampaignsTable.id, id);
     const [updated] = await db
       .update(fundraiserCampaignsTable)
       .set(updates)
-      .where(eq(fundraiserCampaignsTable.id, id))
+      .where(patchWhere)
       .returning();
 
     if (!updated) return res.status(404).json({ error: "Campaign not found" });
