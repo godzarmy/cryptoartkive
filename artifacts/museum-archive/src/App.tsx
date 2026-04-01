@@ -23,7 +23,6 @@ import Fundraising from "./pages/fundraising";
 import FundraisingNew from "./pages/fundraising-new";
 import Store from "./pages/store";
 import StoreDetail from "./pages/store-detail";
-import ResetPassword from "./pages/reset-password";
 import TokenPage from "./pages/token";
 import TokenAirdrop from "./pages/token-airdrop";
 import NotFound from "./pages/not-found";
@@ -53,7 +52,6 @@ function LayoutedRoutes() {
         <Route path="/muse" component={MUSE} />
         <Route path="/terms" component={Terms} />
         <Route path="/about" component={About} />
-        <Route path="/reset-password" component={ResetPassword} />
         <Route path="/token" component={TokenPage} />
         <Route path="/token/airdrop" component={TokenAirdrop} />
         <Route component={NotFound} />

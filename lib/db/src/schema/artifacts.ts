@@ -1,4 +1,4 @@
-import { pgTable, serial, text, boolean, integer, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, boolean, integer, timestamp, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { organizationsTable } from "./organizations";
@@ -62,6 +62,10 @@ export const artifactsTable = pgTable("artifacts", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   uniqueIndex("artifacts_org_inventory_unique").on(table.orgId, table.inventoryNumber),
+  index("artifacts_org_id_idx").on(table.orgId),
+  index("artifacts_visibility_idx").on(table.visibility),
+  index("artifacts_token_id_idx").on(table.tokenId),
+  index("artifacts_on_loan_idx").on(table.onLoan),
 ]);
 
 export const insertArtifactSchema = createInsertSchema(artifactsTable).omit({ id: true, createdAt: true, updatedAt: true, onLoan: true });

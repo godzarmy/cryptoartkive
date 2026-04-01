@@ -57,11 +57,12 @@ app.use(
         return cb(isAllowed ? null : new Error("CORS: origin not allowed"), isAllowed);
       }
       if (allowedOrigins.length === 0) return cb(null, true);
+      // In dev, allow any localhost origin (port assigned dynamically by Vite)
+      const isLocalhost = /^http:\/\/localhost(:\d+)?$/.test(origin);
       const isAllowed =
         allowedOrigins.some((o) => origin === o) ||
         isReplitOrigin ||
-        origin === "http://localhost:23671" ||
-        origin === "http://localhost:8081";
+        isLocalhost;
       cb(isAllowed ? null : new Error("CORS: origin not allowed"), isAllowed);
     },
     credentials: true,

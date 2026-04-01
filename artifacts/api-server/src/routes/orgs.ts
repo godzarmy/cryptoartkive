@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import { organizationsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 
 const router = Router();
 
@@ -39,23 +40,27 @@ router.get("/orgs/:slug", async (req: Request, res: Response) => {
   }
 });
 
+const CreateOrgBody = z.object({
+  slug: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/, "slug must be lowercase alphanumeric with hyphens"),
+  name: z.string().min(1).max(128),
+  logoUrl: z.string().url().optional().nullable(),
+  curatorKey: z.string().min(8),
+});
+
 router.post("/orgs", async (req: Request, res: Response) => {
   const masterKey = process.env["CURATOR_API_KEY"];
-  const provided =
-    (req.headers["x-curator-key"] as string | undefined) ??
-    req.headers["authorization"]?.toString().replace(/^Bearer\s+/i, "");
+  const xKey = req.headers["x-curator-key"];
+  const provided = (typeof xKey === "string" && xKey.length > 0)
+    ? xKey
+    : req.headers["authorization"]?.toString().replace(/^Bearer\s+/i, "");
   if (!masterKey || provided !== masterKey) {
     return res.status(401).json({ error: "Unauthorized" });
   }
-  const { slug, name, logoUrl, curatorKey } = req.body as {
-    slug?: string;
-    name?: string;
-    logoUrl?: string;
-    curatorKey?: string;
-  };
-  if (!slug || !name || !curatorKey) {
-    return res.status(400).json({ error: "slug, name and curatorKey are required" });
+  const parsed = CreateOrgBody.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Validation failed", issues: parsed.error.issues });
   }
+  const { slug, name, logoUrl, curatorKey } = parsed.data;
   const safeSlug = slug.toLowerCase().replace(/[^a-z0-9-]/g, "-");
   try {
     const [org] = await db

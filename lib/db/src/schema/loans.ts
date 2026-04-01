@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, timestamp, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { artifactsTable } from "./artifacts";
@@ -19,7 +19,11 @@ export const loansTable = pgTable("loans", {
   onChainTxHash: text("on_chain_tx_hash"),
   concludedAt: timestamp("concluded_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (table) => [
+  index("loans_org_id_idx").on(table.orgId),
+  index("loans_artifact_id_idx").on(table.artifactId),
+  index("loans_status_idx").on(table.status),
+]);
 
 export const insertLoanSchema = createInsertSchema(loansTable).omit({ id: true, createdAt: true, status: true, concludedAt: true });
 export type InsertLoan = z.infer<typeof insertLoanSchema>;
