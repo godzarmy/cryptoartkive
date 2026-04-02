@@ -296,7 +296,7 @@ function buildLinkedArtMetadata(
   return base;
 }
 
-router.get("/stats/dashboard", async (req, res) => {
+router.get("/stats/dashboard", async (req, res): Promise<void> => {
   try {
     const orgId = req.org?.id;
     const orgFilter = orgId ? eq(artifactsTable.orgId, orgId) : undefined;
@@ -406,11 +406,11 @@ router.get("/stats/dashboard", async (req, res) => {
       })),
     });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error fetching dashboard stats");
+    return void handleRouteError(err, res, req.log, "Error fetching dashboard stats");
   }
 });
 
-router.get("/artifacts", async (req, res) => {
+router.get("/artifacts", async (req, res): Promise<void> => {
   try {
     const query = ListArtifactsQueryParams.parse(req.query);
 
@@ -463,11 +463,11 @@ router.get("/artifacts", async (req, res) => {
 
     res.json({ artifacts: mapped, total: count, page: query.page, limit, totalPages: Math.ceil(count / limit) });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error listing artifacts");
+    return void handleRouteError(err, res, req.log, "Error listing artifacts");
   }
 });
 
-router.post("/artifacts/ingest", async (req, res) => {
+router.post("/artifacts/ingest", async (req, res): Promise<void> => {
   try {
     if (!validateImageBase64(req.body?.imageBase64, res)) return;
     const body = IngestArtifactBody.parse(req.body);
@@ -544,11 +544,11 @@ router.post("/artifacts/ingest", async (req, res) => {
       ipfsEnabled,
     });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error ingesting artifact");
+    return void handleRouteError(err, res, req.log, "Error ingesting artifact");
   }
 });
 
-router.post("/artifacts", async (req, res) => {
+router.post("/artifacts", async (req, res): Promise<void> => {
   try {
     const body = CreateArtifactBody.parse(req.body);
     const [artifact] = await db
@@ -606,7 +606,7 @@ router.post("/artifacts", async (req, res) => {
 
     res.status(201).json(mapArtifact(artifact));
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error creating artifact");
+    return void handleRouteError(err, res, req.log, "Error creating artifact");
   }
 });
 
@@ -703,15 +703,15 @@ function validateCsvRowData(raw: Record<string, string>, rowNum: number) {
   };
 }
 
-router.post("/artifacts/validate-csv", async (req, res) => {
+router.post("/artifacts/validate-csv", async (req, res): Promise<void> => {
   try {
     const { csvText } = ValidateCsvBody.parse(req.body);
     const rawRows = parseServerCsv(csvText);
     if (!rawRows.length) {
-      return res.status(400).json({ error: "CSV has no data rows. Ensure the file has a header row and at least one data row." });
+      return void res.status(400).json({ error: "CSV has no data rows. Ensure the file has a header row and at least one data row." });
     }
     if (rawRows.length > 500) {
-      return res.status(400).json({ error: "CSV exceeds 500 row limit." });
+      return void res.status(400).json({ error: "CSV exceeds 500 row limit." });
     }
 
     const validatedRows = rawRows.map((r, i) => validateCsvRowData(r, i + 2));
@@ -750,13 +750,13 @@ router.post("/artifacts/validate-csv", async (req, res) => {
     const validCount = rows.filter(r => r.errors.length === 0).length;
     const invalidCount = rows.filter(r => r.errors.length > 0).length;
 
-    return res.json({ rows, validCount, invalidCount, hasErrors: invalidCount > 0 });
+    return void res.json({ rows, validCount, invalidCount, hasErrors: invalidCount > 0 });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error validating CSV");
+    return void handleRouteError(err, res, req.log, "Error validating CSV");
   }
 });
 
-router.post("/artifacts/bulk", async (req, res) => {
+router.post("/artifacts/bulk", async (req, res): Promise<void> => {
   try {
     const { rows } = BulkCreateArtifactsBody.parse(req.body);
 
@@ -794,7 +794,7 @@ router.post("/artifacts/bulk", async (req, res) => {
     }
 
     if (preErrors.length > 0) {
-      return res.status(409).json({ succeeded: 0, failed: preErrors.length, errors: preErrors });
+      return void res.status(409).json({ succeeded: 0, failed: preErrors.length, errors: preErrors });
     }
 
     let succeeded = 0;
@@ -855,11 +855,11 @@ router.post("/artifacts/bulk", async (req, res) => {
 
     res.json({ succeeded, failed: 0, errors: [] });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error bulk importing artifacts");
+    return void handleRouteError(err, res, req.log, "Error bulk importing artifacts");
   }
 });
 
-router.get("/artifacts/:id", async (req, res) => {
+router.get("/artifacts/:id", async (req, res): Promise<void> => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
@@ -869,16 +869,16 @@ router.get("/artifacts/:id", async (req, res) => {
       .where(eq(artifactsTable.id, id));
 
     if (!artifact) {
-      return res.status(404).json({ error: "Artifact not found" });
+      return void res.status(404).json({ error: "Artifact not found" });
     }
 
     res.json(mapArtifact(artifact));
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error getting artifact");
+    return void handleRouteError(err, res, req.log, "Error getting artifact");
   }
 });
 
-router.put("/artifacts/:id", async (req, res) => {
+router.put("/artifacts/:id", async (req, res): Promise<void> => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
@@ -889,7 +889,7 @@ router.put("/artifacts/:id", async (req, res) => {
       .from(artifactsTable)
       .where(eq(artifactsTable.id, id));
     if (!existing.length) {
-      return res.status(404).json({ error: "Artifact not found" });
+      return void res.status(404).json({ error: "Artifact not found" });
     }
 
     const updateData: Partial<typeof artifactsTable.$inferInsert> = {
@@ -965,11 +965,11 @@ router.put("/artifacts/:id", async (req, res) => {
 
     res.json(mapArtifact(updated));
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error updating artifact");
+    return void handleRouteError(err, res, req.log, "Error updating artifact");
   }
 });
 
-router.post("/artifacts/:id/provenance", async (req, res) => {
+router.post("/artifacts/:id/provenance", async (req, res): Promise<void> => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
@@ -984,22 +984,22 @@ router.post("/artifacts/:id/provenance", async (req, res) => {
     };
 
     if (!body.eventType || typeof body.eventType !== "string") {
-      return res.status(400).json({ error: "eventType is required" });
+      return void res.status(400).json({ error: "eventType is required" });
     }
     if (!ALLOWED_PROVENANCE_EVENTS.has(body.eventType)) {
-      return res.status(400).json({ error: `eventType must be one of: ${[...ALLOWED_PROVENANCE_EVENTS].join(", ")}` });
+      return void res.status(400).json({ error: `eventType must be one of: ${[...ALLOWED_PROVENANCE_EVENTS].join(", ")}` });
     }
     if (!body.description || typeof body.description !== "string") {
-      return res.status(400).json({ error: "description is required" });
+      return void res.status(400).json({ error: "description is required" });
     }
     if (body.description.length > 1000) {
-      return res.status(400).json({ error: "description must be 1000 characters or less" });
+      return void res.status(400).json({ error: "description must be 1000 characters or less" });
     }
     if (body.txHash !== undefined && !TX_HASH_RE.test(body.txHash)) {
-      return res.status(400).json({ error: "txHash must be a valid 0x-prefixed 64-hex-char string" });
+      return void res.status(400).json({ error: "txHash must be a valid 0x-prefixed 64-hex-char string" });
     }
     if (body.tokenId !== undefined && (!Number.isInteger(body.tokenId) || body.tokenId <= 0)) {
-      return res.status(400).json({ error: "tokenId must be a positive integer" });
+      return void res.status(400).json({ error: "tokenId must be a positive integer" });
     }
 
     if (body.tokenId !== undefined || body.contractAddress !== undefined) {
@@ -1024,13 +1024,13 @@ router.post("/artifacts/:id/provenance", async (req, res) => {
       })
       .returning();
 
-    return res.status(201).json({ id: event.id, eventType: event.eventType });
+    return void res.status(201).json({ id: event.id, eventType: event.eventType });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error recording provenance event");
+    return void handleRouteError(err, res, req.log, "Error recording provenance event");
   }
 });
 
-router.get("/artifacts/:id/provenance", async (req, res) => {
+router.get("/artifacts/:id/provenance", async (req, res): Promise<void> => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
@@ -1039,7 +1039,7 @@ router.get("/artifacts/:id/provenance", async (req, res) => {
       .from(artifactsTable)
       .where(eq(artifactsTable.id, id));
     if (!existing.length) {
-      return res.status(404).json({ error: "Artifact not found" });
+      return void res.status(404).json({ error: "Artifact not found" });
     }
 
     const events = await db
@@ -1063,7 +1063,7 @@ router.get("/artifacts/:id/provenance", async (req, res) => {
 
     res.json({ events: mapped, total: mapped.length });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error getting provenance");
+    return void handleRouteError(err, res, req.log, "Error getting provenance");
   }
 });
 
@@ -1092,7 +1092,7 @@ const MUSEUM_ABI = [
   },
 ] as const;
 
-router.post("/artifacts/:id/relay-mint", async (req, res) => {
+router.post("/artifacts/:id/relay-mint", async (req, res): Promise<void> => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
@@ -1110,11 +1110,11 @@ router.post("/artifacts/:id/relay-mint", async (req, res) => {
     );
 
     if (!rawKey) {
-      return res.status(503).json({ error: "Server relay not configured (missing DEPLOYER_PRIVATE_KEY)" });
+      return void res.status(503).json({ error: "Server relay not configured (missing DEPLOYER_PRIVATE_KEY)" });
     }
     if (!isValidPrivateKey) {
       req.log.warn({ normalizedKey: normalizedKey.substring(0, 8) + "…" }, "DEPLOYER_PRIVATE_KEY is not valid hex-64");
-      return res.status(503).json({ error: "Server relay not configured (DEPLOYER_PRIVATE_KEY must be 64 hex characters, without 0x prefix)" });
+      return void res.status(503).json({ error: "Server relay not configured (DEPLOYER_PRIVATE_KEY must be 64 hex characters, without 0x prefix)" });
     }
 
     const [artifact] = await db
@@ -1123,13 +1123,13 @@ router.post("/artifacts/:id/relay-mint", async (req, res) => {
       .where(eq(artifactsTable.id, id));
 
     if (!artifact) {
-      return res.status(404).json({ error: "Artifact not found" });
+      return void res.status(404).json({ error: "Artifact not found" });
     }
     if (artifact.tokenId) {
-      return res.status(409).json({ error: "Artifact is already minted", tokenId: artifact.tokenId });
+      return void res.status(409).json({ error: "Artifact is already minted", tokenId: artifact.tokenId });
     }
     if (!artifact.metadataCid || artifact.metadataCid.startsWith("bafkreidemo")) {
-      return res.status(422).json({ error: "Artifact has no real IPFS metadata CID. Run ingest first." });
+      return void res.status(422).json({ error: "Artifact has no real IPFS metadata CID. Run ingest first." });
     }
 
     const { createWalletClient, createPublicClient, http: viemHttp, parseEventLogs } = await import("viem");
@@ -1183,24 +1183,24 @@ router.post("/artifacts/:id/relay-mint", async (req, res) => {
       explorerUrl: `https://amoy.polygonscan.com/tx/${txHash}`,
     });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error relaying mint transaction");
+    return void handleRouteError(err, res, req.log, "Error relaying mint transaction");
   }
 });
 
-router.delete("/artifacts/:id", async (req, res) => {
+router.delete("/artifacts/:id", async (req, res): Promise<void> => {
   try {
-    const id = parseIntParam(req.params.id, "id");
-    if (id === null) return res.status(400).json({ error: "Invalid id" });
+    const id = parseIntParam(req.params["id"], res);
+    if (id === null) return;
     await db.delete(provenanceTable).where(eq(provenanceTable.artifactId, id));
     await db.delete(loansTable).where(eq(loansTable.artifactId, id));
     const deleted = await db
       .delete(artifactsTable)
       .where(eq(artifactsTable.id, id))
       .returning({ id: artifactsTable.id });
-    if (deleted.length === 0) return res.status(404).json({ error: "Artifact not found" });
+    if (deleted.length === 0) return void res.status(404).json({ error: "Artifact not found" });
     res.status(204).end();
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error deleting artifact");
+    return void handleRouteError(err, res, req.log, "Error deleting artifact");
   }
 });
 

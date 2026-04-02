@@ -215,7 +215,7 @@ app.use("/api/fundraisers", (req: Request, res: Response, next: NextFunction) =>
 });
 
 app.use("/api/artifacts/ingest", (req, _res, next) => {
-  if (req.method === "POST") return ingestLimiter(req, _res, next);
+  if (req.method === "POST") { ingestLimiter(req, _res, next); return; }
   next();
 });
 

@@ -14,7 +14,7 @@ const SAFE_COLS = {
   createdAt: organizationsTable.createdAt,
 };
 
-router.get("/orgs", async (_req: Request, res: Response) => {
+router.get("/orgs", async (_req: Request, res: Response): Promise<void> => {
   try {
     const orgs = await db
       .select(SAFE_COLS)
@@ -26,14 +26,15 @@ router.get("/orgs", async (_req: Request, res: Response) => {
   }
 });
 
-router.get("/orgs/:slug", async (req: Request, res: Response) => {
+router.get("/orgs/:slug", async (req: Request, res: Response): Promise<void> => {
   try {
+    const slug = req.params["slug"] as string;
     const [org] = await db
       .select(SAFE_COLS)
       .from(organizationsTable)
-      .where(eq(organizationsTable.slug, req.params["slug"]!))
+      .where(eq(organizationsTable.slug, slug))
       .limit(1);
-    if (!org) return res.status(404).json({ error: "Organization not found" });
+    if (!org) return void res.status(404).json({ error: "Organization not found" });
     res.json(org);
   } catch {
     res.status(500).json({ error: "Failed to get organization" });
@@ -47,18 +48,18 @@ const CreateOrgBody = z.object({
   curatorKey: z.string().min(8),
 });
 
-router.post("/orgs", async (req: Request, res: Response) => {
+router.post("/orgs", async (req: Request, res: Response): Promise<void> => {
   const masterKey = process.env["CURATOR_API_KEY"];
   const xKey = req.headers["x-curator-key"];
   const provided = (typeof xKey === "string" && xKey.length > 0)
     ? xKey
     : req.headers["authorization"]?.toString().replace(/^Bearer\s+/i, "");
   if (!masterKey || provided !== masterKey) {
-    return res.status(401).json({ error: "Unauthorized" });
+    return void res.status(401).json({ error: "Unauthorized" });
   }
   const parsed = CreateOrgBody.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: "Validation failed", issues: parsed.error.issues });
+    return void res.status(400).json({ error: "Validation failed", issues: parsed.error.issues });
   }
   const { slug, name, logoUrl, curatorKey } = parsed.data;
   const safeSlug = slug.toLowerCase().replace(/[^a-z0-9-]/g, "-");
@@ -71,7 +72,7 @@ router.post("/orgs", async (req: Request, res: Response) => {
   } catch (err: unknown) {
     const code = (err as { code?: string }).code;
     if (code === "23505") {
-      return res.status(409).json({ error: "An organization with that slug already exists" });
+      return void res.status(409).json({ error: "An organization with that slug already exists" });
     }
     res.status(500).json({ error: "Failed to create organization" });
   }

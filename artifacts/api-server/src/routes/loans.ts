@@ -13,7 +13,7 @@ function addDays(dateStr: string, days: number): string {
   return d.toISOString().split("T")[0]!;
 }
 
-router.get("/loans", async (req, res) => {
+router.get("/loans", async (req, res): Promise<void> => {
   try {
     const query = ListLoansQueryParams.parse(req.query);
 
@@ -50,11 +50,11 @@ router.get("/loans", async (req, res) => {
 
     res.json({ loans: mapped, total: mapped.length });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error listing loans");
+    return void handleRouteError(err, res, req.log, "Error listing loans");
   }
 });
 
-router.post("/loans", async (req, res) => {
+router.post("/loans", async (req, res): Promise<void> => {
   try {
     const body = CreateLoanBody.parse(req.body);
     const endDate = addDays(body.startDate, body.durationDays);
@@ -128,13 +128,13 @@ router.post("/loans", async (req, res) => {
     });
   } catch (err: unknown) {
     const statusCode = (err as { statusCode?: number }).statusCode;
-    if (statusCode === 404) return res.status(404).json({ error: (err as Error).message });
-    if (statusCode === 400) return res.status(400).json({ error: (err as Error).message });
-    return handleRouteError(err, res, req.log, "Error creating loan");
+    if (statusCode === 404) return void res.status(404).json({ error: (err as Error).message });
+    if (statusCode === 400) return void res.status(400).json({ error: (err as Error).message });
+    return void handleRouteError(err, res, req.log, "Error creating loan");
   }
 });
 
-router.get("/loans/:id", async (req, res) => {
+router.get("/loans/:id", async (req, res): Promise<void> => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
@@ -151,7 +151,7 @@ router.get("/loans/:id", async (req, res) => {
       .where(loanWhere);
 
     if (!row) {
-      return res.status(404).json({ error: "Loan not found" });
+      return void res.status(404).json({ error: "Loan not found" });
     }
 
     res.json({
@@ -171,11 +171,11 @@ router.get("/loans/:id", async (req, res) => {
       concludedAt: row.loan.concludedAt?.toISOString() ?? null,
     });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error getting loan");
+    return void handleRouteError(err, res, req.log, "Error getting loan");
   }
 });
 
-router.post("/loans/:id/conclude", async (req, res) => {
+router.post("/loans/:id/conclude", async (req, res): Promise<void> => {
   try {
     const id = parseIntParam(req.params["id"], res);
     if (id === null) return;
@@ -192,11 +192,11 @@ router.post("/loans/:id/conclude", async (req, res) => {
       .where(loanWhere);
 
     if (!row) {
-      return res.status(404).json({ error: "Loan not found" });
+      return void res.status(404).json({ error: "Loan not found" });
     }
 
     if (row.loan.status === "concluded") {
-      return res.status(400).json({ error: "Loan is already concluded" });
+      return void res.status(400).json({ error: "Loan is already concluded" });
     }
 
     const now = new Date();
@@ -241,7 +241,7 @@ router.post("/loans/:id/conclude", async (req, res) => {
       concludedAt: updated.concludedAt?.toISOString() ?? null,
     });
   } catch (err) {
-    return handleRouteError(err, res, req.log, "Error concluding loan");
+    return void handleRouteError(err, res, req.log, "Error concluding loan");
   }
 });
 

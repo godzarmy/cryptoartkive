@@ -27,6 +27,25 @@ export const ListArtifactsQueryParams = zod.object({
     .string()
     .optional()
     .describe("Filter by artwork classification"),
+  search: zod.coerce
+    .string()
+    .optional()
+    .describe("Full-text search across title, artist, inventory number"),
+  limit: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(200)
+    .optional()
+    .default(50)
+    .describe("Number of results per page"),
+  page: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .default(1)
+    .describe("1-based page number"),
 });
 
 export const ListArtifactsResponse = zod.object({

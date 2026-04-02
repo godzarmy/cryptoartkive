@@ -23,6 +23,15 @@ The project is structured as a pnpm monorepo.
     - Analytics Dashboard providing real-time aggregated statistics.
     - Security hardening measures include secret management via Replit Secrets, tightened CORS, and robust contract logic.
 
+### Codebase Health (Last Updated: April 2026)
+- **TypeScript errors:** 0 — all three packages (`@workspace/db`, `@workspace/api-zod`, `@workspace/api-server`) pass `tsc --noEmit` clean
+- **DB indexes:** 10 covering `artifacts.org_id/visibility/token_id/on_loan`, `loans.org_id/artifact_id/status`, `fundraiser_campaigns.org_id/status`
+- **Dead code removed:** email-auth system (curatorsTable, password-resets schema, mailer.ts, reset-password page, bcryptjs, nodemailer) fully removed
+- **CORS:** regex-based localhost matching (no hardcoded ports)
+- **`POST /api/orgs`:** Zod-validated with slug format, length, and curatorKey strength checks
+- **Query params:** `ListArtifactsQueryParams` includes `search`, `limit`, `page` for pagination and full-text filtering
+- **Pending (no upstream fix):** elliptic CVE-2025-14505 inherited via viem blockchain stack
+
 ### External Dependencies
 - **PostgreSQL:** Primary database for storing application data.
 - **Pinata:** IPFS pinning service for decentralized storage of artwork media and metadata.
