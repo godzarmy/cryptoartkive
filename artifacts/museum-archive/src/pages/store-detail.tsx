@@ -292,7 +292,7 @@ function WalletPurchase({ campaign }: { campaign: FundraiserCampaign }) {
 }
 
 function CardPurchase({ campaign }: { campaign: FundraiserCampaign }) {
-  const { toast } = useToast();
+  const { toast } = useCustomToast();
   const [quantity, setQuantity] = useState(1);
   const [buyerWallet, setBuyerWallet] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
@@ -417,7 +417,7 @@ export default function StoreDetail() {
   });
 
   const paymentStatus = useSearchParam("payment");
-  const { toast } = useToast();
+  const { toast } = useCustomToast();
 
   useEffect(() => {
     if (paymentStatus === "success") {
