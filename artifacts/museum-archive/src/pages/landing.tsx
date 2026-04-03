@@ -85,7 +85,7 @@ export default function Landing() {
             <span className="font-mono text-xs">{CONTRACT_ADDRESS.slice(0, 6)}…{CONTRACT_ADDRESS.slice(-4)}</span>
           </a>
           <Link
-            href="/dashboard"
+            href="/login"
             className="px-5 py-2.5 text-sm font-medium rounded-lg bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-all duration-200"
           >
             Enter Archive
@@ -135,13 +135,13 @@ export default function Landing() {
           transition={{ delay: 0.5, duration: 0.6 }}
           className="mt-10 flex flex-col sm:flex-row gap-4 flex-wrap"
         >
-          <Link href="/collection">
+          <Link href="/login">
             <button className="group px-8 py-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:brightness-110 transition-all duration-200 flex items-center gap-2">
               Explore the Archive
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </Link>
-          <Link href="/store">
+          <Link href="/login">
             <button className="px-8 py-3.5 rounded-lg border border-border text-foreground font-semibold text-base hover:bg-white/5 transition-all duration-200">
               NFT Store
             </button>
@@ -279,7 +279,7 @@ export default function Landing() {
             technology to protect and share their heritage.
           </p>
           <div className="flex items-center gap-4 justify-center flex-wrap">
-            <Link href="/dashboard">
+            <Link href="/login">
               <button className="group px-8 py-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:brightness-110 transition-all duration-200 flex items-center gap-2">
                 Enter the Archive
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

@@ -86,9 +86,9 @@ function OrgApp({ orgSlug }: { orgSlug: string }) {
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={OrgSelector} />
+      <Route path="/" component={Landing} />
+      <Route path="/login" component={OrgSelector} />
       <Route path="/video" component={Video} />
-      <Route path="/landing" component={Landing} />
       <Route path="/admin" component={Admin} />
       <Route path="/:orgSlug/*?">
         {(params: { orgSlug: string }) => <OrgApp orgSlug={params.orgSlug} />}
