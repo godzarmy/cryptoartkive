@@ -1,6 +1,16 @@
 require("@nomicfoundation/hardhat-toolbox");
 require("dotenv").config();
 
+// Clean the private key: trim whitespace and strip 0x prefix.
+// Replit secrets occasionally include trailing whitespace.
+function cleanKey(raw) {
+  if (!raw) return undefined;
+  const k = raw.trim().replace(/^0x/i, "");
+  return k.length === 64 ? k : undefined;
+}
+
+const deployerKey = cleanKey(process.env.DEPLOYER_PRIVATE_KEY);
+
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
   solidity: {

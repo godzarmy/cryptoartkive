@@ -34,6 +34,8 @@ channel = "stable-25_05"
 MUSEUM_CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56"
 POLYGON_AMOY_RPC = "https://rpc-amoy.polygon.technology"
 POLYGON_AMOY_RPC_URL = "https://rpc-amoy.polygon.technology/"
+FUNDRAISER_CONTRACT_ADDRESS = "0x033def07911846956EEC87B5675f4e5e7b656B3e"
+MUSE_TOKEN_ADDRESS = "0x6c54041876438bA91f0F7B2d7659344DF4C7745C"
 
 [userenv.production]
 ALLOWED_ORIGINS = "https://cryptoartkive.com,https://www.cryptoartkive.com"
