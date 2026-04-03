@@ -83,11 +83,18 @@ function OrgApp({ orgSlug }: { orgSlug: string }) {
   );
 }
 
+function LandingRedirect() {
+  const [, setLocation] = useLocation();
+  useEffect(() => { setLocation("/"); }, [setLocation]);
+  return null;
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/login" component={OrgSelector} />
+      <Route path="/landing" component={LandingRedirect} />
       <Route path="/video" component={Video} />
       <Route path="/admin" component={Admin} />
       <Route path="/:orgSlug/*?">
