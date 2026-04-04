@@ -97,6 +97,11 @@ function Router() {
       <Route path="/landing" component={LandingRedirect} />
       <Route path="/video" component={Video} />
       <Route path="/admin" component={Admin} />
+      {/* Public info pages — must be listed before /:orgSlug to prevent
+          "about", "guide", and "terms" from being parsed as org slugs */}
+      <Route path="/about" component={About} />
+      <Route path="/guide" component={Guide} />
+      <Route path="/terms" component={Terms} />
       <Route path="/:orgSlug/*?">
         {(params: { orgSlug: string }) => <OrgApp orgSlug={params.orgSlug} />}
       </Route>
