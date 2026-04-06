@@ -71,7 +71,7 @@ function RoleDropdown() {
     setSwitching(false);
   };
 
-  const displayName = currentUser?.name ?? (isCurator ? "Curator" : "Public Visitor");
+  const displayName = currentUser?.name ?? (isCurator ? "Curator (Key)" : "Public Visitor");
   const displayIcon = currentUser ? <UserCircle className="w-4 h-4" /> : isCurator ? <ShieldCheck className="w-4 h-4" /> : <Users className="w-4 h-4" />;
 
   return (
