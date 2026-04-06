@@ -31,6 +31,7 @@ import Guide from "./pages/guide";
 import MUSE from "./pages/muse";
 import Terms from "./pages/terms";
 import About from "./pages/about";
+import Legal from "./pages/legal";
 
 const queryClient = new QueryClient();
 
@@ -102,6 +103,7 @@ function Router() {
       <Route path="/about" component={About} />
       <Route path="/guide" component={Guide} />
       <Route path="/terms" component={Terms} />
+      <Route path="/legal" component={Legal} />
       <Route path="/:orgSlug/*?">
         {(params: { orgSlug: string }) => <OrgApp orgSlug={params.orgSlug} />}
       </Route>

@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Shield, Link2, Landmark, ArrowRight, Fingerprint, Globe, Scale, ExternalLink, Film, BookOpen, Building2 } from "lucide-react";
+import { Shield, Link2, Landmark, ArrowRight, Fingerprint, Globe, Scale, ExternalLink, Film, BookOpen, Building2, ShieldAlert } from "lucide-react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
 import heroBgImage from "@assets/Screenshot_2026-03-30_at_2.41.24_PM_1774896302263.png";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
@@ -320,6 +320,11 @@ export default function Landing() {
             <Link href="/terms" className="flex items-center gap-1.5 hover:text-primary transition-colors">
               <Scale className="w-3 h-3" />
               Terms of Service
+            </Link>
+            <span className="text-border">|</span>
+            <Link href="/legal" className="flex items-center gap-1.5 hover:text-primary transition-colors">
+              <ShieldAlert className="w-3 h-3" />
+              Legal Disclosures
             </Link>
             <span className="text-border">|</span>
             <Link href="/video" className="flex items-center gap-1.5 hover:text-primary transition-colors">

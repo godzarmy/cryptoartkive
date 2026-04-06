@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { Scale } from "lucide-react";
+import { Scale, ShieldAlert } from "lucide-react";
+import { Link } from "wouter";
 
 const EFFECTIVE_DATE = "March 31, 2026";
 const OWNER = "Erie Art Company and Brad Ford";
@@ -127,8 +128,17 @@ export default function Terms() {
         ))}
       </div>
 
-      <div className="mt-10 pt-6 border-t border-border/30 text-xs text-muted-foreground/60 text-center tracking-wide">
-        Concept, Code &amp; Design — Property of Erie Art Company &amp; Brad Ford &copy; 2026 &nbsp;·&nbsp; All Rights Reserved
+      <div className="mt-10 pt-6 border-t border-border/30 flex flex-col items-center gap-3">
+        <Link
+          href="/legal"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ShieldAlert className="w-3.5 h-3.5" />
+          View Legal Disclosures — Immutability, Non-Custodial, Network Risk &amp; Sanctions
+        </Link>
+        <p className="text-xs text-muted-foreground/60 text-center tracking-wide">
+          Concept, Code &amp; Design — Property of Erie Art Company &amp; Brad Ford &copy; 2026 &nbsp;·&nbsp; All Rights Reserved
+        </p>
       </div>
     </div>
   );
