@@ -3,11 +3,13 @@ import { db } from "@workspace/db";
 import { organizationsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import type { Organization } from "@workspace/db/schema";
+import type { UserTokenPayload } from "../lib/jwt";
 
 declare global {
   namespace Express {
     interface Request {
       org?: Organization;
+      jwtUser?: UserTokenPayload;
     }
   }
 }

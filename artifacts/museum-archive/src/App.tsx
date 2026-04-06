@@ -7,10 +7,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "./components/layout";
 import { wagmiConfig } from "./lib/wagmi";
 import { AuthProvider } from "./contexts/auth-context";
+import { UserAuthProvider } from "./contexts/user-auth-context";
 import { OrgProvider } from "./contexts/org-context";
 import { ToastProvider } from "./contexts/toast-context";
 import OrgSelector from "./pages/org-selector";
 import Admin from "./pages/admin";
+import Onboard from "./pages/onboard";
 import Landing from "./pages/landing";
 import Dashboard from "./pages/dashboard";
 import Collection from "./pages/collection";
@@ -32,10 +34,11 @@ import MUSE from "./pages/muse";
 import Terms from "./pages/terms";
 import About from "./pages/about";
 import Legal from "./pages/legal";
+import Account from "./pages/account";
 
 const queryClient = new QueryClient();
 
-function LayoutedRoutes() {
+function LayoutedRoutes({ orgSlug }: { orgSlug: string }) {
   return (
     <Layout>
       <Switch>
@@ -55,6 +58,9 @@ function LayoutedRoutes() {
         <Route path="/about" component={About} />
         <Route path="/token" component={TokenPage} />
         <Route path="/token/airdrop" component={TokenAirdrop} />
+        <Route path="/account">
+          {() => <Account orgSlug={orgSlug} />}
+        </Route>
         <Route component={NotFound} />
       </Switch>
     </Layout>
@@ -73,11 +79,15 @@ function OrgApp({ orgSlug }: { orgSlug: string }) {
     <OrgProvider slug={orgSlug}>
       <WouterRouter base={base}>
         <AuthProvider orgSlug={orgSlug}>
-          <Switch>
-            <Route path="/artifact/:id/certificate" component={CertificatePrint} />
-            <Route path="/" component={OrgRoot} />
-            <Route component={LayoutedRoutes} />
-          </Switch>
+          <UserAuthProvider orgSlug={orgSlug}>
+            <Switch>
+              <Route path="/artifact/:id/certificate" component={CertificatePrint} />
+              <Route path="/" component={OrgRoot} />
+              <Route>
+                {() => <LayoutedRoutes orgSlug={orgSlug} />}
+              </Route>
+            </Switch>
+          </UserAuthProvider>
         </AuthProvider>
       </WouterRouter>
     </OrgProvider>
@@ -95,6 +105,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/login" component={OrgSelector} />
+      <Route path="/onboard" component={Onboard} />
       <Route path="/landing" component={LandingRedirect} />
       <Route path="/video" component={Video} />
       <Route path="/admin" component={Admin} />

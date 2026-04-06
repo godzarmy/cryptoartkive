@@ -1,9 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, LayoutDashboard, BookOpen, Coins, Scale, Send, Building2, ChevronLeft } from "lucide-react";
+import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, LayoutDashboard, BookOpen, Coins, Scale, Send, Building2, ChevronLeft, UserCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
 import { useAuth } from "../contexts/auth-context";
+import { useUserAuth } from "../contexts/user-auth-context";
 import { useOrg } from "../contexts/org-context";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
 
@@ -27,6 +28,7 @@ const CURATOR_NAV = [
   { href: "/store", label: "NFT Store", icon: ShoppingBag },
   { href: "/token", label: "Get MUSE", icon: Coins },
   { href: "/token/airdrop", label: "Airdrop MUSE", icon: Send },
+  { href: "/account", label: "My Account", icon: UserCircle },
   { href: "/guide", label: "User Guide", icon: BookOpen },
   { href: "/terms", label: "Terms of Service", icon: Scale },
   { href: "/about", label: "About & Contact", icon: Building2 },
@@ -48,6 +50,7 @@ function LogoCanvas() {
 
 function RoleDropdown() {
   const { isCurator, setRole } = useAuth();
+  const { currentUser } = useUserAuth();
   const [open, setOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -68,23 +71,30 @@ function RoleDropdown() {
     setSwitching(false);
   };
 
+  const displayName = currentUser?.name ?? (isCurator ? "Curator" : "Public Visitor");
+  const displayIcon = currentUser ? <UserCircle className="w-4 h-4" /> : isCurator ? <ShieldCheck className="w-4 h-4" /> : <Users className="w-4 h-4" />;
+
   return (
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
         className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all duration-200 text-sm ${
-          isCurator
+          isCurator || currentUser
             ? "bg-primary/10 border-primary/20 text-primary"
             : "bg-white/5 border-border/50 text-muted-foreground hover:text-foreground"
         }`}
       >
-        <div className="flex items-center gap-2">
-          {isCurator ? <ShieldCheck className="w-4 h-4" /> : <Users className="w-4 h-4" />}
-          <span className="font-medium">{isCurator ? "Curator" : "Public Visitor"}</span>
-          {switching && <span className="text-xs opacity-60">switching…</span>}
+        <div className="flex items-center gap-2 min-w-0">
+          {displayIcon}
+          <span className="font-medium truncate">{displayName}</span>
+          {switching && <span className="text-xs opacity-60 shrink-0">switching…</span>}
         </div>
-        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
+
+      {currentUser && (
+        <div className="px-4 py-1 text-[10px] text-muted-foreground truncate">{currentUser.email}</div>
+      )}
 
       <AnimatePresence>
         {open && (
@@ -117,8 +127,8 @@ function RoleDropdown() {
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <div>
-                <div className="font-medium">Curator</div>
-                <div className="text-xs text-muted-foreground">Full management access</div>
+                <div className="font-medium">Curator (Key)</div>
+                <div className="text-xs text-muted-foreground">Legacy shared-key access</div>
               </div>
               {isCurator && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
             </button>
