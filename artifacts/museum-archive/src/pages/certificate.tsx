@@ -3,6 +3,9 @@ import { useGetArtifact, useGetArtifactProvenance } from "@workspace/api-client-
 import { format } from "date-fns";
 import logoImage from "@assets/Crypto_ARTKIVELOGO2_1774499936151.png";
 
+const NO_IMAGE_PLACEHOLDER =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Crect width='600' height='600' fill='%23f0ece4'/%3E%3Crect x='60' y='60' width='480' height='480' fill='none' stroke='%23c8bfa8' stroke-width='4' rx='6'/%3E%3Crect x='90' y='90' width='420' height='420' fill='none' stroke='%23d8d0bc' stroke-width='1.5' rx='3'/%3E%3Cpath d='M240 260 L300 190 L360 260 L390 220 L450 310 H150 L210 250 Z' fill='%23d4c9b0' opacity='0.5'/%3E%3Ccircle cx='200' cy='230' r='28' fill='%23d4c9b0' opacity='0.5'/%3E%3Ctext x='300' y='380' font-family='Georgia%2Cserif' font-size='17' fill='%23a09880' text-anchor='middle'%3ENo Image on Record%3C%2Ftext%3E%3C%2Fsvg%3E";
+
 const CONTRACT_ADDRESS = "0x5F03fF6625e805774cAa2991d4ecE13A9fD72b56";
 
 function LogoForCertificate() {
@@ -172,7 +175,7 @@ export default function CertificatePrint() {
                 flexShrink: 0,
               }}>
                 <img
-                  src={artifact.imageUrl ?? "https://images.unsplash.com/photo-1572949645841-094f3a9c4c94?w=600&q=80"}
+                  src={artifact.imageUrl ?? NO_IMAGE_PLACEHOLDER}
                   alt={artifact.title}
                   style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                 />
