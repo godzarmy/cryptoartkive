@@ -1,8 +1,8 @@
 import { useState, useRef } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { useCreateArtifact, useIngestArtifact, useBulkCreateArtifacts, useValidateCsv, ApiError } from "@workspace/api-client-react";
 import type { CreateArtifactRequest, ValidateCsvRowResult } from "@workspace/api-client-react";
-import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown, Upload, Download, AlertCircle, FileSpreadsheet, Layers, Loader2, Lock } from "lucide-react";
+import { Fingerprint, Link as LinkIcon, CheckCircle2, ArrowRight, X, ImageIcon, ChevronDown, Upload, Download, AlertCircle, FileSpreadsheet, Layers, Loader2, Lock, ShieldAlert } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "../contexts/auth-context";
@@ -190,6 +190,7 @@ export default function RegisterArtwork() {
   const [imageBase64, setImageBase64] = useState<string>("");
   const [isImageProcessing, setIsImageProcessing] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("core");
+  const [consentChecked, setConsentChecked] = useState(false);
 
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [ingestResult, setIngestResult] = useState<IngestResult | null>(null);
@@ -258,6 +259,10 @@ export default function RegisterArtwork() {
   };
 
   const handleBulkImport = async () => {
+    if (!consentChecked) {
+      toast({ title: "Acknowledgment required", description: "You must accept the Terms of Service before importing artifacts to the blockchain.", variant: "destructive" });
+      return;
+    }
     if (!serverValidation || serverValidation.hasErrors) {
       toast({ title: "Validation errors", description: "Resolve all errors before importing.", variant: "destructive" });
       return;
@@ -396,6 +401,10 @@ export default function RegisterArtwork() {
   };
 
   const handleIngest = async () => {
+    if (!consentChecked) {
+      toast({ title: "Acknowledgment required", description: "You must read and accept the Terms of Service before provisioning data to the blockchain.", variant: "destructive" });
+      return;
+    }
     if (!formData.title || !formData.artist) {
       toast({ title: "Missing fields", description: "Title and artist are required.", variant: "destructive" });
       return;
@@ -423,6 +432,10 @@ export default function RegisterArtwork() {
   };
 
   const handleRegister = async () => {
+    if (!consentChecked) {
+      toast({ title: "Acknowledgment required", description: "You must accept the Terms of Service before registering to the blockchain.", variant: "destructive" });
+      return;
+    }
     if (!ingestResult) {
       toast({ title: "Ingestion required", description: "Run Data Ingestion before registering.", variant: "destructive" });
       return;
@@ -555,6 +568,46 @@ export default function RegisterArtwork() {
             )}
           </div>
 
+          {/* ── CLICKWRAP CONSENT (bulk import) ── */}
+          <div className={`rounded-xl border transition-all ${consentChecked ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
+            <label className="flex items-start gap-4 p-4 cursor-pointer select-none">
+              <div className="relative mt-0.5 shrink-0">
+                <input
+                  type="checkbox"
+                  checked={consentChecked}
+                  onChange={e => setConsentChecked(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all
+                  ${consentChecked
+                    ? "bg-emerald-500 border-emerald-500"
+                    : "bg-transparent border-amber-500/60 hover:border-amber-400"
+                  }`}
+                >
+                  {consentChecked && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
+                </div>
+              </div>
+              <span className="text-sm leading-relaxed text-foreground/90">
+                I have read and agree to the{" "}
+                <Link href="/terms" className="underline underline-offset-2 text-primary hover:text-primary/80 transition-colors" target="_blank">
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link href="/legal" className="underline underline-offset-2 text-primary hover:text-primary/80 transition-colors" target="_blank">
+                  Legal Disclosures
+                </Link>
+                , including the Immutability Disclaimer, Non-Custodial Liability, Smart Contract Risk, and Sanctions &amp; AML Compliance provisions. I understand that once artifact data is committed to the blockchain it is{" "}
+                <strong>permanent and cannot be altered or deleted.</strong>
+              </span>
+            </label>
+            {!consentChecked && (
+              <div className="px-4 pb-3 flex items-center gap-1.5 text-xs text-amber-400/80">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                You must accept these terms before any data can be provisioned to the blockchain.
+              </div>
+            )}
+          </div>
+
           {/* Preview table */}
           {serverValidation && serverValidation.rows.length > 0 && !importResult && (
             <div className="glass-panel rounded-2xl overflow-hidden">
@@ -568,7 +621,7 @@ export default function RegisterArtwork() {
                 </div>
                 <button
                   onClick={handleBulkImport}
-                  disabled={bulkMutation.isPending || serverValidation.hasErrors || validRowCount === 0}
+                  disabled={bulkMutation.isPending || serverValidation.hasErrors || validRowCount === 0 || !consentChecked}
                   className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(212,175,55,0.2)] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {bulkMutation.isPending ? (
@@ -1098,7 +1151,7 @@ export default function RegisterArtwork() {
 
             <button
               onClick={handleIngest}
-              disabled={ingestMutation.isPending || !!ingestResult || isImageProcessing}
+              disabled={ingestMutation.isPending || !!ingestResult || isImageProcessing || !consentChecked}
               className={`w-full py-4 rounded-xl font-medium transition-all flex items-center justify-center gap-2
                 ${ingestResult
                   ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
@@ -1138,6 +1191,46 @@ export default function RegisterArtwork() {
                 </motion.div>
               )}
             </AnimatePresence>
+          </div>
+
+          {/* ── CLICKWRAP CONSENT (single form) ── */}
+          <div className={`rounded-xl border transition-all ${consentChecked ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
+            <label className="flex items-start gap-4 p-4 cursor-pointer select-none">
+              <div className="relative mt-0.5 shrink-0">
+                <input
+                  type="checkbox"
+                  checked={consentChecked}
+                  onChange={e => setConsentChecked(e.target.checked)}
+                  className="sr-only"
+                />
+                <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all
+                  ${consentChecked
+                    ? "bg-emerald-500 border-emerald-500"
+                    : "bg-transparent border-amber-500/60 hover:border-amber-400"
+                  }`}
+                >
+                  {consentChecked && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
+                </div>
+              </div>
+              <span className="text-sm leading-relaxed text-foreground/90">
+                I have read and agree to the{" "}
+                <Link href="/terms" className="underline underline-offset-2 text-primary hover:text-primary/80 transition-colors" target="_blank">
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link href="/legal" className="underline underline-offset-2 text-primary hover:text-primary/80 transition-colors" target="_blank">
+                  Legal Disclosures
+                </Link>
+                , including the Immutability Disclaimer, Non-Custodial Liability, Smart Contract Risk, and Sanctions &amp; AML Compliance provisions. I understand that once artifact data is committed to the blockchain it is{" "}
+                <strong>permanent and cannot be altered or deleted.</strong>
+              </span>
+            </label>
+            {!consentChecked && (
+              <div className="px-4 pb-3 flex items-center gap-1.5 text-xs text-amber-400/80">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                You must accept these terms before any data can be provisioned to the blockchain.
+              </div>
+            )}
           </div>
 
           <div className="glass-panel rounded-2xl p-6">
