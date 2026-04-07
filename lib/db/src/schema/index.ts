@@ -4,3 +4,4 @@ export * from "./provenance";
 export * from "./loans";
 export * from "./fundraisers";
 export * from "./org-users";
+export * from "./partner-applications";

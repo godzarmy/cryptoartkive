@@ -1,0 +1,119 @@
+{
+  "colorScheme": "dark",
+  "fonts": [
+    {
+      "family": "Outfit",
+      "role": "body"
+    },
+    {
+      "family": "Cinzel",
+      "role": "heading"
+    }
+  ],
+  "colors": {
+    "primary": "#C0A159",
+    "accent": "#C0A159",
+    "background": "#09090B",
+    "textPrimary": "#09090B",
+    "link": "#C0A159"
+  },
+  "typography": {
+    "fontFamilies": {
+      "primary": "Outfit",
+      "heading": "Cinzel"
+    },
+    "fontStacks": {
+      "heading": [
+        "Cinzel",
+        "serif"
+      ],
+      "body": [
+        "Outfit",
+        "sans-serif"
+      ],
+      "paragraph": [
+        "Outfit",
+        "sans-serif"
+      ]
+    },
+    "fontSizes": {
+      "h1": "24px",
+      "h2": "18px",
+      "body": "18px"
+    }
+  },
+  "spacing": {
+    "baseUnit": 8,
+    "borderRadius": "0px"
+  },
+  "components": {
+    "input": {
+      "background": "#050507",
+      "textColor": "#FAFAFA",
+      "borderColor": "#18181B",
+      "borderRadius": "8px",
+      "borderRadiusCorners": {
+        "topLeft": "8px",
+        "topRight": "8px",
+        "bottomRight": "8px",
+        "bottomLeft": "8px"
+      },
+      "shadow": "none"
+    },
+    "buttonPrimary": {
+      "background": "#C0A159",
+      "textColor": "#000000",
+      "borderRadius": "8px",
+      "borderRadiusCorners": {
+        "topLeft": "8px",
+        "topRight": "8px",
+        "bottomRight": "8px",
+        "bottomLeft": "8px"
+      },
+      "shadow": "none"
+    }
+  },
+  "images": {
+    "logo": null,
+    "favicon": "https://asset-ingestion-modpopinc.replit.app/favicon.ico",
+    "ogImage": null
+  },
+  "__llm_button_reasoning": {
+    "primary": {
+      "index": 0,
+      "text": "Send Partnership Inquiry",
+      "reasoning": "The button 'Send Partnership Inquiry' uses a vibrant brand color (#C0A159) and is action-oriented, making it the primary CTA."
+    },
+    "secondary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "There is only one button detected, so no secondary button can be selected."
+    },
+    "confidence": 1
+  },
+  "personality": {
+    "tone": "modern",
+    "energy": "medium",
+    "targetAudience": "Galleries, Libraries, Archives, and Museums professionals"
+  },
+  "designSystem": {
+    "framework": "tailwind",
+    "componentLibrary": ""
+  },
+  "confidence": {
+    "buttons": 1,
+    "colors": 0.95,
+    "overall": 0.975
+  },
+  "__llm_metadata": {
+    "logoSelection": {
+      "llmCalled": false,
+      "llmSucceeded": false,
+      "finalSource": "none"
+    },
+    "buttonClassification": {
+      "llmCalled": true,
+      "llmSucceeded": true
+    }
+  }
+}

@@ -146,7 +146,7 @@ export default function Landing() {
               NFT Store
             </button>
           </Link>
-          <Link href="/onboard">
+          <Link href="/partner">
             <button className="flex items-center gap-2 px-8 py-3.5 rounded-lg border border-primary/40 text-primary font-semibold text-base hover:bg-primary/10 transition-all duration-200">
               <Building2 className="w-4 h-4" />
               Partner With Us
@@ -285,7 +285,7 @@ export default function Landing() {
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
             </Link>
-            <Link href="/onboard">
+            <Link href="/partner">
               <button className="group px-8 py-3.5 rounded-lg border border-primary/40 text-primary font-semibold text-base hover:bg-primary/10 transition-all duration-200 flex items-center gap-2">
                 <Building2 className="w-4 h-4" />
                 Partner With Us
@@ -307,7 +307,7 @@ export default function Landing() {
             Concept, Code &amp; Design — Property of Erie Art Company &amp; Brad Ford &copy; 2026
           </div>
           <div className="flex items-center gap-4 flex-wrap justify-center">
-            <Link href="/onboard" className="flex items-center gap-1.5 hover:text-primary transition-colors font-medium text-primary/80">
+            <Link href="/partner" className="flex items-center gap-1.5 hover:text-primary transition-colors font-medium text-primary/80">
               <Building2 className="w-3 h-3" />
               Partner With Us
             </Link>
