@@ -27,7 +27,9 @@ const CURATOR_NAV = [
   { href: "/fundraising", label: "Fundraising", icon: Megaphone },
   { href: "/store", label: "NFT Store", icon: ShoppingBag },
   { href: "/token", label: "Get MUSE", icon: Coins },
-  { href: "/token/airdrop", label: "Airdrop MUSE", icon: Send },
+  ...(import.meta.env["VITE_TOKEN_SALE_ADDRESS"]
+    ? [{ href: "/token/airdrop", label: "Airdrop MUSE", icon: Send }]
+    : []),
   { href: "/account", label: "My Account", icon: UserCircle },
   { href: "/guide", label: "User Guide", icon: BookOpen },
   { href: "/terms", label: "Terms of Service", icon: Scale },

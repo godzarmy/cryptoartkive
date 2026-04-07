@@ -448,7 +448,7 @@ function LoginPrompt({ orgSlug }: { orgSlug: string }) {
           </form>
           <p className="text-center text-xs text-muted-foreground mt-5">
             New to CryptoArtkive?{" "}
-            <Link href="/onboard" className="text-primary hover:underline">Register your institution</Link>
+            <a href="/onboard" className="text-primary hover:underline">Register your institution</a>
           </p>
         </div>
       </div>

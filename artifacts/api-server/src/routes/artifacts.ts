@@ -14,6 +14,7 @@ import {
 } from "@workspace/api-zod";
 import crypto from "crypto";
 import { logger } from "../lib/logger";
+import { verifyUserToken } from "../lib/jwt";
 import { parseIntParam, validateImageBase64, handleRouteError } from "./utils";
 
 const ALLOWED_PROVENANCE_EVENTS = new Set([
@@ -414,13 +415,21 @@ router.get("/artifacts", async (req, res): Promise<void> => {
   try {
     const query = ListArtifactsQueryParams.parse(req.query);
 
-    // Curator check: per-org key takes priority, then global key
-    const providedKey =
-      (req.headers["x-curator-key"] as string | undefined) ??
-      (req.headers["authorization"] as string | undefined)?.replace(/^Bearer\s+/i, "");
+    // Curator check: per-org key takes priority, then JWT role, then global key
+    const explicitKey = req.headers["x-curator-key"] as string | undefined;
+    const bearerToken = (req.headers["authorization"] as string | undefined)?.replace(/^Bearer\s+/i, "");
+    const providedKey = explicitKey ?? bearerToken;
     let isCurator: boolean;
     if (req.org) {
       isCurator = providedKey === req.org.curatorKey;
+      // Also accept JWT tokens whose role is curator or admin for the same org
+      if (!isCurator && bearerToken) {
+        const jwtPayload = verifyUserToken(bearerToken);
+        if (jwtPayload && jwtPayload.orgId === req.org.id &&
+            (jwtPayload.role === "curator" || jwtPayload.role === "admin")) {
+          isCurator = true;
+        }
+      }
     } else {
       const curatorApiKey = process.env["CURATOR_API_KEY"];
       isCurator = !curatorApiKey || providedKey === curatorApiKey;
