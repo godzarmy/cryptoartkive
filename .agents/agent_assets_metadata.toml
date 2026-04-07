@@ -1,5 +1,4 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "3VeXA56z0l3Gj-JhPVCHq"
@@ -12,3 +11,9 @@ id = "0iUbK6AjX_-wqWYjcBVr5"
 uri = "file://artifacts/pitch-deck/public/hero-closing.png"
 type = "image"
 title = "museum sculpture closing"
+
+[[outputs]]
+id = "6tWdgP3S9KJlepk27UBR2"
+uri = "file://exports/CryptoArtkive-Pitch-Deck-2026.pdf"
+type = "pdf"
+title = "CryptoArtkive Pitch Deck 2026 (PDF)"

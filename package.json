@@ -10,8 +10,8 @@
   },
   "private": true,
   "devDependencies": {
-    "typescript": "~5.9.2",
-    "prettier": "^3.8.1"
+    "prettier": "^3.8.1",
+    "typescript": "~5.9.2"
   },
   "pnpm": {
     "overrides": {
@@ -22,5 +22,8 @@
       "serialize-javascript": "^7.0.3",
       "undici": "^6.24.0"
     }
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
   }
 }
