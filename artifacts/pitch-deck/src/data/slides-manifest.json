@@ -1,0 +1,58 @@
+[
+  {
+    "id": "c7d2f88a-1a4b-4e2e-9f3d-8b5c7e0a9d12",
+    "position": 1,
+    "filepath": "src/pages/slides/Slide01Title.tsx",
+    "title": "Title — CryptoArtkive",
+    "description": "Opening title slide with hero gallery image and brand lockup",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a3b1e4f2-2c5d-4f1e-8a6b-3d9c0e7f2a11",
+    "position": 2,
+    "filepath": "src/pages/slides/Slide02Problem.tsx",
+    "title": "The Challenge",
+    "description": "Three pain points: fragmented provenance, high-friction loans, and fraud risk",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b5d3a1c2-3e6f-4a2c-9b7d-4e0f1a8b3c22",
+    "position": 3,
+    "filepath": "src/pages/slides/Slide03Solution.tsx",
+    "title": "Our Answer",
+    "description": "Before vs. CryptoArtkive comparison — immutable on-chain provenance platform",
+    "speakerNotes": ""
+  },
+  {
+    "id": "d7e5b3a1-4f7a-4b3d-a8c6-5f1a2b9d4e33",
+    "position": 4,
+    "filepath": "src/pages/slides/Slide04HowItWorks.tsx",
+    "title": "Platform Workflow",
+    "description": "Three-step process: Register, Mint (ERC-721 on Polygon), Track provenance",
+    "speakerNotes": ""
+  },
+  {
+    "id": "e9f7d5b3-5a8b-4c4e-b9d7-6a2b3c0e5f44",
+    "position": 5,
+    "filepath": "src/pages/slides/Slide05Market.tsx",
+    "title": "Market Opportunity",
+    "description": "95K museums globally, $65B art market, near-zero digital provenance adoption",
+    "speakerNotes": ""
+  },
+  {
+    "id": "f1a9e7d5-6b9c-4d5f-c0e8-7b3c4d1f6a55",
+    "position": 6,
+    "filepath": "src/pages/slides/Slide06BusinessModel.tsx",
+    "title": "Business Model",
+    "description": "Three-tier SaaS: Starter (free), Professional ($299/mo), Enterprise (custom)",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a3c1f9e7-7c0d-4e6a-d1f9-8c4d5e2a7b66",
+    "position": 7,
+    "filepath": "src/pages/slides/Slide07Closing.tsx",
+    "title": "Closing — The Future Is Verifiable",
+    "description": "Full-bleed closing slide with tagline and contact",
+    "speakerNotes": ""
+  }
+]

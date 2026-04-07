@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "3VeXA56z0l3Gj-JhPVCHq"
+uri = "file://artifacts/pitch-deck/public/hero-gallery.png"
+type = "image"
+title = "museum gallery night"
+
+[[generated]]
+id = "0iUbK6AjX_-wqWYjcBVr5"
+uri = "file://artifacts/pitch-deck/public/hero-closing.png"
+type = "image"
+title = "museum sculpture closing"
