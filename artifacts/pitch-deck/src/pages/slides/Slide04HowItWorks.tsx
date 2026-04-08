@@ -261,7 +261,7 @@ export default function Slide04HowItWorks() {
           letterSpacing: "0.08em",
         }}
       >
-        04 / 07
+        04 / 08
       </div>
     </div>
   );

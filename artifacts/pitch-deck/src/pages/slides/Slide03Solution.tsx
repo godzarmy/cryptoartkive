@@ -155,7 +155,7 @@ export default function Slide03Solution() {
           letterSpacing: "0.08em",
         }}
       >
-        03 / 07
+        03 / 08
       </div>
     </div>
   );

@@ -100,7 +100,7 @@ export default function Slide07Closing() {
           letterSpacing: "0.08em",
         }}
       >
-        07 / 07
+        07 / 08
       </div>
     </div>
   );

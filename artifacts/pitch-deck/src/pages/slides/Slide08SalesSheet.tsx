@@ -324,6 +324,21 @@ export default function Slide08SalesSheet() {
           </div>
         </div>
       </div>
+
+      {/* Slide counter */}
+      <div
+        className="absolute"
+        style={{
+          bottom: "3vh",
+          left: "2.5vw",
+          fontFamily: "Inter, sans-serif",
+          fontSize: "1.1vw",
+          color: "#2E2410",
+          letterSpacing: "0.08em",
+        }}
+      >
+        08 / 08
+      </div>
     </div>
   );
 }

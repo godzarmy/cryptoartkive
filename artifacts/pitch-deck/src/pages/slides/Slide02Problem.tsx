@@ -180,7 +180,7 @@ export default function Slide02Problem() {
           letterSpacing: "0.08em",
         }}
       >
-        02 / 07
+        02 / 08
       </div>
     </div>
   );

@@ -255,7 +255,7 @@ export default function Slide06BusinessModel() {
           letterSpacing: "0.08em",
         }}
       >
-        06 / 07
+        06 / 08
       </div>
     </div>
   );

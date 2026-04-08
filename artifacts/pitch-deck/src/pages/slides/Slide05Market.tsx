@@ -192,7 +192,7 @@ export default function Slide05Market() {
           letterSpacing: "0.08em",
         }}
       >
-        05 / 07
+        05 / 08
       </div>
     </div>
   );
