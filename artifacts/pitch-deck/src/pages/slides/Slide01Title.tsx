@@ -91,7 +91,7 @@ export default function Slide01Title() {
           textAlign: "right",
         }}
       >
-        CONFIDENTIAL &nbsp;·&nbsp; CONCEPT STAGE
+        CONFIDENTIAL
       </div>
     </div>
   );
