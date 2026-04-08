@@ -17,3 +17,9 @@ id = "6tWdgP3S9KJlepk27UBR2"
 uri = "file://exports/CryptoArtkive-Pitch-Deck-2026.pdf"
 type = "pdf"
 title = "CryptoArtkive Pitch Deck 2026 (PDF)"
+
+[[outputs]]
+id = "KDqO_PI367-CWQSbzCc-A"
+uri = "file://docs/sop-curator-access.md"
+type = "text"
+title = "SOP: Granting Curator Access to an Organisation"
