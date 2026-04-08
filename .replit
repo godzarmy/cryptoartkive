@@ -39,6 +39,7 @@ MUSE_TOKEN_ADDRESS = "0x6c54041876438bA91f0F7B2d7659344DF4C7745C"
 JWT_SECRET = "2be75c3fe2ec339b12c17ed4b12f6b9b5c9e612a1da8f0924d182f7c98f12ad3f8efe29b9c545b95ce470e0db3d1a918"
 CHROMIUM_PATH = "/nix/store/qa9cnw4v5xkxyip6mb9kxqfq1z4x2dx1-chromium-138.0.7204.100/bin/chromium"
 E2E_DEMO_EMAIL = "demo-admin@cryptoartkive.io"
+DOCUMENT_REGISTRY_ADDRESS = "0x6f1Da52E2BDd003CB2da9fAEA97a516D46D425d8"
 
 [userenv.production]
 ALLOWED_ORIGINS = "https://cryptoartkive.com,https://www.cryptoartkive.com"

@@ -8,6 +8,7 @@ import museRouter from "./muse";
 import orgsRouter from "./orgs";
 import onboardingRouter from "./onboarding";
 import partnerRouter from "./partner";
+import documentsRouter from "./documents";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(artifactsRouter);
 router.use(loansRouter);
 router.use(fundraisersRouter);
 router.use(museRouter);
+router.use(documentsRouter);
 
 export default router;

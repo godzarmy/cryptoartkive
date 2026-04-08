@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, LayoutDashboard, BookOpen, Coins, Scale, Send, Building2, ChevronLeft, UserCircle } from "lucide-react";
+import { Library, History, PlusCircle, ExternalLink, ShieldCheck, Users, ShoppingBag, Megaphone, ChevronDown, LayoutDashboard, BookOpen, Coins, Scale, Send, Building2, ChevronLeft, UserCircle, FileText } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
@@ -12,6 +12,7 @@ const PUBLIC_NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/collection", label: "Collection", icon: Library },
   { href: "/loans", label: "Active Loans", icon: History },
+  { href: "/documents", label: "Documents", icon: FileText },
   { href: "/store", label: "NFT Store", icon: ShoppingBag },
   { href: "/token", label: "Get MUSE", icon: Coins },
   { href: "/guide", label: "User Guide", icon: BookOpen },
@@ -24,6 +25,7 @@ const CURATOR_NAV = [
   { href: "/collection", label: "Collection", icon: Library },
   { href: "/register", label: "Register Artifact", icon: PlusCircle },
   { href: "/loans", label: "Active Loans", icon: History },
+  { href: "/documents", label: "Documents", icon: FileText },
   { href: "/fundraising", label: "Fundraising", icon: Megaphone },
   { href: "/store", label: "NFT Store", icon: ShoppingBag },
   { href: "/token", label: "Get MUSE", icon: Coins },

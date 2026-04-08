@@ -36,6 +36,7 @@ import About from "./pages/about";
 import Legal from "./pages/legal";
 import Account from "./pages/account";
 import Partner from "./pages/partner";
+import Documents from "./pages/documents";
 
 const queryClient = new QueryClient();
 
@@ -59,6 +60,9 @@ function LayoutedRoutes({ orgSlug }: { orgSlug: string }) {
         <Route path="/about" component={About} />
         <Route path="/token" component={TokenPage} />
         <Route path="/token/airdrop" component={TokenAirdrop} />
+        <Route path="/documents">
+          {() => <Documents orgSlug={orgSlug} />}
+        </Route>
         <Route path="/account">
           {() => <Account orgSlug={orgSlug} />}
         </Route>

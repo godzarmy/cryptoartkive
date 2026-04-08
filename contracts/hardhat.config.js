@@ -6,7 +6,8 @@ require("dotenv").config();
 function cleanKey(raw) {
   if (!raw) return undefined;
   const k = raw.trim().replace(/^0x/i, "");
-  return k.length === 64 ? k : undefined;
+  if (k.length < 64) return undefined;
+  return k.substring(0, 64); // truncate trailing garbage (e.g. extra char in Replit secret)
 }
 
 const deployerKey = cleanKey(process.env.DEPLOYER_PRIVATE_KEY);
@@ -29,16 +30,12 @@ module.exports = {
     },
     polygon_amoy: {
       url: process.env.POLYGON_AMOY_RPC_URL || "https://rpc-amoy.polygon.technology/",
-      accounts: process.env.DEPLOYER_PRIVATE_KEY
-        ? [process.env.DEPLOYER_PRIVATE_KEY]
-        : [],
+      accounts: deployerKey ? [`0x${deployerKey}`] : [],
       chainId: 80002,
     },
     polygon_mainnet: {
       url: process.env.POLYGON_MAINNET_RPC_URL || "https://polygon-rpc.com",
-      accounts: process.env.DEPLOYER_PRIVATE_KEY
-        ? [process.env.DEPLOYER_PRIVATE_KEY]
-        : [],
+      accounts: deployerKey ? [`0x${deployerKey}`] : [],
       chainId: 137,
     },
   },
