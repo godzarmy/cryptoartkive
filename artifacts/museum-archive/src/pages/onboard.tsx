@@ -25,7 +25,7 @@ function SlugPreview({ slug }: { slug: string }) {
   if (!slug) return null;
   return (
     <p className="text-xs text-muted-foreground mt-1 font-mono">
-      cryptoartkive.replit.app/<span className="text-primary">{slug}</span>/dashboard
+      cryptoartkive.com/<span className="text-primary">{slug}</span>/dashboard
     </p>
   );
 }
