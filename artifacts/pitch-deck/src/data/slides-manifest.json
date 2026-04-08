@@ -54,5 +54,13 @@
     "title": "Closing — The Future Is Verifiable",
     "description": "Full-bleed closing slide with tagline and contact",
     "speakerNotes": ""
+  },
+  {
+    "id": "b4d2e0f8-8d1e-4f7b-e2a0-9d5e6f3b8c77",
+    "position": 8,
+    "filepath": "src/pages/slides/Slide08SalesSheet.tsx",
+    "title": "Investor Sales Sheet",
+    "description": "One-page billionaire pitch: $4.6T problem, ROI model, $500K seed round CTA",
+    "speakerNotes": ""
   }
 ]
