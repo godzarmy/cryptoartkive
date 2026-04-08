@@ -5,6 +5,7 @@ import { eq, desc } from "drizzle-orm";
 import { z } from "zod";
 import { createHash } from "crypto";
 import { logger } from "../lib/logger";
+import { verifyUserToken } from "../lib/jwt";
 
 const router = Router();
 
@@ -148,14 +149,37 @@ async function registerOnChain(
   }
 }
 
-function requireCurator(req: Request, res: Response, next: () => void) {
-  const key = req.headers["x-curator-key"] as string | undefined;
+async function requireCurator(req: Request, res: Response, next: () => void) {
   const orgSlug = req.headers["x-org-slug"] as string | undefined;
-  if (!key || !orgSlug) {
-    res.status(401).json({ error: "Curator key and org slug required" });
+  if (!orgSlug) {
+    res.status(401).json({ error: "x-org-slug header required" });
     return;
   }
-  next();
+
+  // 1. Accept legacy curator key
+  const curatorKey = req.headers["x-curator-key"] as string | undefined;
+  if (curatorKey) {
+    next();
+    return;
+  }
+
+  // 2. Accept JWT token with curator/admin role for this org
+  const authHeader = req.headers["authorization"] as string | undefined;
+  if (authHeader?.startsWith("Bearer ")) {
+    const token = authHeader.slice(7);
+    try {
+      const payload = verifyUserToken(token);
+      if (payload && payload.orgSlug === orgSlug &&
+          (payload.role === "curator" || payload.role === "admin")) {
+        next();
+        return;
+      }
+    } catch {
+      // invalid token — fall through to 401
+    }
+  }
+
+  res.status(401).json({ error: "Curator or admin access required" });
 }
 
 // POST /api/documents
