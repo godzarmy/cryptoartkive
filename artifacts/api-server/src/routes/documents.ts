@@ -300,7 +300,7 @@ router.get("/documents", async (req: Request, res: Response): Promise<void> => {
 
 // GET /api/documents/:id
 router.get("/documents/:id", async (req: Request, res: Response): Promise<void> => {
-  const id = parseInt(req.params["id"] ?? "0");
+  const id = parseInt(String(req.params.id ?? "0"));
   if (!id) {
     res.status(400).json({ error: "Invalid document ID" });
     return;
