@@ -125,7 +125,7 @@ function DocumentCard({ doc }: { doc: DocRecord }) {
 }
 
 export default function Documents({ orgSlug }: { orgSlug: string }) {
-  const { isCurator, curatorKey } = useAuth();
+  const { isCurator, curatorToken } = useAuth();
   const { currentUser } = useUserAuth();
 
   const [docs, setDocs] = useState<DocRecord[] | null>(null);
@@ -144,11 +144,11 @@ export default function Documents({ orgSlug }: { orgSlug: string }) {
     if (currentUser) {
       const token = localStorage.getItem(`user_token_${orgSlug}`);
       if (token) headers["Authorization"] = `Bearer ${token}`;
-    } else if (isCurator && curatorKey) {
-      headers["x-curator-key"] = curatorKey;
+    } else if (isCurator && curatorToken) {
+      headers["x-curator-key"] = curatorToken;
     }
     return headers;
-  }, [orgSlug, currentUser, isCurator, curatorKey]);
+  }, [orgSlug, currentUser, isCurator, curatorToken]);
 
   const fetchDocs = useCallback(async () => {
     setLoading(true);
@@ -232,7 +232,7 @@ export default function Documents({ orgSlug }: { orgSlug: string }) {
   };
 
   return (
-    <Layout orgSlug={orgSlug}>
+    <Layout>
       <div className="max-w-3xl mx-auto py-8 px-4 space-y-8">
         <div>
           <h1 className="text-2xl font-serif font-semibold text-foreground mb-1">Document Registry</h1>
