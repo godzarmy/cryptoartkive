@@ -48,13 +48,56 @@ const fadeUp = {
   }),
 };
 
+const SPARKLES = [
+  { top: "32%", left: "38%", size: 6, delay: 0, duration: 2.4, drift: -8 },
+  { top: "44%", left: "32%", size: 4, delay: 0.6, duration: 2.8, drift: 6 },
+  { top: "38%", left: "52%", size: 8, delay: 1.1, duration: 3.2, drift: -10 },
+  { top: "55%", left: "45%", size: 5, delay: 0.3, duration: 2.6, drift: 8 },
+  { top: "28%", left: "48%", size: 3, delay: 1.6, duration: 2.2, drift: -6 },
+  { top: "50%", left: "58%", size: 6, delay: 0.9, duration: 3.0, drift: 10 },
+  { top: "42%", left: "42%", size: 4, delay: 1.8, duration: 2.4, drift: -7 },
+  { top: "60%", left: "38%", size: 5, delay: 0.4, duration: 2.9, drift: 9 },
+];
+
+function AnimatedSparkles() {
+  return (
+    <div className="absolute inset-0 pointer-events-none">
+      {SPARKLES.map((s, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full"
+          style={{
+            top: s.top,
+            left: s.left,
+            width: s.size,
+            height: s.size,
+            background: "radial-gradient(circle, rgba(255,220,140,1) 0%, rgba(212,175,55,0.8) 40%, rgba(212,175,55,0) 70%)",
+            boxShadow: "0 0 12px 2px rgba(255,215,120,0.7)",
+          }}
+          animate={{
+            opacity: [0, 1, 0.6, 1, 0],
+            scale: [0.4, 1.2, 0.9, 1.3, 0.4],
+            y: [0, s.drift, 0],
+          }}
+          transition={{
+            duration: s.duration,
+            delay: s.delay,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function Landing() {
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute inset-0 flex items-center justify-center">
           <div
-            className="w-full h-full max-w-[1400px] max-h-[900px]"
+            className="w-full h-full max-w-[1400px] max-h-[900px] relative"
             style={{
               backgroundImage: `url(${heroBgImage})`,
               backgroundSize: "cover",
@@ -63,7 +106,9 @@ export default function Landing() {
               maskImage: "radial-gradient(ellipse 70% 65% at center, black 30%, transparent 75%)",
               WebkitMaskImage: "radial-gradient(ellipse 70% 65% at center, black 30%, transparent 75%)",
             }}
-          />
+          >
+            <AnimatedSparkles />
+          </div>
         </div>
         <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full bg-primary/[0.03] blur-[120px]" />
         <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-primary/[0.02] blur-[100px]" />
