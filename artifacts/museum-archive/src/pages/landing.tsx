@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Shield, Link2, Landmark, ArrowRight, Fingerprint, Globe, Scale, ExternalLink, Film, BookOpen, Building2, ShieldAlert } from "lucide-react";
 import logoImage from "@assets/Crypto_ARTKIVELOGO3_1774808059158.png";
-import heroBgImage from "@assets/Screenshot_2026-03-30_at_2.41.24_PM_1774896302263.png";
+import heroBgImage from "@assets/hero_curator_female.png";
 import { CONTRACT_ADDRESS, POLYGONSCAN_BASE } from "../lib/contract";
 
 const FEATURES = [

@@ -12,6 +12,12 @@ uri = "file://artifacts/pitch-deck/public/hero-closing.png"
 type = "image"
 title = "museum sculpture closing"
 
+[[generated]]
+id = "w2toRiev_XpyqEPVQZHKW"
+uri = "file://attached_assets/hero_curator_female.png"
+type = "image"
+title = "generated_image"
+
 [[outputs]]
 id = "6tWdgP3S9KJlepk27UBR2"
 uri = "file://exports/CryptoArtkive-Pitch-Deck-2026.pdf"
